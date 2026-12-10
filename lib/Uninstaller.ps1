@@ -1,4 +1,4 @@
-﻿# TidyWin - Go ung dung (kieu Bulk Crap Uninstaller) + quet phan sot co cham diem do tin cay
+﻿# LAWindows - Go ung dung (kieu Bulk Crap Uninstaller) + quet phan sot co cham diem do tin cay
 
 $script:TWCancel = $false
 $script:TWBloat = $null

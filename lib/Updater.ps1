@@ -1,5 +1,5 @@
-﻿# TidyWin - Tu cap nhat tu GitHub Releases.
-# Kiem tra ban moi qua API cong khai cua GitHub (khong can dang nhap), tai TidyWin.zip, doi chieu SHA-256
+﻿# LAWindows - Tu cap nhat tu GitHub Releases.
+# Kiem tra ban moi qua API cong khai cua GitHub (khong can dang nhap), tai LAWindows.zip, doi chieu SHA-256
 # voi file SHA256SUMS.txt cua cung ban phat hanh, roi thay file chuong trinh va mo lai.
 
 function Get-TWVersion {
@@ -8,7 +8,7 @@ function Get-TWVersion {
     return '0.0.0'
 }
 function Get-TWUpdateConfig {
-    $cfg = [pscustomobject]@{ repo = ''; asset = 'TidyWin.zip' }
+    $cfg = [pscustomobject]@{ repo = ''; asset = 'LAWindows.zip' }
     $f = Join-Path $script:TWRoot 'data\update.json'
     if (Test-Path -LiteralPath $f) { try { $cfg = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
     return $cfg
@@ -38,7 +38,7 @@ function ConvertTo-TWVersionObj([string]$v) {
 function Start-TWUpdateCheck {
     $cfg = Get-TWUpdateConfig
     if (-not $cfg.repo -or $cfg.repo -notmatch '^[\w\.\-]+/[\w\.\-]+$') { throw 'Chưa cấu hình kho GitHub trong data\update.json.' }
-    $job = New-Object TidyWin.HttpJob
+    $job = New-Object LAWindows.HttpJob
     $job.Url = "https://api.github.com/repos/$($cfg.repo)/releases/latest"
     $job.TimeoutMs = 20000
     return $job.Start()
@@ -51,7 +51,7 @@ function ConvertFrom-TWReleaseJson([string]$Json) {
     $assets = @($rel.assets)
     $zip = $assets | Where-Object { $_.name -eq $cfg.asset } | Select-Object -First 1
     $sums = $assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
-    $exe = $assets | Where-Object { $_.name -eq 'TidyWin.exe' } | Select-Object -First 1
+    $exe = $assets | Where-Object { $_.name -eq 'LAWindows.exe' } | Select-Object -First 1
     $cur = Get-TWVersion
     return [pscustomobject]@{
         Current = $cur; Latest = ($latest -replace '^[vV]', ''); Newer = ((ConvertTo-TWVersionObj $latest) -gt (ConvertTo-TWVersionObj $cur))
@@ -67,7 +67,7 @@ function Test-TWUpdate {
 }
 
 function Invoke-TWDownload([string]$Url, [string]$OutFile, [string]$Label) {
-    $job = New-Object TidyWin.HttpJob
+    $job = New-Object LAWindows.HttpJob
     $job.Url = $Url; $job.OutFile = $OutFile; $job.Accept = 'application/octet-stream'; $job.TimeoutMs = 60000
     Wait-TWJob $job { param($j) Set-TWProgress ('Đang tải {0}: {1}' -f $Label, (Format-TWSize $j.Processed)) $j.Percent }
     if ($script:TWCancel) { throw 'Đã dừng tải.' }
@@ -84,16 +84,16 @@ function Get-TWExpectedHash([string]$SumsText, [string]$Name) {
 
 # Tai va cai ban moi vao thu muc dang chay. Tra ve thu muc da cap nhat.
 function Install-TWUpdate($Info) {
-    if (-not $Info.ZipUrl -or -not $Info.SumsUrl) { throw 'Bản phát hành thiếu TidyWin.zip hoặc SHA256SUMS.txt.' }
-    $work = Join-Path $env:TEMP ('TidyWin-update-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    if (-not $Info.ZipUrl -or -not $Info.SumsUrl) { throw 'Bản phát hành thiếu LAWindows.zip hoặc SHA256SUMS.txt.' }
+    $work = Join-Path $env:TEMP ('LAWindows-update-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $work -Force | Out-Null
     try {
         $sumsFile = Join-Path $work 'SHA256SUMS.txt'
         Invoke-TWDownload $Info.SumsUrl $sumsFile 'SHA256SUMS.txt'
         $sums = [IO.File]::ReadAllText($sumsFile)
-        $zipFile = Join-Path $work 'TidyWin.zip'
-        Invoke-TWDownload $Info.ZipUrl $zipFile "TidyWin $($Info.Latest)"
-        $expect = Get-TWExpectedHash $sums 'TidyWin.zip'
+        $zipFile = Join-Path $work 'LAWindows.zip'
+        Invoke-TWDownload $Info.ZipUrl $zipFile "LAWindows $($Info.Latest)"
+        $expect = Get-TWExpectedHash $sums 'LAWindows.zip'
         if (-not $expect -or $expect -ne (Get-TWFileSha256 $zipFile)) { throw 'File tải về không khớp mã SHA-256 – đã hủy cập nhật.' }
 
         Set-TWProgress 'Đang giải nén…'
@@ -102,8 +102,8 @@ function Install-TWUpdate($Info) {
         [IO.Compression.ZipFile]::ExtractToDirectory($zipFile, $stage)
         $src = $stage
         $inner = @(Get-ChildItem -LiteralPath $stage -Directory)
-        if (-not (Test-Path (Join-Path $src 'TidyWin.ps1')) -and $inner.Count -eq 1) { $src = $inner[0].FullName }
-        foreach ($need in 'TidyWin.ps1', 'lib\Common.ps1', 'version.txt') {
+        if (-not (Test-Path (Join-Path $src 'LAWindows.ps1')) -and $inner.Count -eq 1) { $src = $inner[0].FullName }
+        foreach ($need in 'LAWindows.ps1', 'lib\Common.ps1', 'version.txt') {
             if (-not (Test-Path -LiteralPath (Join-Path $src $need))) { throw "Gói cập nhật thiếu $need – đã hủy." }
         }
 
@@ -111,19 +111,19 @@ function Install-TWUpdate($Info) {
         Set-TWProgress "Đang cập nhật $dst…"
         Copy-TWAppFiles -From $src -To $dst
 
-        # Ban chay bang TidyWin.exe trong thu muc nay -> thay luon exe moi
-        if ($Info.ExeUrl -and (Test-Path -LiteralPath (Join-Path $dst 'TidyWin.exe'))) {
-            $exeFile = Join-Path $work 'TidyWin.exe'
-            Invoke-TWDownload $Info.ExeUrl $exeFile 'TidyWin.exe'
-            $e2 = Get-TWExpectedHash $sums 'TidyWin.exe'
-            if ($e2 -and $e2 -eq (Get-TWFileSha256 $exeFile)) { try { Copy-Item -LiteralPath $exeFile -Destination (Join-Path $dst 'TidyWin.exe') -Force } catch { Write-TWLog "Không thay được TidyWin.exe: $($_.Exception.Message)" 'WARN' } }
+        # Ban chay bang LAWindows.exe trong thu muc nay -> thay luon exe moi
+        if ($Info.ExeUrl -and (Test-Path -LiteralPath (Join-Path $dst 'LAWindows.exe'))) {
+            $exeFile = Join-Path $work 'LAWindows.exe'
+            Invoke-TWDownload $Info.ExeUrl $exeFile 'LAWindows.exe'
+            $e2 = Get-TWExpectedHash $sums 'LAWindows.exe'
+            if ($e2 -and $e2 -eq (Get-TWFileSha256 $exeFile)) { try { Copy-Item -LiteralPath $exeFile -Destination (Join-Path $dst 'LAWindows.exe') -Force } catch { Write-TWLog "Không thay được LAWindows.exe: $($_.Exception.Message)" 'WARN' } }
         }
         # Ban sao cho lich tu dong trong Program Files cung phai moi
         $inst = Get-TWInstallDir
-        if ($dst.TrimEnd('\') -ine $inst.TrimEnd('\') -and (Test-Path -LiteralPath (Join-Path $inst 'TidyWin-Cli.ps1'))) {
+        if ($dst.TrimEnd('\') -ine $inst.TrimEnd('\') -and (Test-Path -LiteralPath (Join-Path $inst 'LAWindows-Cli.ps1'))) {
             try { Copy-TWAppFiles -From $src -To $inst } catch { Write-TWLog "Không cập nhật được bản trong $($inst): $($_.Exception.Message)" 'WARN' }
         }
-        Write-TWLog "Đã cập nhật TidyWin $($Info.Current) → $($Info.Latest)" 'OK'
+        Write-TWLog "Đã cập nhật LAWindows $($Info.Current) → $($Info.Latest)" 'OK'
         return $dst
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -144,7 +144,7 @@ function Copy-TWAppFiles([string]$From, [string]$To) {
         foreach ($old in Get-ChildItem -LiteralPath $binT -File) { if (-not (Test-Path -LiteralPath (Join-Path $binS $old.Name))) { try { Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch {} } }
     }
     foreach ($f in Get-ChildItem -LiteralPath $From -File) {
-        if ($f.Name -ieq 'TidyWin.exe') { continue }
+        if ($f.Name -ieq 'LAWindows.exe') { continue }
         Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $To $f.Name) -Force
     }
 }

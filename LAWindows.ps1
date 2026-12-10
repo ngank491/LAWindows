@@ -1,5 +1,5 @@
-﻿# TidyWin - Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11
-# Chạy bằng Start-TidyWin.cmd (tự xin quyền Administrator).
+﻿# LAWindows - Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11
+# Chạy bằng Start-LAWindows.cmd (tự xin quyền Administrator).
 param([switch]$NoElevate, [switch]$LoadOnly, [string]$RenderTo)
 
 $ErrorActionPreference = 'Continue'
@@ -9,7 +9,7 @@ $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $isAdmin -and -not $NoElevate -and -not $LoadOnly -and -not $RenderTo) {
     try {
         Start-Process powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"")
-    } catch { Write-Host 'Cần quyền Administrator để chạy TidyWin.' -ForegroundColor Red }
+    } catch { Write-Host 'Cần quyền Administrator để chạy LAWindows.' -ForegroundColor Red }
     exit
 }
 
@@ -35,7 +35,7 @@ $script:TWInteractive = -not $RenderTo
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TidyWin – Dọn dẹp &amp; Tối ưu Windows" Width="1280" Height="800" MinWidth="960" MinHeight="580"
+        Title="LAWindows – Dọn dẹp &amp; Tối ưu Windows" Width="1280" Height="800" MinWidth="960" MinHeight="580"
         WindowStartupLocation="CenterScreen" Background="#F3F5F9" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
   <Window.Resources>
     <Style TargetType="Button">
@@ -143,7 +143,7 @@ $script:TWInteractive = -not $RenderTo
           <TextBlock Name="AdminInfo" Foreground="#94A3B8" HorizontalAlignment="Right" Margin="0,2,0,0"/>
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="TidyWin" Foreground="White" FontSize="22" FontWeight="Bold"/>
+          <TextBlock Text="LAWindows" Foreground="White" FontSize="22" FontWeight="Bold"/>
           <TextBlock Name="SubTitle" Text="Dọn rác • Gỡ ứng dụng sạch • Tối ưu Windows 10/11" Foreground="#94A3B8"/>
         </StackPanel>
       </DockPanel>
@@ -240,7 +240,7 @@ $script:TWInteractive = -not $RenderTo
             <TextBlock Name="InstInfo" VerticalAlignment="Center" Foreground="#64748B" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
           <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0"
-                     Text="Cài im lặng bằng winget từ kho chính thức của Microsoft; phần mềm đã có trên máy sẽ được bỏ qua. Khi cài, TidyWin đồng ý điều khoản cấp phép của từng gói thay bạn."/>
+                     Text="Cài im lặng bằng winget từ kho chính thức của Microsoft; phần mềm đã có trên máy sẽ được bỏ qua. Khi cài, LAWindows đồng ý điều khoản cấp phép của từng gói thay bạn."/>
           <DataGrid Name="InstGrid">
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="40" CellTemplate="{StaticResource CheckCell}"/>
@@ -437,7 +437,7 @@ $script:TWInteractive = -not $RenderTo
             <TextBlock Name="DrvSummary" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F766E" Text="Bấm Quét kho driver để tìm bản cũ (mất 10–30 giây)."/>
           </WrapPanel>
           <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0"
-                     Text="Mỗi lần cập nhật driver (card màn hình, âm thanh, máy in…), Windows giữ lại bản cũ trong kho driver. TidyWin chỉ xét driver của hãng thứ ba, luôn giữ bản mới nhất và bản đang dùng; Windows cũng tự từ chối xóa driver đang dùng. Điểm khôi phục được tạo trước khi xóa."/>
+                     Text="Mỗi lần cập nhật driver (card màn hình, âm thanh, máy in…), Windows giữ lại bản cũ trong kho driver. LAWindows chỉ xét driver của hãng thứ ba, luôn giữ bản mới nhất và bản đang dùng; Windows cũng tự từ chối xóa driver đang dùng. Điểm khôi phục được tạo trước khi xóa."/>
           <DataGrid Name="DrvGrid">
             <DataGrid.Columns>
               <DataGridTemplateColumn Width="40" CellTemplate="{StaticResource CheckCell}"/>
@@ -553,7 +553,7 @@ $script:TWInteractive = -not $RenderTo
     </Grid>
     <TextBlock Name="SchItems" TextWrapping="Wrap" Foreground="#334155" Margin="0,14,0,0"/>
     <TextBlock TextWrapping="Wrap" Foreground="#64748B" Margin="0,10,0,0"
-               Text="Lịch dùng các mục đang được tick ở tab Dọn rác. Tác vụ chỉ chạy khi bạn đang đăng nhập; nếu máy tắt đúng giờ hẹn, nó sẽ chạy bù khi bật máy. Ứng dụng đang mở (trình duyệt…) sẽ được bỏ qua lần đó. Bản chạy tự động được chép vào C:\Program Files\TidyWin để phần mềm khác không sửa được; khi cập nhật TidyWin, hãy bấm Lưu lịch lại."/>
+               Text="Lịch dùng các mục đang được tick ở tab Dọn rác. Tác vụ chỉ chạy khi bạn đang đăng nhập; nếu máy tắt đúng giờ hẹn, nó sẽ chạy bù khi bật máy. Ứng dụng đang mở (trình duyệt…) sẽ được bỏ qua lần đó. Bản chạy tự động được chép vào C:\Program Files\LAWindows để phần mềm khác không sửa được; khi cập nhật LAWindows, hãy bấm Lưu lịch lại."/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
       <Button Name="SchSave" Content="Lưu lịch" Padding="14,6" Margin="0,0,8,0" Background="#2563EB" Foreground="White" FontWeight="SemiBold"/>
       <Button Name="SchRunNow" Content="Chạy ngay" Padding="14,6" Margin="0,0,8,0"/>
@@ -565,7 +565,7 @@ $script:TWInteractive = -not $RenderTo
 '@
 
 try { $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml)) }
-catch { [System.Windows.MessageBox]::Show("Không mở được giao diện TidyWin:`n" + $_.Exception.Message, 'TidyWin', 'OK', 'Error') | Out-Null; exit 1 }
+catch { [System.Windows.MessageBox]::Show("Không mở được giao diện LAWindows:`n" + $_.Exception.Message, 'LAWindows', 'OK', 'Error') | Out-Null; exit 1 }
 $ui = @{}
 foreach ($node in $xaml.SelectNodes('//*[@Name]')) { $ui[$node.Name] = $window.FindName($node.Name) }
 
@@ -573,7 +573,7 @@ foreach ($node in $xaml.SelectNodes('//*[@Name]')) { $ui[$node.Name] = $window.F
 $wa = [System.Windows.SystemParameters]::WorkArea
 $window.Width = [Math]::Min($window.Width, $wa.Width - 16); $window.Height = [Math]::Min($window.Height, $wa.Height - 16)
 $window.MinWidth = [Math]::Min($window.MinWidth, $wa.Width - 16); $window.MinHeight = [Math]::Min($window.MinHeight, $wa.Height - 16)
-$icoPath = Join-Path $here 'TidyWin.ico'
+$icoPath = Join-Path $here 'LAWindows.ico'
 if (Test-Path -LiteralPath $icoPath) { try { $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icoPath) } catch {} }
 $ui.SubTitle.Text = "Dọn rác • Gỡ ứng dụng sạch • Tối ưu Windows 10/11 • v$(Get-TWVersion)"
 
@@ -615,7 +615,7 @@ function Stop-Busy([string]$Text = 'Sẵn sàng') {
     $ui.StatusText.Text = $Text
 }
 function Show-Msg([string]$Text, [string]$Buttons = 'OK', [string]$Icon = 'Information', $Owner = $window) {
-    return [System.Windows.MessageBox]::Show($Owner, $Text, 'TidyWin', $Buttons, $Icon)
+    return [System.Windows.MessageBox]::Show($Owner, $Text, 'LAWindows', $Buttons, $Icon)
 }
 if ($RenderTo) {
     # Che do kiem thu: khong mo hop thoai (se chan tien trinh), chi ghi nhat ky va tra loi 'No'.
@@ -633,7 +633,7 @@ function Invoke-UI([scriptblock]$Action) {
     } finally { if ($script:Busy) { Stop-Busy } }
 }
 
-function New-Row { return (New-Object TidyWin.TWRow) }
+function New-Row { return (New-Object LAWindows.TWRow) }
 function New-Collection { return , (New-Object System.Collections.ObjectModel.ObservableCollection[object]) }
 function Get-Checked($Collection) { return @($Collection | Where-Object { $_.Selected }) }
 
@@ -808,7 +808,7 @@ $ui.AppUninstallBtn.Add_Click({ Invoke-UI {
     Start-Busy 'Chuẩn bị gỡ…'
     if ($ui.OptRestore.IsChecked) {
         Set-TWProgress 'Đang tạo điểm khôi phục (có thể mất 1 phút)…'
-        if (-not (New-TWRestorePoint 'TidyWin - trước khi gỡ ứng dụng')) {
+        if (-not (New-TWRestorePoint 'LAWindows - trước khi gỡ ứng dụng')) {
             if ((Show-Msg "Không tạo được điểm khôi phục (System Protection có thể đang tắt).`nVẫn tiếp tục gỡ?" 'YesNo' 'Warning') -ne 'Yes') { return }
         }
     }
@@ -909,8 +909,8 @@ function Invoke-TweakRows([bool]$Apply) {
     Start-Busy "Đang $($verb.ToLower())…"
     if ($Apply -and $ui.TweakRestore.IsChecked) {
         Set-TWProgress 'Đang tạo điểm khôi phục (có thể mất 1 phút)…'
-        if (-not (New-TWRestorePoint 'TidyWin - trước khi tối ưu')) {
-            if ((Show-Msg "Không tạo được điểm khôi phục (System Protection có thể đang tắt).`nTinh chỉnh vẫn hoàn tác được trong TidyWin. Tiếp tục?" 'YesNo' 'Warning') -ne 'Yes') { return }
+        if (-not (New-TWRestorePoint 'LAWindows - trước khi tối ưu')) {
+            if ((Show-Msg "Không tạo được điểm khôi phục (System Protection có thể đang tắt).`nTinh chỉnh vẫn hoàn tác được trong LAWindows. Tiếp tục?" 'YesNo' 'Warning') -ne 'Yes') { return }
         }
     }
     $needExplorer = $false; $needSignout = $false; $fail = 0
@@ -983,15 +983,15 @@ function Add-MaintCard([string]$Title, [string]$Desc, [object[]]$Buttons) {
 }
 
 Add-MaintCard 'Điểm khôi phục hệ thống' 'Tạo điểm khôi phục để quay lại trạng thái hiện tại nếu có sự cố. Mở System Restore để khôi phục.' @(
-    @('Tạo điểm khôi phục', { Start-Busy 'Đang tạo điểm khôi phục…'; $ok = New-TWRestorePoint 'TidyWin - thủ công'; Stop-Busy; [void](Show-Msg $(if ($ok) { 'Đã tạo điểm khôi phục.' } else { 'Không tạo được. Hãy bật System Protection cho ổ C: (sysdm.cpl → System Protection).' })) }),
+    @('Tạo điểm khôi phục', { Start-Busy 'Đang tạo điểm khôi phục…'; $ok = New-TWRestorePoint 'LAWindows - thủ công'; Stop-Busy; [void](Show-Msg $(if ($ok) { 'Đã tạo điểm khôi phục.' } else { 'Không tạo được. Hãy bật System Protection cho ổ C: (sysdm.cpl → System Protection).' })) }),
     @('Mở System Restore', { Start-Process rstrui.exe })
 )
 
 Add-MaintCard 'Sửa lỗi file hệ thống' 'Chạy DISM /RestoreHealth rồi SFC /scannow trong cửa sổ riêng. Mất 10–30 phút; nên chạy khi máy hay lỗi lặt vặt.' @(
-    , @('Chạy kiểm tra & sửa', { Start-TWConsole 'TidyWin - DISM & SFC' 'DISM /Online /Cleanup-Image /RestoreHealth & sfc /scannow' })
+    , @('Chạy kiểm tra & sửa', { Start-TWConsole 'LAWindows - DISM & SFC' 'DISM /Online /Cleanup-Image /RestoreHealth & sfc /scannow' })
 )
 Add-MaintCard 'Dọn kho thành phần WinSxS' 'Xóa các bản cập nhật Windows cũ đã bị thay thế (DISM StartComponentCleanup). An toàn, có thể giải phóng vài GB. Sau đó không gỡ được các bản cập nhật cũ.' @(
-    , @('Dọn WinSxS', { if (Confirm-Action 'Dọn WinSxS mất 5–15 phút và không gỡ được các bản cập nhật cũ sau đó. Tiếp tục?') { Start-TWConsole 'TidyWin - WinSxS' 'DISM /Online /Cleanup-Image /AnalyzeComponentStore & DISM /Online /Cleanup-Image /StartComponentCleanup' } })
+    , @('Dọn WinSxS', { if (Confirm-Action 'Dọn WinSxS mất 5–15 phút và không gỡ được các bản cập nhật cũ sau đó. Tiếp tục?') { Start-TWConsole 'LAWindows - WinSxS' 'DISM /Online /Cleanup-Image /AnalyzeComponentStore & DISM /Online /Cleanup-Image /StartComponentCleanup' } })
 )
 Add-MaintCard 'Windows.old và file cài đặt cũ' 'Dùng Disk Cleanup của Windows để xóa bản Windows cũ sau khi nâng cấp (có thể tới 20 GB). Chọn "Clean up system files".' @(
     , @('Mở Disk Cleanup', { Start-Process cleanmgr.exe '/d C:' })
@@ -1002,7 +1002,7 @@ Add-MaintCard 'Mạng' 'Xóa bộ nhớ đệm DNS khi web không vào được 
 Add-MaintCard 'File Explorer' 'Khởi động lại File Explorer và thanh tác vụ khi bị treo hoặc sau khi tinh chỉnh giao diện.' @(
     , @('Khởi động lại Explorer', { Restart-TWExplorer })
 )
-Add-MaintCard 'Sao lưu & nhật ký của TidyWin' 'Mọi khóa registry bị xóa đều được xuất file .reg ở đây. Nhấp đúp file .reg để khôi phục.' @(
+Add-MaintCard 'Sao lưu & nhật ký của LAWindows' 'Mọi khóa registry bị xóa đều được xuất file .reg ở đây. Nhấp đúp file .reg để khôi phục.' @(
     , @('Mở thư mục', { Start-Process explorer.exe "`"$script:TWDataDir`"" })
 )
 
@@ -1040,7 +1040,7 @@ $ui.InstRunBtn.Add_Click({ Invoke-UI {
     if (-not $rows) { [void](Show-Msg 'Các phần mềm đã chọn đều đã có trên máy.'); return }
     $msg = "Cài $($rows.Count) phần mềm bằng winget (chế độ im lặng):`n" + (Format-List @($rows | ForEach-Object { $_.Name }) 15)
     if ($already) { $msg += "`n`nBỏ qua vì đã cài: " + (($already | ForEach-Object { $_.Name }) -join ', ') }
-    $msg += "`n`nTidyWin sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
+    $msg += "`n`nLAWindows sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
     if (-not (Confirm-Action $msg)) { return }
     Start-Busy 'Đang cài phần mềm…'
     $ok = 0; $i = 0
@@ -1211,7 +1211,7 @@ $ui.ScheduleBtn.Add_Click({ Invoke-UI {
 # ================= Xuat / nhap cau hinh =================
 $ui.ExportBtn.Add_Click({ Invoke-UI {
     $sfd = New-Object Microsoft.Win32.SaveFileDialog
-    $sfd.Filter = 'Cấu hình TidyWin (*.json)|*.json'; $sfd.FileName = 'tidywin-cauhinh.json'
+    $sfd.Filter = 'Cấu hình LAWindows (*.json)|*.json'; $sfd.FileName = 'lawindows-cauhinh.json'
     if (-not $sfd.ShowDialog($window)) { return }
     $clean = @(Get-Checked $script:CleanerRows | ForEach-Object { $_.Tag.id })
     $tweaks = @(Get-Checked $script:TweakRows | ForEach-Object { $_.Tag.id })
@@ -1222,12 +1222,12 @@ $ui.ExportBtn.Add_Click({ Invoke-UI {
     $p = New-TWProfile -Name ([IO.Path]::GetFileNameWithoutExtension($sfd.FileName)) -Clean $clean -Tweaks $tweaks -UninstallStore $store -UninstallWin32 $win32 -Install $inst
     Save-TWProfile $p $sfd.FileName
     [void](Show-Msg ("Đã lưu cấu hình gồm:`n  • $($clean.Count) mục dọn rác`n  • $($tweaks.Count) tinh chỉnh`n  • $($store.Count + $win32.Count) ứng dụng cần gỡ`n  • $($inst.Count) phần mềm cần cài" +
-        "`n`nÁp dụng trên máy khác:`n  – Mở TidyWin → Nhập cấu hình (chỉ tick sẵn, bạn tự bấm chạy), hoặc`n  – Chạy dòng lệnh (quyền admin):`n    TidyWin-Cli.ps1 -Config `"$([IO.Path]::GetFileName($sfd.FileName))`" -All -Yes"))
+        "`n`nÁp dụng trên máy khác:`n  – Mở LAWindows → Nhập cấu hình (chỉ tick sẵn, bạn tự bấm chạy), hoặc`n  – Chạy dòng lệnh (quyền admin):`n    LAWindows-Cli.ps1 -Config `"$([IO.Path]::GetFileName($sfd.FileName))`" -All -Yes"))
 } })
 
 $ui.ImportBtn.Add_Click({ Invoke-UI {
     $ofd = New-Object Microsoft.Win32.OpenFileDialog
-    $ofd.Filter = 'Cấu hình TidyWin (*.json)|*.json|Tất cả (*.*)|*.*'
+    $ofd.Filter = 'Cấu hình LAWindows (*.json)|*.json|Tất cả (*.*)|*.*'
     if (-not $ofd.ShowDialog($window)) { return }
     $p = Read-TWProfile $ofd.FileName
     Use-TabData 'TabApps'; Use-TabData 'TabTweaks'
@@ -1246,7 +1246,7 @@ $ui.ImportBtn.Add_Click({ Invoke-UI {
     $warn = Test-TWProfile $p
     $ui.AppSearch.Text = ''; $ui.InstSearch.Text = ''
     $msg = "Đã nhập cấu hình '$($p.name)' và tick sẵn:`n  • $(@(Get-Checked $script:CleanerRows).Count) mục dọn rác`n  • $(@(Get-Checked $script:TweakRows).Count) tinh chỉnh`n  • $matched ứng dụng cần gỡ (trên $($p.uninstallStore.Count + $p.uninstallWin32.Count) trong file; số còn lại không có trên máy này)`n  • $(@(Get-Checked $script:InstRows).Count) phần mềm cần cài" +
-        "`n`nTidyWin KHÔNG tự chạy gì. Hãy xem lại từng tab rồi bấm nút thực hiện ở tab đó."
+        "`n`nLAWindows KHÔNG tự chạy gì. Hãy xem lại từng tab rồi bấm nút thực hiện ở tab đó."
     if ($warn.Count) { $msg += "`n`nLưu ý:`n" + (Format-List $warn 6) }
     Write-TWLog "Đã nhập cấu hình: $($ofd.FileName)"
     [void](Show-Msg $msg)
@@ -1274,7 +1274,7 @@ $ui.UpdRunBtn.Add_Click({ Invoke-UI {
     $rows = Get-Checked $script:UpdRows
     if (-not $rows) { [void](Show-Msg 'Hãy tick chọn phần mềm cần cập nhật.'); return }
     $msg = "Cập nhật $($rows.Count) phần mềm bằng winget (chế độ im lặng):`n" + (Format-List @($rows | ForEach-Object { "$($_.Name)  $($_.Version) → $($_.Extra)" }) 15) +
-        "`n`nỨng dụng đang mở có thể bị đóng để cập nhật – hãy lưu công việc trước. TidyWin sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
+        "`n`nỨng dụng đang mở có thể bị đóng để cập nhật – hãy lưu công việc trước. LAWindows sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
     if (-not (Confirm-Action $msg)) { return }
     Start-Busy 'Đang cập nhật…'
     $ok = 0; $i = 0
@@ -1347,12 +1347,12 @@ function Show-DriverRows {
 }
 $ui.DrvShowAll.Add_Click({ Show-DriverRows })
 $ui.DrvScanBtn.Add_Click({ Invoke-UI {
-    if (-not (Test-TWAdmin)) { [void](Show-Msg 'Cần chạy TidyWin với quyền Administrator để đọc kho driver.' 'OK' 'Warning'); return }
+    if (-not (Test-TWAdmin)) { [void](Show-Msg 'Cần chạy LAWindows với quyền Administrator để đọc kho driver.' 'OK' 'Warning'); return }
     Start-Busy 'Đang đọc kho driver…'
     $list = @(Get-TWDriverPackages)
     foreach ($d in $list) {
         $size = [long]0
-        if ($d.Folder -and [IO.Directory]::Exists($d.Folder)) { $size = [TidyWin.SizeJob]::Measure($d.Folder)[0] }
+        if ($d.Folder -and [IO.Directory]::Exists($d.Folder)) { $size = [LAWindows.SizeJob]::Measure($d.Folder)[0] }
         $d | Add-Member -NotePropertyName Size -NotePropertyValue $size -Force
         Invoke-TWPump
     }
@@ -1366,9 +1366,9 @@ $ui.DrvDeleteBtn.Add_Click({ Invoke-UI {
     $rows = @(Get-Checked $script:DrvRows | Where-Object { $_.Tag.Old -and $_.Status -ne 'Đã xóa' })
     if (-not $rows) { [void](Show-Msg 'Chưa chọn driver cũ nào (chỉ xóa được bản cũ không dùng).'); return }
     $sum = [long]0; foreach ($r in $rows) { $sum += $r.Size }
-    if (-not (Confirm-Action ("Xóa $($rows.Count) driver cũ ($(Format-TWSize $sum)) khỏi kho driver?`n" + (Format-List @($rows | ForEach-Object { "$($_.Publisher) $($_.Name) $($_.Version)" })) + "`n`nTidyWin tạo điểm khôi phục trước khi xóa. Tiếp tục?"))) { return }
+    if (-not (Confirm-Action ("Xóa $($rows.Count) driver cũ ($(Format-TWSize $sum)) khỏi kho driver?`n" + (Format-List @($rows | ForEach-Object { "$($_.Publisher) $($_.Name) $($_.Version)" })) + "`n`nLAWindows tạo điểm khôi phục trước khi xóa. Tiếp tục?"))) { return }
     Start-Busy 'Đang tạo điểm khôi phục…'
-    if (-not (New-TWRestorePoint 'TidyWin - trước khi xóa driver cũ')) {
+    if (-not (New-TWRestorePoint 'LAWindows - trước khi xóa driver cũ')) {
         if ((Show-Msg 'Không tạo được điểm khôi phục (System Protection có thể đang tắt). Vẫn xóa driver cũ?' 'YesNo' 'Warning') -ne 'Yes') { return }
     }
     $ok = 0; $freed = [long]0; $i = 0
@@ -1406,7 +1406,7 @@ $ui.SysRefreshBtn.Add_Click({ Invoke-UI { Update-SysInfo } })
 $ui.SysSaveBtn.Add_Click({ Invoke-UI {
     if (-not $script:SysItems) { Update-SysInfo }
     $sfd = New-Object Microsoft.Win32.SaveFileDialog
-    $sfd.Filter = 'Văn bản (*.txt)|*.txt'; $sfd.FileName = ('TidyWin-thongtin-{0}-{1:yyyyMMdd}.txt' -f $env:COMPUTERNAME, (Get-Date))
+    $sfd.Filter = 'Văn bản (*.txt)|*.txt'; $sfd.FileName = ('LAWindows-thongtin-{0}-{1:yyyyMMdd}.txt' -f $env:COMPUTERNAME, (Get-Date))
     if (-not $sfd.ShowDialog($window)) { return }
     Export-TWSystemReport $script:SysItems $sfd.FileName
     Write-TWLog "Đã lưu báo cáo: $($sfd.FileName)" 'OK'
@@ -1437,7 +1437,7 @@ $ui.Tabs.Add_SelectionChanged({
     [void]$window.Dispatcher.BeginInvoke([Action] { $t = $script:PendingTab; if ($t -and -not $script:TabLoaded[$t]) { Invoke-UI { Use-TabData $t } } }, [System.Windows.Threading.DispatcherPriority]::Background)
 })
 
-# ================= Tu cap nhat TidyWin tu GitHub =================
+# ================= Tu cap nhat LAWindows tu GitHub =================
 $script:UpdInfoLatest = $null
 function Show-UpdateBanner($Info) {
     $script:UpdInfoLatest = $Info
@@ -1447,15 +1447,15 @@ function Show-UpdateBanner($Info) {
 function Invoke-SelfUpdate($Info) {
     $notes = if ($Info.Notes) { $Info.Notes.Trim() } else { '' }
     if ($notes.Length -gt 900) { $notes = $notes.Substring(0, 900) + '…' }
-    $msg = "Có TidyWin v$($Info.Latest) (bạn đang dùng v$($Info.Current)).`n`n$notes`n`nTải về và cập nhật ngay? TidyWin sẽ tự mở lại."
+    $msg = "Có LAWindows v$($Info.Latest) (bạn đang dùng v$($Info.Current)).`n`n$notes`n`nTải về và cập nhật ngay? LAWindows sẽ tự mở lại."
     $ans = Show-Msg $msg 'YesNoCancel' 'Question'
     if ($ans -eq 'No') { $st = Get-TWSettings; $st.skipVersion = $Info.Latest; Save-TWSettings $st; $ui.UpdateBanner.Visibility = 'Collapsed'; return }
     if ($ans -ne 'Yes') { return }
-    Start-Busy 'Đang cập nhật TidyWin…'
+    Start-Busy 'Đang cập nhật LAWindows…'
     $dst = Install-TWUpdate $Info
     Stop-Busy 'Đã cập nhật – đang mở lại'
     $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    Start-Process $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $dst 'TidyWin.ps1')`"", '-NoElevate') -WindowStyle Hidden
+    Start-Process $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $dst 'LAWindows.ps1')`"", '-NoElevate') -WindowStyle Hidden
     $window.Close()
 }
 $ui.UpdateBanner.Add_Click({ Invoke-UI { if ($script:UpdInfoLatest) { Invoke-SelfUpdate $script:UpdInfoLatest } } })
@@ -1476,35 +1476,35 @@ function Start-AutoUpdateCheck {
         try {
             $info = ConvertFrom-TWReleaseJson $script:AutoUpdJob.Text
             $st = Get-TWSettings; $st.lastUpdateCheck = (Get-Date).ToString('o'); Save-TWSettings $st
-            if ($info.Newer -and $info.Latest -ne $st.skipVersion) { Show-UpdateBanner $info; Write-TWLog "Có bản mới TidyWin v$($info.Latest)" }
+            if ($info.Newer -and $info.Latest -ne $st.skipVersion) { Show-UpdateBanner $info; Write-TWLog "Có bản mới LAWindows v$($info.Latest)" }
         } catch {}
     })
     $script:AutoUpdTimer.Start()
 }
 
 $cfgRepo = (Get-TWUpdateConfig).repo
-Add-MaintCard 'Cập nhật TidyWin' "Đang dùng v$(Get-TWVersion). Bản mới được phát hành trên GitHub ($cfgRepo); TidyWin tự kiểm tra mỗi ngày một lần khi mở và hỏi trước khi cập nhật." @(
+Add-MaintCard 'Cập nhật LAWindows' "Đang dùng v$(Get-TWVersion). Bản mới được phát hành trên GitHub ($cfgRepo); LAWindows tự kiểm tra mỗi ngày một lần khi mở và hỏi trước khi cập nhật." @(
     @('Kiểm tra bản mới', {
         Start-Busy 'Đang kiểm tra…'
         try { $info = Test-TWUpdate } catch { Stop-Busy; [void](Show-Msg ("Không kiểm tra được: " + $_.Exception.Message + "`n(Nếu kho GitHub chưa có bản phát hành nào thì đây là bình thường.)") 'OK' 'Warning'); return }
         Stop-Busy
         if ($info.Newer) { Show-UpdateBanner $info; Invoke-SelfUpdate $info } else { [void](Show-Msg "Bạn đang dùng bản mới nhất (v$($info.Current)).") }
     }),
-    @('Bật/tắt tự kiểm tra', { $st = Get-TWSettings; $st.autoCheckUpdate = -not [bool]$st.autoCheckUpdate; Save-TWSettings $st; [void](Show-Msg $(if ($st.autoCheckUpdate) { 'Đã BẬT tự kiểm tra bản mới khi mở TidyWin.' } else { 'Đã TẮT tự kiểm tra bản mới.' })) }),
+    @('Bật/tắt tự kiểm tra', { $st = Get-TWSettings; $st.autoCheckUpdate = -not [bool]$st.autoCheckUpdate; Save-TWSettings $st; [void](Show-Msg $(if ($st.autoCheckUpdate) { 'Đã BẬT tự kiểm tra bản mới khi mở LAWindows.' } else { 'Đã TẮT tự kiểm tra bản mới.' })) }),
     @('Trang GitHub', { if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo/releases" } })
 )
-Add-MaintCard 'Gỡ TidyWin khỏi máy' 'Xóa lịch dọn tự động, lối tắt trong Start Menu và bản cài trong C:\Program Files\TidyWin. Thư mục sao lưu (.reg) trong %LOCALAPPDATA%\TidyWin được giữ lại.' @(
-    , @('Gỡ TidyWin', {
-        if (-not (Confirm-Action "Gỡ TidyWin khỏi máy?`n  • Xóa lịch dọn rác tự động (nếu có)`n  • Xóa lối tắt TidyWin trong Start Menu`n  • Xóa thư mục C:\Program Files\TidyWin`nTidyWin sẽ đóng lại sau khi gỡ.")) { return }
+Add-MaintCard 'Gỡ LAWindows khỏi máy' 'Xóa lịch dọn tự động, lối tắt trong Start Menu và bản cài trong C:\Program Files\LAWindows. Thư mục sao lưu (.reg) trong %LOCALAPPDATA%\LAWindows được giữ lại.' @(
+    , @('Gỡ LAWindows', {
+        if (-not (Confirm-Action "Gỡ LAWindows khỏi máy?`n  • Xóa lịch dọn rác tự động (nếu có)`n  • Xóa lối tắt LAWindows trong Start Menu`n  • Xóa thư mục C:\Program Files\LAWindows`nLAWindows sẽ đóng lại sau khi gỡ.")) { return }
         try { Unregister-TWCleanSchedule } catch {}
-        $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'TidyWin.lnk'
+        $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'LAWindows.lnk'
         if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue }
         $inst = Get-TWInstallDir
         if (Test-Path -LiteralPath $inst) {
             Start-Process cmd.exe -ArgumentList "/c timeout /t 4 /nobreak >nul & rmdir /s /q `"$inst`"" -WindowStyle Hidden
         }
-        Write-TWLog 'Đã gỡ TidyWin' 'OK'
-        [void](Show-Msg 'Đã gỡ TidyWin. Cửa sổ sẽ đóng lại.')
+        Write-TWLog 'Đã gỡ LAWindows' 'OK'
+        [void](Show-Msg 'Đã gỡ LAWindows. Cửa sổ sẽ đóng lại.')
         $window.Close()
     })
 )
@@ -1516,7 +1516,9 @@ $ui.LogClearBtn.Add_Click({ $ui.LogBox.Clear() })
 # ================= Khoi dong ung dung =================
 $window.Add_ContentRendered({
     Invoke-UI {
-        Write-TWLog "TidyWin khởi động – $(Get-TWWindowsCaption) – Admin: $(Test-TWAdmin)"
+        Write-TWLog "LAWindows khởi động – $(Get-TWWindowsCaption) – Admin: $(Test-TWAdmin)"
+        if ($script:TWMigratedData) { Write-TWLog 'Đã chép dữ liệu cũ của TidyWin (sao lưu, nhật ký, cài đặt) sang LAWindows' 'OK' }
+        if (-not $RenderTo) { try { Invoke-TWLegacyCleanup } catch { Write-TWLog "Chuyển dữ liệu TidyWin cũ: $($_.Exception.Message)" 'WARN' } }
         Update-ScheduleInfo
         if (-not $RenderTo) { Start-AutoUpdateCheck }
     }

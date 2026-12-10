@@ -1,4 +1,4 @@
-﻿# Ve bieu tuong TidyWin (o vuong bo goc xanh, chu T trang va ngoi sao lap lanh) va luu thanh file .ico nhieu kich thuoc.
+﻿# Ve bieu tuong LAWindows (o vuong bo goc xanh, chu LA trang va ngoi sao lap lanh) va luu thanh file .ico nhieu kich thuoc.
 param([Parameter(Mandatory)][string]$Path)
 Add-Type -AssemblyName System.Drawing
 $sizes = 16, 24, 32, 48, 64, 128, 256
@@ -14,9 +14,9 @@ $pngs = foreach ($s in $sizes) {
     $gp.AddArc($rect.Right - $d, $rect.Bottom - $d, $d, $d, 0, 90); $gp.AddArc($rect.X, $rect.Bottom - $d, $d, $d, 90, 90); $gp.CloseFigure()
     $br = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, ([Drawing.Color]::FromArgb(59, 130, 246)), ([Drawing.Color]::FromArgb(29, 78, 216)), 45
     $g.FillPath($br, $gp)
-    $font = New-Object Drawing.Font 'Segoe UI', ([float]($s * 0.62)), ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
+    $font = New-Object Drawing.Font 'Segoe UI', ([float]($s * 0.46)), ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
     $sf = New-Object Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
-    $g.DrawString('T', $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF 0, ($s * 0.02), ($s * 0.92), $s), $sf)
+    $g.DrawString($(if ($s -ge 24) { 'LA' } else { 'L' }), $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF ($s * -0.04), ($s * 0.06), ($s * 0.98), $s), $sf)
     if ($s -ge 24) {
         # ngoi sao 4 canh goc tren ben phai
         $cx = $s * 0.76; $cy = $s * 0.27; $R = $s * 0.15; $q = $R * 0.28

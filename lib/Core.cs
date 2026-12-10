@@ -1,4 +1,4 @@
-// TidyWin Core - phan loi chay nhanh (duyet file, xoa, tinh dung luong, tim file trung, tai ve).
+// LAWindows Core - phan loi chay nhanh (duyet file, xoa, tinh dung luong, tim file trung, tai ve).
 // Viet theo cu phap C# 5 de bien dich duoc bang csc co san trong Windows (.NET Framework 4.x).
 // Moi tac vu nang chay tren luong nen (do uu tien thap hon binh thuong) de giao dien khong bi do va may yeu van dung duoc.
 using System;
@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
-namespace TidyWin {
+namespace LAWindows {
     public class TWRow : INotifyPropertyChanged {
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPC(string name) { var h = PropertyChanged; if (h != null) h(this, new PropertyChangedEventArgs(name)); }
@@ -453,7 +453,7 @@ namespace TidyWin {
         protected override void Run() {
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
             var req = (HttpWebRequest)WebRequest.Create(Url);
-            req.UserAgent = "TidyWin-Updater";
+            req.UserAgent = "LAWindows-Updater";
             req.Accept = Accept;
             req.Timeout = TimeoutMs; req.ReadWriteTimeout = TimeoutMs;
             req.AllowAutoRedirect = true;

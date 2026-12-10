@@ -1,4 +1,4 @@
-﻿# TidyWin - Tim file trung lap va file lon (chi doc). Xoa thi dua vao Thung rac.
+﻿# LAWindows - Tim file trung lap va file lon (chi doc). Xoa thi dua vao Thung rac.
 
 # File chi nam tren dam may (OneDrive "Files On-Demand"): doc noi dung se kich hoat tai ve, nen bo qua.
 $script:TWCloudAttrMask = 0x1000 -bor 0x40000 -bor 0x400000  # Offline | RecallOnOpen | RecallOnDataAccess
@@ -13,7 +13,7 @@ function ConvertTo-TWSkipPrefixes([string[]]$SkipPaths) { return [string[]]@($Sk
 
 function Get-TWFilesForScan {
     param([string[]]$Roots, [long]$MinBytes = 0, [string[]]$SkipPaths = @())
-    $job = New-Object TidyWin.FileListJob
+    $job = New-Object LAWindows.FileListJob
     $job.Roots = [string[]]@($Roots | Where-Object { [IO.Directory]::Exists($_) -and -not (Test-TWReparsePoint (New-Object IO.DirectoryInfo $_)) })
     $job.SkipPrefixes = ConvertTo-TWSkipPrefixes $SkipPaths
     $job.MinBytes = $MinBytes
@@ -23,7 +23,7 @@ function Get-TWFilesForScan {
 
 function Find-TWLargeFiles {
     param([string[]]$Roots, [long]$MinBytes = 100MB, [int]$Top = 500, [string[]]$SkipPaths = @())
-    $job = New-Object TidyWin.FileListJob
+    $job = New-Object LAWindows.FileListJob
     $job.Roots = [string[]]@($Roots | Where-Object { [IO.Directory]::Exists($_) })
     $job.SkipPrefixes = ConvertTo-TWSkipPrefixes $SkipPaths
     $job.MinBytes = $MinBytes; $job.Top = $Top
@@ -33,13 +33,13 @@ function Find-TWLargeFiles {
 
 function Get-TWFileHash {
     param([string]$Path, [int]$MaxBytes = 0)
-    return [TidyWin.FS]::Sha256($Path, $MaxBytes)
+    return [LAWindows.FS]::Sha256($Path, $MaxBytes)
 }
 
 # Tra ve danh sach nhom: Hash, Size, Files (FileEntry). Cung kich thuoc -> cung 64KB dau -> cung SHA-256 toan bo.
 function Find-TWDuplicates {
     param([string[]]$Roots, [long]$MinBytes = 1MB, [string[]]$SkipPaths = @())
-    $job = New-Object TidyWin.DupJob
+    $job = New-Object LAWindows.DupJob
     $job.Roots = [string[]]@($Roots | Where-Object { [IO.Directory]::Exists($_) })
     $job.SkipPrefixes = ConvertTo-TWSkipPrefixes $SkipPaths
     $job.MinBytes = [Math]::Max(1, $MinBytes)

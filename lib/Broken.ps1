@@ -1,4 +1,4 @@
-﻿# TidyWin - Tim loi tat hong, muc App Paths hong, muc go cai dat hong va thu muc Start Menu rong.
+﻿# LAWindows - Tim loi tat hong, muc App Paths hong, muc go cai dat hong va thu muc Start Menu rong.
 # Chi bao "hong" khi chac chan: duong dan tren o cung co dinh (khong phai USB / o mang) va file khong con.
 
 function Test-TWLocalPathMissing([string]$Target) {

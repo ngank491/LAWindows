@@ -1,23 +1,23 @@
-﻿# TidyWin - Common helpers (khong phu thuoc giao dien)
+﻿# LAWindows - Common helpers (khong phu thuoc giao dien)
 # Dot-source file nay truoc cac module khac.
 
 $script:TWRoot = Split-Path -Parent $PSScriptRoot
-if ($env:TIDYWIN_DATADIR) { $script:TWDataDir = $env:TIDYWIN_DATADIR } else { $script:TWDataDir = Join-Path $env:LOCALAPPDATA 'TidyWin' }
+if ($env:LAWINDOWS_DATADIR) { $script:TWDataDir = $env:LAWINDOWS_DATADIR } else { $script:TWDataDir = Join-Path $env:LOCALAPPDATA 'LAWindows' }
 $script:TWLogFile = $null
 $script:TWLogHandler = $null      # scriptblock (line, level) - giao dien gan vao
 $script:TWPumpHandler = $null     # scriptblock () - giu giao dien khong bi treo
 $script:TWProgressHandler = $null # scriptblock (text, percent)
 $script:TWInteractive = $false    # true khi co giao dien: Windows duoc phep hoi truoc khi xoa vinh vien file qua lon
 
-# Phan loi C# (lib\Core.cs). Ban phat hanh co san bin\TidyWin.Core.<ma>.dll da bien dich -> mo nhanh;
+# Phan loi C# (lib\Core.cs). Ban phat hanh co san bin\LAWindows.Core.<ma>.dll da bien dich -> mo nhanh;
 # neu khong co (vd sua Core.cs) thi bien dich tam trong bo nho.
 function Import-TWCore {
-    if ('TidyWin.CleanScanJob' -as [type]) { return }
+    if ('LAWindows.CleanScanJob' -as [type]) { return }
     $src = Join-Path $PSScriptRoot 'Core.cs'
     $sha = [Security.Cryptography.SHA256]::Create()
     try { $hash = ([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($src))) -replace '-', '').Substring(0, 12) } finally { $sha.Dispose() }
     $script:TWCoreHash = $hash
-    $dll = Join-Path $script:TWRoot "bin\TidyWin.Core.$hash.dll"
+    $dll = Join-Path $script:TWRoot "bin\LAWindows.Core.$hash.dll"
     if (Test-Path -LiteralPath $dll) { Add-Type -Path $dll; $script:TWCoreMode = 'dll'; return }
     Add-Type -TypeDefinition ([IO.File]::ReadAllText($src)) -ReferencedAssemblies System, System.Core
     $script:TWCoreMode = 'compiled'
@@ -25,10 +25,15 @@ function Import-TWCore {
 Import-TWCore
 
 function Initialize-TWEnvironment {
+    # Doi ten TidyWin -> LAWindows: chep du lieu cu (sao luu .reg, nhat ky, cai dat) sang thu muc moi mot lan.
+    $legacy = Join-Path $env:LOCALAPPDATA 'TidyWin'
+    if (-not $env:LAWINDOWS_DATADIR -and -not (Test-Path -LiteralPath $script:TWDataDir) -and (Test-Path -LiteralPath $legacy)) {
+        try { Copy-Item -LiteralPath $legacy -Destination $script:TWDataDir -Recurse -Force -ErrorAction Stop; $script:TWMigratedData = $true } catch {}
+    }
     foreach ($d in @($script:TWDataDir, (Join-Path $script:TWDataDir 'logs'), (Join-Path $script:TWDataDir 'backups'))) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
     }
-    $script:TWLogFile = Join-Path $script:TWDataDir ('logs\TidyWin_{0:yyyyMMdd}.log' -f (Get-Date))
+    $script:TWLogFile = Join-Path $script:TWDataDir ('logs\LAWindows_{0:yyyyMMdd}.log' -f (Get-Date))
     $script:TWProtectedSelf = Get-TWProtectedPaths -Kind Self
     $script:TWProtectedContents = Get-TWProtectedPaths -Kind Contents
 }
@@ -48,7 +53,7 @@ function Set-TWProgress {
     Invoke-TWPump
 }
 
-function Format-TWSize([double]$Bytes) { return [TidyWin.TWRow]::FormatSize([long]$Bytes) }
+function Format-TWSize([double]$Bytes) { return [LAWindows.TWRow]::FormatSize([long]$Bytes) }
 
 function Test-TWAdmin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -122,17 +127,17 @@ function Test-TWReparsePoint($Item) {
 # Duyet file an toan: khong di theo junction/symlink, bo qua thu muc khong co quyen. Tra ve FileEntry (giong FileInfo).
 function Get-TWFilesSafe {
     param([string]$Root, [string]$Pattern = '*', [bool]$Recurse = $true)
-    if (-not [IO.Directory]::Exists($Root) -or (Test-TWReparsePoint (New-Object IO.DirectoryInfo $Root))) { return , (New-Object 'System.Collections.Generic.List[TidyWin.FileEntry]') }
-    return , ([TidyWin.FileListJob]::List($Root, $Pattern, $Recurse))
+    if (-not [IO.Directory]::Exists($Root) -or (Test-TWReparsePoint (New-Object IO.DirectoryInfo $Root))) { return , (New-Object 'System.Collections.Generic.List[LAWindows.FileEntry]') }
+    return , ([LAWindows.FileListJob]::List($Root, $Pattern, $Recurse))
 }
 function Get-TWFolderSize {
     param([string]$Path)
     if (Test-Path -LiteralPath $Path -PathType Leaf) { $fi = New-Object IO.FileInfo $Path; return @{ Bytes = $fi.Length; Count = 1 } }
-    $r = [TidyWin.SizeJob]::Measure($Path)
+    $r = [LAWindows.SizeJob]::Measure($Path)
     return @{ Bytes = $r[0]; Count = $r[1] }
 }
 
-# Chay tac vu nen (TidyWin.Job), giu giao dien muot, cho phep bam Dung. $OnTick nhan job de cap nhat tien do.
+# Chay tac vu nen (LAWindows.Job), giu giao dien muot, cho phep bam Dung. $OnTick nhan job de cap nhat tien do.
 # Chay mot doan PowerShell cham (WMI, DISM, winget...) o runspace rieng de giao dien khong bi do.
 # Doan script dung $args de nhan tham so; -Functions: ten cac ham can mang theo.
 function Invoke-TWBackground {
@@ -169,7 +174,7 @@ function Wait-TWJob {
 function Remove-TWToRecycleBin {
     param([string]$Path, [switch]$WarnIfPermanent)
     if (-not (Test-Path -LiteralPath $Path)) { return $true }
-    $rc = [TidyWin.Native]::Recycle($Path, ([bool]$WarnIfPermanent -or [bool]$script:TWInteractive))
+    $rc = [LAWindows.Native]::Recycle($Path, ([bool]$WarnIfPermanent -or [bool]$script:TWInteractive))
     if ($rc -ne 0 -or (Test-Path -LiteralPath $Path)) {
         Write-TWLog "Không chuyển được vào Thùng rác (mã $rc): $Path" 'WARN'
         return $false
@@ -204,7 +209,7 @@ function Backup-TWRegistryKey {
 
 # ---------- Diem khoi phuc ----------
 function New-TWRestorePoint {
-    param([string]$Description = 'TidyWin')
+    param([string]$Description = 'LAWindows')
     $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
     $old = $null
     try { $old = (Get-ItemProperty -Path $key -Name SystemRestorePointCreationFrequency -ErrorAction Stop).SystemRestorePointCreationFrequency } catch {}

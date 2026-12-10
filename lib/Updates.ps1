@@ -1,4 +1,4 @@
-﻿# TidyWin - Cap nhat phan mem da cai bang winget (liet ke ban moi, cap nhat tung goi da chon).
+﻿# LAWindows - Cap nhat phan mem da cai bang winget (liet ke ban moi, cap nhat tung goi da chon).
 
 # Doc bang ket qua cua "winget upgrade": vi tri cot lay tu dong tieu de (dong ngay tren dong gach ngang).
 function ConvertFrom-TWWingetTable([string[]]$Lines) {

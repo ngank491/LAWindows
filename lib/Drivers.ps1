@@ -1,4 +1,4 @@
-﻿# TidyWin - Don driver cu trong DriverStore.
+﻿# LAWindows - Don driver cu trong DriverStore.
 # Chi xet driver cua hang thu ba (oemNN.inf). Trong moi nhom cung file .inf goc + cung hang + cung loai,
 # giu ban moi nhat va moi ban dang duoc thiet bi su dung; cac ban cu con lai la ung vien xoa.
 # Xoa bang "pnputil /delete-driver" KHONG kem /force: Windows tu choi neu driver van dang dung.

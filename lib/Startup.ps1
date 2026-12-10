@@ -1,4 +1,4 @@
-﻿# TidyWin - Quan ly chuong trinh khoi dong cung Windows.
+﻿# LAWindows - Quan ly chuong trinh khoi dong cung Windows.
 # Bat/tat dung co che cua Task Manager (khoa StartupApproved) nen hoan toan dao nguoc duoc.
 
 $script:TWStartupSources = @(

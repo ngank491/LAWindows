@@ -1,12 +1,12 @@
-﻿# Kiem thu TidyWin khong can giao dien.
+﻿# Kiem thu LAWindows khong can giao dien.
 # - Cac ham tren may that chi DOC (quet, liet ke), khong xoa/doi gi.
 # - Cac ham co ghi/xoa duoc thu trong thu muc va khoa registry gia lap (sandbox), roi don sach.
 param([switch]$Verbose)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sandbox = Join-Path ([IO.Path]::GetTempPath()) ('TidyWinTest_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$sandbox = Join-Path ([IO.Path]::GetTempPath()) ('LAWindowsTest_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $sandbox | Out-Null
-$env:TIDYWIN_DATADIR = Join-Path $sandbox 'data'
+$env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 
 . "$root\lib\Common.ps1"
 . "$root\lib\Cleaner.ps1"
@@ -47,7 +47,7 @@ Check 'Chuyen doi duong dan registry' {
     ((ConvertTo-TWRegExePath 'HKCU:\Software\X') -eq 'HKCU\Software\X') -and
     ((ConvertTo-TWRegExePath 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Y') -eq 'HKLM\SOFTWARE\Y')
 }
-Check 'Thung rac: doc dung luong' { $q = [TidyWin.Native]::QueryRecycleBin(); "$(Format-TWSize $q[0]) / $($q[1]) muc" }
+Check 'Thung rac: doc dung luong' { $q = [LAWindows.Native]::QueryRecycleBin(); "$(Format-TWSize $q[0]) / $($q[1]) muc" }
 
 # ---------- Cleaner: quet that (chi doc) ----------
 Check 'Doc dinh nghia bo don rac' { $d = Get-TWCleanerDefinitions; if ($d.Count -lt 10) { throw "chi co $($d.Count)" }; "$($d.Count) muc" }
@@ -133,23 +133,23 @@ Check 'Quet phan sot cho ung dung DANG CAI (chi doc, kiem tra khong gan co ung d
     $true
 }
 Check 'Quet phan sot cho ung dung GIA LAP da go (sandbox)' {
-    $pub = 'TidyWinTestPublisher'; $name = 'TidyWin Fake App'
-    $appData = Join-Path $env:APPDATA $pub; $appDir = Join-Path $appData 'TidyWin Fake App'
+    $pub = 'LAWindowsTestPublisher'; $name = 'LAWindows Fake App'
+    $appData = Join-Path $env:APPDATA $pub; $appDir = Join-Path $appData 'LAWindows Fake App'
     New-Item -ItemType Directory -Path $appDir -Force | Out-Null
     'cfg' | Set-Content "$appDir\settings.ini"
-    New-Item -Path "HKCU:\Software\$pub\TidyWin Fake App" -Force | Out-Null
+    New-Item -Path "HKCU:\Software\$pub\LAWindows Fake App" -Force | Out-Null
     try {
-        $fake = [pscustomobject]@{ Kind = 'Win32'; Name = "$name 1.2.3 (x64)"; Publisher = "$pub Inc."; InstallLocation = ''; UninstallString = ''; DisplayIcon = ''; InnoPath = ''; RegistryPath = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\TidyWinFakeNotExist' }
+        $fake = [pscustomobject]@{ Kind = 'Win32'; Name = "$name 1.2.3 (x64)"; Publisher = "$pub Inc."; InstallLocation = ''; UninstallString = ''; DisplayIcon = ''; InnoPath = ''; RegistryPath = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\LAWindowsFakeNotExist' }
         $found = @(Find-TWLeftovers $fake $script:apps)
         $folder = $found | Where-Object { $_.Path -eq $appDir }
-        $reg = $found | Where-Object { $_.Type -eq 'Registry' -and $_.Path -like "*\$pub\TidyWin Fake App" }
+        $reg = $found | Where-Object { $_.Type -eq 'Registry' -and $_.Path -like "*\$pub\LAWindows Fake App" }
         if (-not $folder -or $folder.Level -ne 'Cao') { throw "khong tim thay thu muc phan sot muc Cao: $($found | Out-String)" }
         if (-not $reg) { throw 'khong tim thay khoa registry phan sot' }
         # Xoa thu: thu muc vao Thung rac, registry co sao luu
         foreach ($f in @($folder, $reg)) { if (-not (Remove-TWLeftover $f)) { throw "xoa that bai: $($f.Path)" } }
         if (Test-Path $appDir) { throw 'thu muc van con' }
-        if (Test-Path "HKCU:\Software\$pub\TidyWin Fake App") { throw 'khoa registry van con' }
-        $bak = @(Get-ChildItem (Join-Path $env:TIDYWIN_DATADIR 'backups') -Filter '*.reg')
+        if (Test-Path "HKCU:\Software\$pub\LAWindows Fake App") { throw 'khoa registry van con' }
+        $bak = @(Get-ChildItem (Join-Path $env:LAWINDOWS_DATADIR 'backups') -Filter '*.reg')
         if ($bak.Count -lt 1) { throw 'khong co file sao luu .reg' }
         "tim thay $($found.Count) muc, da xoa va sao luu ($($bak.Count) file .reg)"
     } finally {
@@ -165,7 +165,7 @@ Check 'Liet ke chuong trinh khoi dong' {
     "$($items.Count) muc"
 }
 Check 'Bat/tat khoi dong tren khoa gia lap' {
-    $approved = 'HKCU:\Software\TidyWinTest\StartupApproved'
+    $approved = 'HKCU:\Software\LAWindowsTest\StartupApproved'
     $item = [pscustomobject]@{ Name = 'Fake'; Approved = $approved; ValueName = 'Fake' }
     try {
         if (-not (Set-TWStartupEnabled $item $false)) { throw 'tat that bai' }
@@ -173,7 +173,7 @@ Check 'Bat/tat khoi dong tren khoa gia lap' {
         if (-not (Set-TWStartupEnabled $item $true)) { throw 'bat that bai' }
         if (-not (Get-TWApprovedState $approved 'Fake')) { throw 'van tat sau khi bat' }
         $true
-    } finally { Remove-Item 'HKCU:\Software\TidyWinTest' -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-Item 'HKCU:\Software\LAWindowsTest' -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # ---------- Tweaks ----------
@@ -182,7 +182,7 @@ Check 'Doc trang thai tat ca tinh chinh (chi doc)' {
     $true
 }
 Check 'Ap dung + hoan tac tren khoa gia lap tra ve dung gia tri goc' {
-    $base = 'HKCU:\Software\TidyWinTest'
+    $base = 'HKCU:\Software\LAWindowsTest'
     New-Item -Path $base -Force | Out-Null
     Set-ItemProperty $base -Name Existing -Value 5 -Type DWord
     $tw = [pscustomobject]@{ id = 'test'; name = 'test tweak'; registry = @(
@@ -261,7 +261,7 @@ Check 'Dong lenh: chay thu khong thay doi gi, ma thoat 0' {
     $f = Join-Path $sandbox 'cli.json'
     Save-TWProfile (New-TWProfile -Clean @('win.usertemp', 'win.thumbcache') -Tweaks @('ux.fileext', 'ux.thispc') -UninstallStore @('Khong.Ton.Tai') -Install @('7zip.7zip', 'VideoLAN.VLC')) $f
     $before = (Get-TWTweakStatus (Get-TWTweakDefinitions | Where-Object id -eq 'ux.thispc'))
-    $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\TidyWin-Cli.ps1" -Config $f -All 2>&1
+    $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\LAWindows-Cli.ps1" -Config $f -All 2>&1
     $code = $LASTEXITCODE
     $after = (Get-TWTweakStatus (Get-TWTweakDefinitions | Where-Object id -eq 'ux.thispc'))
     $out | Select-Object -Last 14 | ForEach-Object { Write-Host "       $_" -ForegroundColor DarkGray }
@@ -272,7 +272,7 @@ Check 'Dong lenh: chay thu khong thay doi gi, ma thoat 0' {
 Check 'Dong lenh: -Yes khi khong co quyen admin bi tu choi (ma 2)' {
     if (Test-TWAdmin) { return 'bo qua (dang chay admin)' }
     $f = Join-Path $sandbox 'cli.json'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\TidyWin-Cli.ps1" -Config $f -Clean -Yes *> $null
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\LAWindows-Cli.ps1" -Config $f -Clean -Yes *> $null
     $LASTEXITCODE -eq 2
 }
 Check 'Tao trigger lich (khong dang ky tac vu)' {
@@ -292,9 +292,9 @@ Check 'Loi C#: xoa chi trong thu muc goc, bo qua file ngoai, xoa thu muc rong, d
     [IO.File]::WriteAllText('\\?\' + (Join-Path $deep 'long.tmp'), 'x' * 100)
     [IO.File]::WriteAllText((Join-Path $box 'ro.tmp'), 'y'); (Get-Item (Join-Path $box 'ro.tmp')).IsReadOnly = $true
     [IO.File]::WriteAllText($outside, 'z')
-    $scan = New-Object TidyWin.CleanScanJob; $scan.AddTarget($box, '*', $true, 0); [void]$scan.Start(); [void]$scan.Wait(30000)
+    $scan = New-Object LAWindows.CleanScanJob; $scan.AddTarget($box, '*', $true, 0); [void]$scan.Start(); [void]$scan.Wait(30000)
     if ($scan.Files.Count -ne 2) { throw "quet thay $($scan.Files.Count) file" }
-    $del = New-Object TidyWin.DeleteJob; $del.Files = $scan.Files; $del.Files.Add($outside); $del.AddRoot($box, $true)
+    $del = New-Object LAWindows.DeleteJob; $del.Files = $scan.Files; $del.Files.Add($outside); $del.AddRoot($box, $true)
     [void]$del.Start(); [void]$del.Wait(30000)
     if ($del.Deleted -ne 2 -or $del.OutsideRoots -ne 1) { throw "xoa $($del.Deleted), ngoai goc $($del.OutsideRoots)" }
     if (-not (Test-Path $outside)) { throw 'da xoa file ngoai thu muc goc!' }
@@ -332,22 +332,37 @@ Check 'Bao cao thong tin may (chi doc)' {
     "$($r.Count) muc, file $((Get-Item $f).Length) byte"
 }
 Check 'Cap nhat: so phien ban, doc SHA256SUMS' {
-    $sums = "$('a' * 64)  TidyWin.exe`n$('B' * 64)  TidyWin.zip"
+    $sums = "$('a' * 64)  LAWindows.exe`n$('B' * 64)  LAWindows.zip"
     ((ConvertTo-TWVersionObj 'v2.1.0') -gt (ConvertTo-TWVersionObj '2.0.9')) -and ((ConvertTo-TWVersionObj '2.0.0') -eq (ConvertTo-TWVersionObj 'v2.0.0')) -and
-    ((Get-TWExpectedHash $sums 'TidyWin.zip') -eq ('B' * 64)) -and ($null -eq (Get-TWExpectedHash $sums 'khac.zip'))
+    ((Get-TWExpectedHash $sums 'LAWindows.zip') -eq ('B' * 64)) -and ($null -eq (Get-TWExpectedHash $sums 'khac.zip'))
 }
 Check 'Cap nhat: chep file thay lib/data, giu file nguoi dung' {
     $from = Join-Path $sandbox 'upd-from'; $to = Join-Path $sandbox 'upd-to'
     foreach ($d in "$from\lib", "$from\data", "$to\lib", "$to\data") { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-    'moi' | Set-Content "$from\lib\A.ps1"; 'moi' | Set-Content "$from\TidyWin.ps1"; '2.0.1' | Set-Content "$from\version.txt"
+    'moi' | Set-Content "$from\lib\A.ps1"; 'moi' | Set-Content "$from\LAWindows.ps1"; '2.0.1' | Set-Content "$from\version.txt"
     'cu' | Set-Content "$to\lib\Old.ps1"; 'cua toi' | Set-Content "$to\schedule-profile.json"
     Copy-TWAppFiles -From $from -To $to
     (Test-Path "$to\lib\A.ps1") -and -not (Test-Path "$to\lib\Old.ps1") -and (Test-Path "$to\schedule-profile.json") -and ((Get-Content "$to\version.txt") -eq '2.0.1')
 }
 Check 'Cap nhat: doc ket qua GitHub (du lieu mau)' {
-    $json = '{"tag_name":"v9.9.9","body":"Ghi chú","html_url":"https://github.com/x/y/releases/tag/v9.9.9","assets":[{"name":"TidyWin.zip","browser_download_url":"https://e/z"},{"name":"SHA256SUMS.txt","browser_download_url":"https://e/s"}]}'
+    $json = '{"tag_name":"v9.9.9","body":"Ghi chú","html_url":"https://github.com/x/y/releases/tag/v9.9.9","assets":[{"name":"LAWindows.zip","browser_download_url":"https://e/z"},{"name":"SHA256SUMS.txt","browser_download_url":"https://e/s"}]}'
     $i = ConvertFrom-TWReleaseJson $json
     $i.Newer -and $i.Latest -eq '9.9.9' -and $i.ZipUrl -eq 'https://e/z' -and $i.SumsUrl -eq 'https://e/s' -and -not $i.ExeUrl
+}
+
+Check 'Doi ten: xoa loi tat va thu muc cai TidyWin cu (gia lap)' {
+    function Test-TWAdmin { $true }
+    $ld = Join-Path $sandbox 'Program Files\TidyWin'; New-Item -ItemType Directory "$ld\lib" -Force | Out-Null; 'x' | Set-Content "$ld\TidyWin.ps1"
+    $lnk = Join-Path $sandbox 'TidyWin.lnk'; 'x' | Set-Content $lnk
+    Invoke-TWLegacyCleanup -LegacyDir $ld -LegacyLink $lnk -LegacyTaskPath '\LAWindowsTestKhongCo\'
+    -not (Test-Path $ld) -and -not (Test-Path $lnk)
+}
+Check 'Doi ten: chep du lieu TidyWin cu sang LAWindows' {
+    $la = Join-Path $sandbox 'la'; New-Item -ItemType Directory "$la\TidyWin\backups" -Force | Out-Null
+    'reg' | Set-Content "$la\TidyWin\backups\a.reg"; '{"autoCheckUpdate":false}' | Set-Content "$la\TidyWin\settings.json"
+    $cmd = "`$env:LAWINDOWS_DATADIR=`$null; `$env:LOCALAPPDATA='$la'; . '$root\lib\Common.ps1'; Initialize-TWEnvironment; `$script:TWMigratedData"
+    $r = & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $cmd
+    ($r -eq 'True') -and (Test-Path "$la\LAWindows\backups\a.reg") -and (Test-Path "$la\LAWindows\settings.json") -and (Test-Path "$la\TidyWin")
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

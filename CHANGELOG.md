@@ -1,4 +1,10 @@
-# Nhật ký thay đổi
+﻿# Nhật ký thay đổi
+
+## 2.1.0
+
+- **Đổi tên thành LAWindows** (trước đây là TidyWin): file chạy là `LAWindows.exe`, cài vào `C:\Program Files\LAWindows`, lối tắt Start Menu tên **LAWindows**.
+- Lần đầu mở, LAWindows tự chép sao lưu, nhật ký và cài đặt của TidyWin, chuyển lịch dọn rác tự động sang tên mới, rồi xóa lối tắt và thư mục cài của TidyWin.
+- Biểu tượng mới.
 
 ## 2.0.0
 
@@ -9,7 +15,7 @@
 - **Mới – Lối tắt & mục hỏng:** lối tắt hỏng, thư mục Start Menu rỗng, App Paths hỏng, mục gỡ cài đặt hỏng.
 - **Mới – Thông tin máy:** CPU, RAM, ổ đĩa SSD/HDD và sức khỏe, dung lượng trống, độ chai pin, gợi ý nâng cấp.
 - **Mới – Tinh chỉnh cho máy yếu:** tắt hiệu ứng trong suốt, không cho ứng dụng Store chạy nền, không chia sẻ bản cập nhật qua mạng; nút "Chọn gợi ý cho máy yếu".
-- **Mới – TidyWin.exe:** một file duy nhất, tự cài vào Program Files và tạo lối tắt Start Menu.
+- **Mới – LAWindows.exe:** một file duy nhất, tự cài vào Program Files và tạo lối tắt Start Menu.
 - **Mới – Tự cập nhật** từ GitHub Releases (kiểm tra SHA-256 trước khi thay file).
 
 ## 1.1.0

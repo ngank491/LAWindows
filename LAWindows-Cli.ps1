@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    TidyWin chế độ dòng lệnh: áp dụng một file cấu hình (xuất từ giao diện TidyWin) mà không cần mở giao diện.
+    LAWindows chế độ dòng lệnh: áp dụng một file cấu hình (xuất từ giao diện LAWindows) mà không cần mở giao diện.
 
 .DESCRIPTION
     Mặc định chỉ IN RA những gì sẽ làm (chạy thử). Thêm -Yes để thực hiện thật.
@@ -8,11 +8,11 @@
 
 .EXAMPLE
     # Xem trước toàn bộ việc sẽ làm
-    powershell -ExecutionPolicy Bypass -File TidyWin-Cli.ps1 -Config may-van-phong.json -All
+    powershell -ExecutionPolicy Bypass -File LAWindows-Cli.ps1 -Config may-van-phong.json -All
 
 .EXAMPLE
     # Thực hiện: dọn rác + tinh chỉnh + cài phần mềm, không gỡ ứng dụng
-    powershell -ExecutionPolicy Bypass -File TidyWin-Cli.ps1 -Config may-van-phong.json -Clean -Tweaks -Install -Yes
+    powershell -ExecutionPolicy Bypass -File LAWindows-Cli.ps1 -Config may-van-phong.json -Clean -Tweaks -Install -Yes
 
 .NOTES
     Mã thoát: 0 = thành công, 1 = có mục lỗi, 2 = sai tham số / thiếu quyền.
@@ -43,13 +43,13 @@ if ($Yes -and -not (Test-TWAdmin)) { Write-Host 'Cần chạy PowerShell bằng 
 
 try { $p = Read-TWProfile $Config } catch { Write-Host $_.Exception.Message -ForegroundColor Red; exit 2 }
 $mode = if ($Yes) { 'THỰC HIỆN' } else { 'CHẠY THỬ (thêm -Yes để làm thật)' }
-Write-TWLog "TidyWin CLI – cấu hình '$($p.name)' – $mode"
+Write-TWLog "LAWindows CLI – cấu hình '$($p.name)' – $mode"
 foreach ($w in (Test-TWProfile $p)) { Write-TWLog $w 'WARN' }
 $errors = 0
 
 # Diem khoi phuc truoc khi doi he thong
 if ($Yes -and -not $NoRestorePoint -and (($Tweaks -and $p.tweaks.Count) -or ($Uninstall -and ($p.uninstallStore.Count + $p.uninstallWin32.Count)))) {
-    [void](New-TWRestorePoint 'TidyWin CLI')
+    [void](New-TWRestorePoint 'LAWindows CLI')
 }
 
 # ---------- Don rac ----------

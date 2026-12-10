@@ -1,4 +1,4 @@
-﻿# TidyWin - Cai phan mem hang loat bang winget (kieu WinUtil).
+﻿# LAWindows - Cai phan mem hang loat bang winget (kieu WinUtil).
 
 function Get-TWAppCatalog { return @(Import-TWJson 'data\apps.json') }
 

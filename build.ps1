@@ -1,8 +1,8 @@
-﻿# TidyWin - Dong goi ban phat hanh.
+﻿# LAWindows - Dong goi ban phat hanh.
 #   powershell -ExecutionPolicy Bypass -File .\build.ps1
 # Ket qua trong dist\:
-#   TidyWin.exe        - mot file duy nhat, nhap dup la chay (tu cai vao C:\Program Files\TidyWin)
-#   TidyWin.zip        - ban thu muc (chay Start-TidyWin.cmd); cung la goi ma tinh nang tu cap nhat tai ve
+#   LAWindows.exe        - mot file duy nhat, nhap dup la chay (tu cai vao C:\Program Files\LAWindows)
+#   LAWindows.zip        - ban thu muc (chay Start-LAWindows.cmd); cung la goi ma tinh nang tu cap nhat tai ve
 #   SHA256SUMS.txt     - ma kiem tra cua hai file tren
 #   release-notes.md   - ghi chu phien ban lay tu CHANGELOG.md
 # Chi dung cong cu co san trong Windows (.NET Framework 4.x: csc.exe), khong can cai them gi.
@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $version = ([IO.File]::ReadAllText((Join-Path $root 'version.txt'))).Trim()
 [void][version]$version
-Write-Host "TidyWin $version"
+Write-Host "LAWindows $version"
 
 # 1. Kiem tra cu phap moi file PowerShell
 $bad = 0
@@ -37,24 +37,24 @@ function Invoke-Csc([string[]]$CscArgs) {
 
 $dist = Join-Path $root 'dist'
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
-$stage = Join-Path $dist 'TidyWin'
+$stage = Join-Path $dist 'LAWindows'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
-# 2. Bien dich phan loi C# thanh DLL (ten kem ma bam cua Core.cs; luc chay TidyWin kiem tra ma nay)
+# 2. Bien dich phan loi C# thanh DLL (ten kem ma bam cua Core.cs; luc chay LAWindows kiem tra ma nay)
 $core = Join-Path $root 'lib\Core.cs'
 $sha = [Security.Cryptography.SHA256]::Create()
 $hash = ([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($core))) -replace '-', '').Substring(0, 12)
 New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
-Invoke-Csc @('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\TidyWin.Core.$hash.dll", $core)
-Write-Host "  Core: TidyWin.Core.$hash.dll"
+Invoke-Csc @('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\LAWindows.Core.$hash.dll", $core)
+Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong
-$ico = Join-Path $root 'TidyWin.ico'
+$ico = Join-Path $root 'LAWindows.ico'
 if (-not (Test-Path $ico)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
 
 # 4. Thu muc chuong trinh
 foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }
-foreach ($f in 'TidyWin.ps1', 'TidyWin-Cli.ps1', 'Start-TidyWin.cmd', 'README.md', 'version.txt', 'TidyWin.ico', 'LICENSE', 'CHANGELOG.md') {
+foreach ($f in 'LAWindows.ps1', 'LAWindows-Cli.ps1', 'Start-LAWindows.cmd', 'README.md', 'version.txt', 'LAWindows.ico', 'LICENSE', 'CHANGELOG.md') {
     if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) $stage }
 }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -69,26 +69,26 @@ function New-TWZip([string]$Source, [string]$Zip, [string]$Prefix) {
         }
     } finally { $za.Dispose(); $fs.Dispose() }
 }
-$zip = Join-Path $dist 'TidyWin.zip'
-New-TWZip $stage $zip 'TidyWin/'
+$zip = Join-Path $dist 'LAWindows.zip'
+New-TWZip $stage $zip 'LAWindows/'
 $appZip = Join-Path $dist 'app.zip'
 New-TWZip $stage $appZip ''
 
-# 5. TidyWin.exe (nhung app.zip, yeu cau quyen admin)
+# 5. LAWindows.exe (nhung app.zip, yeu cau quyen admin)
 $verCs = Join-Path $dist 'BuildInfo.cs'
 $v4 = ([version]$version)
 $fileVer = '{0}.{1}.{2}.0' -f $v4.Major, $v4.Minor, [Math]::Max(0, $v4.Build)
-[IO.File]::WriteAllText($verCs, "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]`n[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]`nnamespace TidyWin { static class BuildInfo { public const string Version = `"$version`"; } }`n")
-$manifest = Join-Path $root 'src\TidyWin.manifest'
-Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\TidyWin.exe", "/win32icon:$ico", "/win32manifest:$manifest",
+[IO.File]::WriteAllText($verCs, "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]`n[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]`nnamespace LAWindows { static class BuildInfo { public const string Version = `"$version`"; } }`n")
+$manifest = Join-Path $root 'src\LAWindows.manifest'
+Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\LAWindows.exe", "/win32icon:$ico", "/win32manifest:$manifest",
     "/resource:$appZip,app.zip", "/reference:$fx\System.IO.Compression.dll", '/reference:System.Windows.Forms.dll',
     (Join-Path $root 'src\Launcher.cs'), $verCs)
 Remove-Item $appZip, $verCs
 
 # 6. Ma kiem tra + ghi chu phien ban
-$lines = foreach ($n in 'TidyWin.exe', 'TidyWin.zip') { '{0}  {1}' -f (Get-FileHash (Join-Path $dist $n) -Algorithm SHA256).Hash.ToLowerInvariant(), $n }
+$lines = foreach ($n in 'LAWindows.exe', 'LAWindows.zip') { '{0}  {1}' -f (Get-FileHash (Join-Path $dist $n) -Algorithm SHA256).Hash.ToLowerInvariant(), $n }
 [IO.File]::WriteAllLines((Join-Path $dist 'SHA256SUMS.txt'), $lines)
-$notes = "TidyWin $version"
+$notes = "LAWindows $version"
 $cl = Join-Path $root 'CHANGELOG.md'
 if (Test-Path $cl) {
     $txt = [IO.File]::ReadAllText($cl, [Text.Encoding]::UTF8)

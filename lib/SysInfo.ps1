@@ -1,4 +1,4 @@
-﻿# TidyWin - Thong tin may, suc khoe o dia / pin va goi y nang cap cho may yeu (chi doc).
+﻿# LAWindows - Thong tin may, suc khoe o dia / pin va goi y nang cap cho may yeu (chi doc).
 
 # Doc du lieu tho (chay o runspace nen vi WMI co the mat 1-3 giay tren may yeu).
 $script:TWSysInfoCollector = {
@@ -107,7 +107,7 @@ function Get-TWSystemReport {
 }
 
 function Export-TWSystemReport($Items, [string]$Path) {
-    $lines = @("Báo cáo TidyWin – $(Get-Date -Format 'dd/MM/yyyy HH:mm')", '')
+    $lines = @("Báo cáo LAWindows – $(Get-Date -Format 'dd/MM/yyyy HH:mm')", '')
     foreach ($g in ($Items | Group-Object Group)) {
         $lines += "[$($g.Name)]"
         foreach ($i in $g.Group) { $lines += ('  {0}: {1}{2}' -f $i.Name.Trim(), $i.Value, $(if ($i.Level -in 'Nên xem', 'Cần xử lý') { "  ⇒ $($i.Level)" } else { '' })) }

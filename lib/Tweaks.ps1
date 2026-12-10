@@ -1,4 +1,4 @@
-﻿# TidyWin - Tinh chinh Windows. Moi tinh chinh: kiem tra trang thai, ap dung, hoan tac.
+﻿# LAWindows - Tinh chinh Windows. Moi tinh chinh: kiem tra trang thai, ap dung, hoan tac.
 # Gia tri goc duoc ghi lai truoc lan ap dung dau tien de hoan tac dung nhu ban dau.
 
 $script:TWTweakFile = 'data\tweaks.json'

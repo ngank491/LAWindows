@@ -1,4 +1,4 @@
-﻿# TidyWin - Bo don rac (kieu BleachBit: dinh nghia muc don bang du lieu, luon xem truoc truoc khi xoa)
+﻿# LAWindows - Bo don rac (kieu BleachBit: dinh nghia muc don bang du lieu, luon xem truoc truoc khi xoa)
 
 function Get-TWCleanerDefinitions {
     $defs = Import-TWJson 'data\cleaners.json'
@@ -38,12 +38,12 @@ function Invoke-TWCleanerScan {
     if ($Cleaner.admin -and -not (Test-TWAdmin)) { $res.Note = 'Cần quyền Administrator'; $res.Blocked = $true; return $res }
 
     if ($Cleaner.special -eq 'RecycleBin') {
-        $q = [TidyWin.Native]::QueryRecycleBin()
+        $q = [LAWindows.Native]::QueryRecycleBin()
         $res.Bytes = $q[0]; $res.Count = $q[1]
         return $res
     }
 
-    $job = New-Object TidyWin.CleanScanJob
+    $job = New-Object LAWindows.CleanScanJob
     foreach ($t in @($Cleaner.targets)) {
         foreach ($root in (Resolve-TWCleanerRoots $t)) {
             $recurse = if ($null -ne $t.recurse) { [bool]$t.recurse } else { $true }
@@ -78,7 +78,7 @@ function Test-TWUnderRoots([string]$Path, $Roots) {
 }
 
 # Xoa thu muc rong ben trong (khong xoa chinh thu muc goc).
-function Remove-TWEmptyDirs([string]$Root) { return [TidyWin.FS]::RemoveEmptyDirs($Root) }
+function Remove-TWEmptyDirs([string]$Root) { return [LAWindows.FS]::RemoveEmptyDirs($Root) }
 
 # Don dep dua tren ket qua quet. Tra ve so byte da giai phong, so file loi.
 function Invoke-TWCleanerClean {
@@ -94,9 +94,9 @@ function Invoke-TWCleanerClean {
     }
 
     if ($Cleaner.special -eq 'RecycleBin') {
-        $before = [TidyWin.Native]::QueryRecycleBin()[0]
-        [void][TidyWin.Native]::EmptyRecycleBin()
-        $after = [TidyWin.Native]::QueryRecycleBin()[0]
+        $before = [LAWindows.Native]::QueryRecycleBin()[0]
+        [void][LAWindows.Native]::EmptyRecycleBin()
+        $after = [LAWindows.Native]::QueryRecycleBin()[0]
         $out.Freed = [Math]::Max(0, $before - $after)
         Write-TWLog "Đã dọn Thùng rác: $(Format-TWSize $out.Freed)" 'OK'
         return $out
@@ -122,7 +122,7 @@ function Invoke-TWCleanerClean {
     }
 
     try {
-        $job = New-Object TidyWin.DeleteJob
+        $job = New-Object LAWindows.DeleteJob
         $job.Files = $Scan.Files
         foreach ($r in $Scan.Roots) { $job.AddRoot($r.Path, [bool]$r.Recurse) }
         Wait-TWJob $job { param($j) Set-TWProgress ("Đang dọn {0}: {1:N0}/{2:N0} file" -f $Cleaner.name, $j.Processed, $j.Total) $j.Percent }

@@ -1,4 +1,4 @@
-﻿# TidyWin - Phan tich dung luong thu muc (chi doc). Tinh toan chay nen bang TidyWin.SizeJob.
+﻿# LAWindows - Phan tich dung luong thu muc (chi doc). Tinh toan chay nen bang LAWindows.SizeJob.
 
 # O SSD thi tinh song song nhieu thu muc; o HDD tinh lan luot (nhanh hon vi dau doc khong phai nhay qua lai).
 $script:TWSsdCache = @{}
@@ -25,7 +25,7 @@ function Get-TWFolderBreakdown {
     foreach ($d in @($dirs | Where-Object { Test-TWReparsePoint $_ })) {
         $items.Add([pscustomobject]@{ Name = $d.Name; Path = $d.FullName; Bytes = [long]0; Count = [long]0; IsDir = $false; Note = 'Liên kết (junction) – bỏ qua' })
     }
-    $job = New-Object TidyWin.SizeJob
+    $job = New-Object LAWindows.SizeJob
     $job.Paths = [string[]]@($real | ForEach-Object { $_.FullName })
     if (Test-TWPathOnSsd $Path) { $job.Workers = [Math]::Min(4, [Environment]::ProcessorCount) }
     Wait-TWJob $job { param($j) if ($j.Paths.Length) { Set-TWProgress ("Đang tính: {0} ({1}/{2})" -f [IO.Path]::GetFileName($j.Paths[$j.Index]), ($j.Index + 1), $j.Paths.Length) $j.Percent } }
