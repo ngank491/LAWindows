@@ -1,0 +1,691 @@
+[
+  {
+    "id": "privacy.telemetry",
+    "group": "Quyền riêng tư",
+    "recommended": true,
+    "name": "Giảm dữ liệu chẩn đoán (telemetry)",
+    "desc": "Đặt mức telemetry thấp nhất mà bản Windows cho phép và tắt dịch vụ DiagTrack, dmwappushservice. Bản Home/Pro sẽ dừng ở mức 'Required'.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "DoNotShowFeedbackNotifications",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ],
+    "services": [
+      {
+        "name": "DiagTrack",
+        "start": "disabled",
+        "default": "auto"
+      },
+      {
+        "name": "dmwappushservice",
+        "start": "disabled",
+        "default": "demand"
+      }
+    ]
+  },
+  {
+    "id": "privacy.adid",
+    "group": "Quyền riêng tư",
+    "recommended": true,
+    "name": "Tắt mã quảng cáo (Advertising ID)",
+    "desc": "Ứng dụng không dùng được mã định danh quảng cáo để cá nhân hóa quảng cáo.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+        "name": "Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo",
+        "name": "DisabledByGroupPolicy",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "privacy.activity",
+    "group": "Quyền riêng tư",
+    "recommended": true,
+    "name": "Tắt lịch sử hoạt động (Activity History)",
+    "desc": "Windows không ghi lại và đồng bộ danh sách ứng dụng, file bạn đã mở.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+        "name": "EnableActivityFeed",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+        "name": "PublishUserActivities",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+        "name": "UploadUserActivities",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "privacy.tailored",
+    "group": "Quyền riêng tư",
+    "recommended": true,
+    "name": "Tắt gợi ý cá nhân hóa từ dữ liệu chẩn đoán",
+    "desc": "Microsoft không dùng dữ liệu chẩn đoán để hiện mẹo, quảng cáo và gợi ý riêng cho bạn.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+        "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Siuf\\Rules",
+        "name": "NumberOfSIUFInPeriod",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ads.suggestions",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "name": "Tắt ứng dụng tự cài và gợi ý trong Start / Cài đặt",
+    "desc": "Chặn Windows tự cài game/ứng dụng quảng cáo, tắt 'ứng dụng gợi ý' trong Start và gợi ý trong Cài đặt.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SilentInstalledAppsEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "PreInstalledAppsEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "OemPreInstalledAppsEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SystemPaneSuggestionsEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SoftLandingEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-338388Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-338389Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-338393Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-353694Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-353696Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+        "name": "DisableWindowsConsumerFeatures",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ads.lockscreen",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "name": "Tắt mẹo và quảng cáo trên màn hình khóa",
+    "desc": "Bỏ chữ 'mẹo, thông tin vui' và quảng cáo trên màn hình khóa. Ảnh Windows Spotlight vẫn giữ.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "RotatingLockScreenOverlayEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-338387Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "ads.explorer",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "restartExplorer": true,
+    "name": "Tắt quảng cáo OneDrive/Microsoft 365 trong File Explorer",
+    "desc": "Tắt thông báo của nhà cung cấp đồng bộ hiện trong File Explorer.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "ShowSyncProviderNotifications",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "ads.bing",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "restartExplorer": true,
+    "name": "Tắt tìm kiếm web Bing trong ô tìm kiếm Start",
+    "desc": "Ô tìm kiếm chỉ tìm ứng dụng, file và cài đặt trên máy, nhanh hơn và không gửi từ khóa lên Bing.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+        "name": "DisableSearchBoxSuggestions",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+        "name": "BingSearchEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ads.startrecs",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "minBuild": 22000,
+    "name": "Tắt đề xuất và thông báo tài khoản trong Start (Win 11)",
+    "desc": "Tắt 'đề xuất mẹo, lối tắt, ứng dụng mới' và các nhắc nhở tài khoản Microsoft trong menu Start.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Start_IrisRecommendations",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Start_AccountNotifications",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ads.nags",
+    "group": "Quảng cáo & gợi ý",
+    "recommended": true,
+    "name": "Tắt màn hình 'Hoàn tất thiết lập thiết bị'",
+    "desc": "Không hiện màn hình nhắc đăng nhập tài khoản Microsoft, OneDrive, Microsoft 365 sau khi cập nhật.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+        "name": "ScoobeSystemSettingEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+        "name": "SubscribedContent-310093Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "ai.copilot",
+    "group": "AI",
+    "recommended": true,
+    "restartExplorer": true,
+    "name": "Tắt Windows Copilot",
+    "desc": "Tắt Copilot tích hợp và nút Copilot trên thanh tác vụ. Ứng dụng Copilot (Store) gỡ ở tab Gỡ ứng dụng.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "ShowCopilotButton",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ai.recall",
+    "group": "AI",
+    "recommended": true,
+    "minBuild": 26100,
+    "name": "Tắt Recall (chụp màn hình định kỳ bằng AI)",
+    "desc": "Chặn Recall lưu ảnh chụp màn hình và phân tích nội dung. Chỉ có tác dụng trên máy Copilot+ PC.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "AllowRecallEnablement",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ai.widgets",
+    "group": "AI",
+    "recommended": true,
+    "restartExplorer": true,
+    "name": "Tắt Widgets / Tin tức và sở thích",
+    "desc": "Gỡ bảng tin MSN trên thanh tác vụ, giảm RAM và kết nối nền.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+        "name": "AllowNewsAndInterests",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Feeds",
+        "name": "EnableFeeds",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ],
+    "lowend": true
+  },
+  {
+    "id": "perf.gamedvr",
+    "group": "Hiệu năng",
+    "recommended": true,
+    "name": "Tắt ghi hình nền Game DVR",
+    "desc": "Xbox Game Bar không quay video nền khi chơi game, giảm tải CPU/GPU.",
+    "registry": [
+      {
+        "path": "HKCU:\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ],
+    "lowend": true
+  },
+  {
+    "id": "perf.startupdelay",
+    "group": "Hiệu năng",
+    "recommended": true,
+    "name": "Bỏ độ trễ khi mở ứng dụng khởi động",
+    "desc": "Windows mặc định chờ vài giây rồi mới chạy các ứng dụng khởi động. Tắt độ trễ này.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+        "name": "StartupDelayInMSec",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ],
+    "lowend": true
+  },
+  {
+    "id": "perf.edgebackground",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "name": "Không cho Edge chạy ngầm",
+    "desc": "Tắt 'Tăng tốc khởi động' và chạy nền của Edge, tiết kiệm RAM. Edge sẽ hiện dòng 'do tổ chức quản lý'.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "StartupBoostEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "BackgroundModeEnabled",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ],
+    "lowend": true
+  },
+  {
+    "id": "perf.visualfx",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "signout": true,
+    "name": "Giảm hiệu ứng động (máy yếu)",
+    "desc": "Tắt hiệu ứng thu/phóng cửa sổ, hiệu ứng thanh tác vụ và bỏ độ trễ menu. Có tác dụng sau khi đăng xuất.",
+    "registry": [
+      {
+        "path": "HKCU:\\Control Panel\\Desktop",
+        "name": "MenuShowDelay",
+        "type": "String",
+        "value": "0",
+        "default": "400"
+      },
+      {
+        "path": "HKCU:\\Control Panel\\Desktop\\WindowMetrics",
+        "name": "MinAnimate",
+        "type": "String",
+        "value": "0",
+        "default": "1"
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "TaskbarAnimations",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects",
+        "name": "VisualFXSetting",
+        "type": "DWord",
+        "value": 3,
+        "default": null
+      }
+    ],
+    "lowend": true
+  },
+  {
+    "id": "perf.transparency",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "lowend": true,
+    "name": "Tắt hiệu ứng trong suốt (máy yếu)",
+    "desc": "Thanh tác vụ, Start và cửa sổ không còn làm mờ nền phía sau, giảm tải cho card đồ họa yếu.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "EnableTransparency",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "perf.bgapps",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "lowend": true,
+    "name": "Không cho ứng dụng Store chạy nền (máy yếu)",
+    "desc": "Ứng dụng tải từ Store không chạy ngầm khi bạn không mở, tiết kiệm RAM và pin. Ứng dụng Store như WhatsApp, Teams mới có thể không báo tin nhắn khi đang đóng.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground",
+        "type": "DWord",
+        "value": 2,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "perf.dosharing",
+    "group": "Hiệu năng",
+    "recommended": true,
+    "lowend": true,
+    "name": "Không chia sẻ bản cập nhật cho máy khác",
+    "desc": "Windows Update chỉ tải từ máy chủ Microsoft, không dùng mạng và ổ đĩa của bạn để gửi bản cập nhật cho máy khác.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+        "name": "DODownloadMode",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "perf.powerplan",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "handler": "PowerPlan",
+    "name": "Dùng chế độ nguồn Hiệu suất cao",
+    "desc": "CPU luôn sẵn sàng ở xung cao. Hợp với máy bàn; laptop sẽ hao pin và nóng hơn. Hoàn tác sẽ quay về chế độ nguồn trước đó.",
+    "registry": []
+  },
+  {
+    "id": "perf.hibernate",
+    "group": "Hiệu năng",
+    "recommended": false,
+    "handler": "Hibernate",
+    "name": "Tắt ngủ đông (Hibernate)",
+    "desc": "Xóa file hiberfil.sys (thường bằng 40% dung lượng RAM). Đồng thời tắt Khởi động nhanh (Fast Startup). Không nên dùng trên laptop hay dùng chế độ ngủ đông.",
+    "registry": []
+  },
+  {
+    "id": "ux.fileext",
+    "group": "Giao diện & tiện dụng",
+    "recommended": true,
+    "restartExplorer": true,
+    "name": "Hiện đuôi file (.exe, .pdf, ...)",
+    "desc": "Giúp nhận ra file giả mạo như 'hoadon.pdf.exe'. Nên bật vì lý do an toàn.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideFileExt",
+        "type": "DWord",
+        "value": 0,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "ux.hidden",
+    "group": "Giao diện & tiện dụng",
+    "recommended": false,
+    "restartExplorer": true,
+    "name": "Hiện file và thư mục ẩn",
+    "desc": "Hiện các file ẩn trong File Explorer.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Hidden",
+        "type": "DWord",
+        "value": 1,
+        "default": 2
+      }
+    ]
+  },
+  {
+    "id": "ux.thispc",
+    "group": "Giao diện & tiện dụng",
+    "recommended": false,
+    "name": "File Explorer mở vào 'This PC'",
+    "desc": "Mở File Explorer là thấy ngay các ổ đĩa thay vì trang Home/Quick access.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "LaunchTo",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ux.classicmenu",
+    "group": "Giao diện & tiện dụng",
+    "recommended": false,
+    "minBuild": 22000,
+    "restartExplorer": true,
+    "name": "Menu chuột phải kiểu cũ (Win 11)",
+    "desc": "Hiện đủ menu chuột phải ngay, không cần bấm 'Show more options'.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+        "name": "",
+        "type": "String",
+        "value": "",
+        "default": null
+      }
+    ],
+    "deleteKeysOnRevert": [
+      "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"
+    ]
+  },
+  {
+    "id": "ux.endtask",
+    "group": "Giao diện & tiện dụng",
+    "recommended": false,
+    "minBuild": 22631,
+    "name": "Thêm 'End task' khi chuột phải trên thanh tác vụ (Win 11)",
+    "desc": "Tắt nhanh ứng dụng bị treo mà không cần mở Task Manager.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+        "name": "TaskbarEndTask",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "ux.taskbarleft",
+    "group": "Giao diện & tiện dụng",
+    "recommended": false,
+    "minBuild": 22000,
+    "name": "Căn trái thanh tác vụ (Win 11)",
+    "desc": "Đưa nút Start và biểu tượng về bên trái như Windows 10.",
+    "registry": [
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "TaskbarAl",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "update.noreboot",
+    "group": "Windows Update",
+    "recommended": false,
+    "name": "Không tự khởi động lại khi đang có người đăng nhập",
+    "desc": "Windows Update vẫn cài bản vá nhưng chờ bạn tự khởi động lại, tránh mất bài đang làm.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "NoAutoRebootWithLoggedOnUsers",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  }
+]

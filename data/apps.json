@@ -1,0 +1,73 @@
+[
+  { "id": "Google.Chrome", "category": "Trình duyệt", "name": "Google Chrome", "match": "Google Chrome", "desc": "Trình duyệt của Google." },
+  { "id": "CocCoc.CocCoc", "category": "Trình duyệt", "name": "Cốc Cốc", "match": "C*c C*c*", "desc": "Trình duyệt Việt Nam, có sẵn bộ gõ và tải video." },
+  { "id": "Mozilla.Firefox", "category": "Trình duyệt", "name": "Mozilla Firefox", "match": "Mozilla Firefox*", "desc": "Trình duyệt mã nguồn mở." },
+  { "id": "Brave.Brave", "category": "Trình duyệt", "name": "Brave", "match": "Brave*", "desc": "Trình duyệt chặn quảng cáo sẵn." },
+  { "id": "Opera.Opera", "category": "Trình duyệt", "name": "Opera", "match": "Opera Stable*", "desc": "Trình duyệt Opera." },
+
+  { "id": "VNGCorp.Zalo", "category": "Liên lạc & họp", "name": "Zalo", "match": "Zalo*", "desc": "Nhắn tin Zalo cho máy tính." },
+  { "id": "Microsoft.Teams", "category": "Liên lạc & họp", "name": "Microsoft Teams", "match": "Microsoft Teams*", "desc": "Họp và chat công việc." },
+  { "id": "Zoom.Zoom", "category": "Liên lạc & họp", "name": "Zoom Workplace", "match": "Zoom*", "desc": "Họp trực tuyến Zoom." },
+  { "id": "Telegram.TelegramDesktop", "category": "Liên lạc & họp", "name": "Telegram", "match": "Telegram Desktop*", "desc": "Nhắn tin Telegram." },
+  { "id": "Discord.Discord", "category": "Liên lạc & họp", "name": "Discord", "match": "Discord*", "desc": "Chat thoại và cộng đồng." },
+
+  { "id": "UniKey.UniKey", "category": "Gõ tiếng Việt", "name": "UniKey", "match": "UniKey*", "desc": "Bộ gõ tiếng Việt phổ biến." },
+  { "id": "lamquangminh.EVKey", "category": "Gõ tiếng Việt", "name": "EVKey", "match": "EVKey*", "desc": "Bộ gõ tiếng Việt, sửa lỗi gõ trên trình duyệt và Excel." },
+
+  { "id": "Foxit.FoxitReader", "category": "Văn phòng & PDF", "name": "Foxit PDF Reader", "match": "Foxit PDF Reader*", "desc": "Đọc và ký PDF, nhẹ." },
+  { "id": "Adobe.Acrobat.Reader.64-bit", "category": "Văn phòng & PDF", "name": "Adobe Acrobat Reader", "match": "Adobe Acrobat*", "desc": "Đọc PDF của Adobe." },
+  { "id": "SumatraPDF.SumatraPDF", "category": "Văn phòng & PDF", "name": "SumatraPDF", "match": "SumatraPDF*", "desc": "Đọc PDF siêu nhẹ." },
+  { "id": "PDFsam.PDFsam", "category": "Văn phòng & PDF", "name": "PDFsam Basic", "match": "PDFsam*", "desc": "Gộp, tách, xoay file PDF." },
+  { "id": "TheDocumentFoundation.LibreOffice", "category": "Văn phòng & PDF", "name": "LibreOffice", "match": "LibreOffice*", "desc": "Bộ văn phòng miễn phí thay Word/Excel." },
+  { "id": "Notepad++.Notepad++", "category": "Văn phòng & PDF", "name": "Notepad++", "match": "Notepad++*", "desc": "Trình soạn thảo văn bản." },
+  { "id": "Obsidian.Obsidian", "category": "Văn phòng & PDF", "name": "Obsidian", "match": "Obsidian*", "desc": "Ghi chú Markdown." },
+  { "id": "Notion.Notion", "category": "Văn phòng & PDF", "name": "Notion", "match": "Notion*", "desc": "Ghi chú và quản lý công việc." },
+
+  { "id": "7zip.7zip", "category": "Tiện ích", "name": "7-Zip", "match": "7-Zip*", "desc": "Nén/giải nén miễn phí (zip, rar, 7z)." },
+  { "id": "RARLab.WinRAR", "category": "Tiện ích", "name": "WinRAR", "match": "WinRAR*", "desc": "Nén/giải nén RAR." },
+  { "id": "voidtools.Everything", "category": "Tiện ích", "name": "Everything", "match": "Everything*", "desc": "Tìm file tức thì trên toàn ổ đĩa." },
+  { "id": "Microsoft.PowerToys", "category": "Tiện ích", "name": "PowerToys", "match": "PowerToys*", "desc": "Bộ công cụ của Microsoft: chia màn hình, đổi tên hàng loạt, chọn màu..." },
+  { "id": "ShareX.ShareX", "category": "Tiện ích", "name": "ShareX", "match": "ShareX*", "desc": "Chụp, quay màn hình, chú thích ảnh." },
+  { "id": "Greenshot.Greenshot", "category": "Tiện ích", "name": "Greenshot", "match": "Greenshot*", "desc": "Chụp màn hình nhẹ." },
+  { "id": "Skillbrains.Lightshot", "category": "Tiện ích", "name": "Lightshot", "match": "Lightshot*", "desc": "Chụp màn hình nhanh." },
+  { "id": "Microsoft.WindowsTerminal", "category": "Tiện ích", "name": "Windows Terminal", "match": "Windows Terminal*", "desc": "Cửa sổ dòng lệnh hiện đại." },
+  { "id": "Bitwarden.Bitwarden", "category": "Tiện ích", "name": "Bitwarden", "match": "Bitwarden*", "desc": "Quản lý mật khẩu." },
+  { "id": "KeePassXCTeam.KeePassXC", "category": "Tiện ích", "name": "KeePassXC", "match": "KeePassXC*", "desc": "Quản lý mật khẩu offline." },
+  { "id": "qBittorrent.qBittorrent", "category": "Tiện ích", "name": "qBittorrent", "match": "qBittorrent*", "desc": "Tải torrent không quảng cáo." },
+
+  { "id": "DucFabulous.UltraViewer", "category": "Điều khiển từ xa", "name": "UltraViewer", "match": "UltraViewer*", "desc": "Hỗ trợ từ xa, phổ biến ở Việt Nam." },
+  { "id": "AnyDesk.AnyDesk", "category": "Điều khiển từ xa", "name": "AnyDesk", "match": "AnyDesk*", "desc": "Điều khiển máy từ xa." },
+  { "id": "TeamViewer.TeamViewer", "category": "Điều khiển từ xa", "name": "TeamViewer", "match": "TeamViewer*", "desc": "Điều khiển máy từ xa." },
+
+  { "id": "VideoLAN.VLC", "category": "Đa phương tiện", "name": "VLC media player", "match": "VLC media player*", "desc": "Xem mọi định dạng video/nhạc." },
+  { "id": "CodecGuide.K-LiteCodecPack.Standard", "category": "Đa phương tiện", "name": "K-Lite Codec Pack", "match": "K-Lite*", "desc": "Bộ codec và trình phát MPC-HC." },
+  { "id": "Spotify.Spotify", "category": "Đa phương tiện", "name": "Spotify", "match": "Spotify*", "desc": "Nghe nhạc trực tuyến." },
+  { "id": "OBSProject.OBSStudio", "category": "Đa phương tiện", "name": "OBS Studio", "match": "OBS Studio*", "desc": "Quay màn hình, livestream." },
+  { "id": "GIMP.GIMP.3", "category": "Đa phương tiện", "name": "GIMP", "match": "GIMP*", "desc": "Chỉnh sửa ảnh miễn phí." },
+  { "id": "Inkscape.Inkscape", "category": "Đa phương tiện", "name": "Inkscape", "match": "Inkscape*", "desc": "Vẽ vector miễn phí." },
+  { "id": "IrfanSkiljan.IrfanView", "category": "Đa phương tiện", "name": "IrfanView", "match": "IrfanView*", "desc": "Xem và đổi định dạng ảnh nhanh." },
+  { "id": "Audacity.Audacity", "category": "Đa phương tiện", "name": "Audacity", "match": "Audacity*", "desc": "Thu âm, cắt ghép âm thanh." },
+  { "id": "HandBrake.HandBrake", "category": "Đa phương tiện", "name": "HandBrake", "match": "HandBrake*", "desc": "Nén, đổi định dạng video." },
+
+  { "id": "Google.GoogleDrive", "category": "Lưu trữ đám mây", "name": "Google Drive", "match": "Google Drive*", "desc": "Đồng bộ Google Drive." },
+  { "id": "Microsoft.OneDrive", "category": "Lưu trữ đám mây", "name": "OneDrive", "match": "Microsoft OneDrive*", "desc": "Đồng bộ OneDrive." },
+  { "id": "Dropbox.Dropbox", "category": "Lưu trữ đám mây", "name": "Dropbox", "match": "Dropbox*", "desc": "Đồng bộ Dropbox." },
+
+  { "id": "CPUID.CPU-Z", "category": "Phần cứng", "name": "CPU-Z", "match": "CPUID CPU-Z*", "desc": "Xem thông tin CPU, RAM, mainboard." },
+  { "id": "CPUID.HWMonitor", "category": "Phần cứng", "name": "HWMonitor", "match": "CPUID HWMonitor*", "desc": "Theo dõi nhiệt độ, điện áp." },
+  { "id": "CrystalDewWorld.CrystalDiskInfo", "category": "Phần cứng", "name": "CrystalDiskInfo", "match": "CrystalDiskInfo*", "desc": "Kiểm tra sức khỏe ổ cứng/SSD." },
+  { "id": "Rufus.Rufus", "category": "Phần cứng", "name": "Rufus", "match": "Rufus*", "desc": "Tạo USB cài Windows." },
+
+  { "id": "Microsoft.VCRedist.2015+.x64", "category": "Thư viện chạy ứng dụng", "name": "Visual C++ 2015–2022 (x64)", "match": "Microsoft Visual C++ 2015-20* Redistributable (x64)*", "desc": "Nhiều phần mềm và game cần thư viện này." },
+  { "id": "Microsoft.DotNet.DesktopRuntime.8", "category": "Thư viện chạy ứng dụng", "name": ".NET Desktop Runtime 8", "match": "Microsoft Windows Desktop Runtime - 8.*", "desc": "Cần cho các ứng dụng viết bằng .NET 8." },
+  { "id": "Oracle.JavaRuntimeEnvironment", "category": "Thư viện chạy ứng dụng", "name": "Java 8 (JRE)", "match": "Java 8*", "desc": "Cần cho phần mềm Java cũ (khai thuế, ngân hàng...)." },
+
+  { "id": "Microsoft.VisualStudioCode", "category": "Lập trình", "name": "Visual Studio Code", "match": "Microsoft Visual Studio Code*", "desc": "Trình soạn code." },
+  { "id": "Git.Git", "category": "Lập trình", "name": "Git", "match": "Git", "desc": "Quản lý mã nguồn." },
+  { "id": "OpenJS.NodeJS.LTS", "category": "Lập trình", "name": "Node.js LTS", "match": "Node.js*", "desc": "Môi trường chạy JavaScript." },
+  { "id": "Python.Python.3.12", "category": "Lập trình", "name": "Python 3.12", "match": "Python 3.12*", "desc": "Ngôn ngữ Python." },
+  { "id": "WinMerge.WinMerge", "category": "Lập trình", "name": "WinMerge", "match": "WinMerge*", "desc": "So sánh file và thư mục." },
+  { "id": "Postman.Postman", "category": "Lập trình", "name": "Postman", "match": "Postman*", "desc": "Thử API." },
+  { "id": "Docker.DockerDesktop", "category": "Lập trình", "name": "Docker Desktop", "match": "Docker Desktop*", "desc": "Chạy container." },
+  { "id": "JetBrains.Toolbox", "category": "Lập trình", "name": "JetBrains Toolbox", "match": "JetBrains Toolbox*", "desc": "Cài các IDE JetBrains." }
+]

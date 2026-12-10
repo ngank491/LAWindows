@@ -1,0 +1,247 @@
+[
+  {
+    "id": "win.usertemp", "group": "Windows", "default": true,
+    "name": "File tạm của người dùng",
+    "desc": "Thư mục %TEMP%. Chỉ xóa file cũ hơn 24 giờ để không đụng vào file chương trình đang dùng.",
+    "targets": [ { "path": "%TEMP%", "minAgeHours": 24 } ]
+  },
+  {
+    "id": "win.systemtemp", "group": "Windows", "default": true, "admin": true,
+    "name": "File tạm của hệ thống",
+    "desc": "Thư mục C:\\Windows\\Temp. Chỉ xóa file cũ hơn 24 giờ.",
+    "targets": [ { "path": "%SystemRoot%\\Temp", "minAgeHours": 24 } ]
+  },
+  {
+    "id": "win.updatecache", "group": "Windows", "default": true, "admin": true,
+    "name": "Bộ đệm tải về của Windows Update",
+    "desc": "File cập nhật đã tải (SoftwareDistribution\\Download). Tạm dừng dịch vụ Windows Update trong lúc dọn rồi bật lại. Bản cập nhật đang chờ cài sẽ được tải lại.",
+    "services": [ "wuauserv", "bits" ],
+    "targets": [ { "path": "%SystemRoot%\\SoftwareDistribution\\Download" } ]
+  },
+  {
+    "id": "win.deliveryopt", "group": "Windows", "default": true, "admin": true, "special": "DeliveryOptimization",
+    "name": "Bộ đệm Delivery Optimization",
+    "desc": "Bản cập nhật Windows/Store được lưu để chia sẻ với máy khác. Dọn bằng lệnh chính thức Delete-DeliveryOptimizationCache.",
+    "targets": [
+      { "path": "%SystemRoot%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache" },
+      { "path": "%SystemRoot%\\SoftwareDistribution\\DeliveryOptimization" }
+    ]
+  },
+  {
+    "id": "win.wer", "group": "Windows", "default": true, "admin": true,
+    "name": "Báo cáo lỗi Windows (WER)",
+    "desc": "Báo cáo lỗi ứng dụng đã gửi hoặc đang chờ gửi cho Microsoft.",
+    "targets": [
+      { "path": "%ProgramData%\\Microsoft\\Windows\\WER\\ReportArchive" },
+      { "path": "%ProgramData%\\Microsoft\\Windows\\WER\\ReportQueue" },
+      { "path": "%ProgramData%\\Microsoft\\Windows\\WER\\Temp" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER" }
+    ]
+  },
+  {
+    "id": "win.dumps", "group": "Windows", "default": true, "admin": true,
+    "name": "File dump khi lỗi / màn hình xanh",
+    "desc": "MEMORY.DMP, Minidump, LiveKernelReports và CrashDumps của ứng dụng. Giữ lại nếu bạn đang cần phân tích lỗi màn hình xanh.",
+    "targets": [
+      { "path": "%SystemRoot%", "pattern": "MEMORY.DMP", "recurse": false },
+      { "path": "%SystemRoot%\\Minidump", "pattern": "*.dmp" },
+      { "path": "%SystemRoot%\\LiveKernelReports", "pattern": "*.dmp" },
+      { "path": "%LOCALAPPDATA%\\CrashDumps" }
+    ]
+  },
+  {
+    "id": "win.thumbcache", "group": "Windows", "default": true,
+    "name": "Bộ đệm ảnh thu nhỏ (thumbnail)",
+    "desc": "Windows tự tạo lại khi mở thư mục ảnh. File đang bị Explorer khóa sẽ được bỏ qua.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer", "pattern": "thumbcache_*.db", "recurse": false } ]
+  },
+  {
+    "id": "win.inetcache", "group": "Windows", "default": true,
+    "name": "Bộ đệm Internet của Windows (INetCache)",
+    "desc": "Bộ đệm web dùng chung của Windows, Office và ứng dụng WebView cũ.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache", "minAgeHours": 24 } ]
+  },
+  {
+    "id": "win.recyclebin", "group": "Windows", "default": false, "special": "RecycleBin",
+    "name": "Thùng rác",
+    "desc": "Xóa vĩnh viễn mọi thứ trong Thùng rác của tất cả ổ đĩa. Không khôi phục được.",
+    "targets": []
+  },
+  {
+    "id": "win.oldlogs", "group": "Windows", "default": false, "admin": true,
+    "name": "Nhật ký Windows cũ",
+    "desc": "Log cũ hơn 7 ngày của CBS, DISM, Windows Update và setup. Chỉ cần khi IT đang điều tra sự cố.",
+    "targets": [
+      { "path": "%SystemRoot%\\Logs\\CBS", "minAgeHours": 168 },
+      { "path": "%SystemRoot%\\Logs\\DISM", "minAgeHours": 168 },
+      { "path": "%SystemRoot%\\Logs\\WindowsUpdate", "minAgeHours": 168 },
+      { "path": "%SystemRoot%\\SoftwareDistribution\\DataStore\\Logs", "pattern": "*.log", "minAgeHours": 168 },
+      { "path": "%SystemRoot%", "pattern": "*.log", "recurse": false, "minAgeHours": 168 }
+    ]
+  },
+  {
+    "id": "win.shadercache", "group": "Windows", "default": false,
+    "name": "Bộ đệm shader DirectX / card đồ họa",
+    "desc": "Được tạo lại tự động, nhưng game có thể giật nhẹ ở lần chạy đầu sau khi dọn.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\D3DSCache" },
+      { "path": "%LOCALAPPDATA%\\NVIDIA\\DXCache" },
+      { "path": "%LOCALAPPDATA%\\NVIDIA\\GLCache" },
+      { "path": "%LOCALAPPDATA%\\AMD\\DxCache" },
+      { "path": "%LOCALAPPDATA%\\AMD\\DxcCache" }
+    ]
+  },
+  {
+    "id": "win.prefetch", "group": "Windows", "default": false, "admin": true,
+    "name": "Prefetch",
+    "desc": "Không làm máy nhanh hơn: Windows dùng Prefetch để mở ứng dụng nhanh hơn, nên lần mở đầu sau khi dọn sẽ chậm hơn. Chỉ dọn vì lý do riêng tư.",
+    "targets": [ { "path": "%SystemRoot%\\Prefetch", "pattern": "*.pf", "recurse": false } ]
+  },
+  {
+    "id": "win.recent", "group": "Windows", "default": false,
+    "name": "Danh sách file mở gần đây (riêng tư)",
+    "desc": "Lối tắt Recent và Jump List trên thanh tác vụ. Mục 'Gần đây' trong File Explorer và Start sẽ trống.",
+    "targets": [
+      { "path": "%APPDATA%\\Microsoft\\Windows\\Recent", "pattern": "*.lnk", "recurse": false },
+      { "path": "%APPDATA%\\Microsoft\\Windows\\Recent\\AutomaticDestinations" },
+      { "path": "%APPDATA%\\Microsoft\\Windows\\Recent\\CustomDestinations" }
+    ]
+  },
+
+  {
+    "id": "br.chrome", "group": "Trình duyệt", "default": true, "processes": [ "chrome" ],
+    "name": "Google Chrome – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache (Cache, Code Cache, GPUCache, shader). Không đụng tới mật khẩu, cookie, lịch sử. Cần đóng Chrome.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cache" },
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Code Cache" },
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\GPUCache" },
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\ShaderCache" },
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GrShaderCache" },
+      { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GraphiteDawnCache" }
+    ]
+  },
+  {
+    "id": "br.edge", "group": "Trình duyệt", "default": true, "processes": [ "msedge" ],
+    "name": "Microsoft Edge – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache. Cần đóng Edge (Edge hay chạy ngầm do 'Tăng tốc khởi động'; tắt trong edge://settings/system).",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cache" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Code Cache" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\GPUCache" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\ShaderCache" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GrShaderCache" },
+      { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GraphiteDawnCache" }
+    ]
+  },
+  {
+    "id": "br.coccoc", "group": "Trình duyệt", "default": true, "processes": [ "browser" ],
+    "name": "Cốc Cốc – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache. Cần đóng Cốc Cốc.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*\\Cache" },
+      { "path": "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*\\Code Cache" },
+      { "path": "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*\\GPUCache" },
+      { "path": "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\ShaderCache" },
+      { "path": "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\GrShaderCache" }
+    ]
+  },
+  {
+    "id": "br.brave", "group": "Trình duyệt", "default": true, "processes": [ "brave" ],
+    "name": "Brave – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache. Cần đóng Brave.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cache" },
+      { "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache" },
+      { "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\GPUCache" },
+      { "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\ShaderCache" }
+    ]
+  },
+  {
+    "id": "br.opera", "group": "Trình duyệt", "default": true, "processes": [ "opera" ],
+    "name": "Opera – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache. Cần đóng Opera.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Cache" },
+      { "path": "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Default\\Cache" },
+      { "path": "%APPDATA%\\Opera Software\\Opera Stable\\Code Cache" },
+      { "path": "%APPDATA%\\Opera Software\\Opera Stable\\GPUCache" }
+    ]
+  },
+  {
+    "id": "br.firefox", "group": "Trình duyệt", "default": true, "processes": [ "firefox" ],
+    "name": "Firefox – bộ nhớ đệm",
+    "desc": "Chỉ xóa cache2, startupCache và ảnh thu nhỏ. Cần đóng Firefox.",
+    "targets": [
+      { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2" },
+      { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\startupCache" },
+      { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\thumbnails" }
+    ]
+  },
+
+  {
+    "id": "app.teamsclassic", "group": "Ứng dụng", "default": true, "processes": [ "Teams" ],
+    "name": "Microsoft Teams (bản cổ điển) – bộ nhớ đệm",
+    "desc": "Cache của Teams bản cũ. Không đăng xuất tài khoản. Cần thoát Teams.",
+    "targets": [
+      { "path": "%APPDATA%\\Microsoft\\Teams\\Cache" },
+      { "path": "%APPDATA%\\Microsoft\\Teams\\Code Cache" },
+      { "path": "%APPDATA%\\Microsoft\\Teams\\GPUCache" },
+      { "path": "%APPDATA%\\Microsoft\\Teams\\blob_storage" },
+      { "path": "%APPDATA%\\Microsoft\\Teams\\tmp" }
+    ]
+  },
+  {
+    "id": "app.discord", "group": "Ứng dụng", "default": true, "processes": [ "Discord" ],
+    "name": "Discord – bộ nhớ đệm",
+    "desc": "Cache ảnh và mã của Discord. Cần thoát Discord.",
+    "targets": [
+      { "path": "%APPDATA%\\discord\\Cache" },
+      { "path": "%APPDATA%\\discord\\Code Cache" },
+      { "path": "%APPDATA%\\discord\\GPUCache" }
+    ]
+  },
+  {
+    "id": "app.vscode", "group": "Ứng dụng", "default": true, "processes": [ "Code" ],
+    "name": "Visual Studio Code – bộ nhớ đệm và log",
+    "desc": "Cache, CachedData và log. Không đụng tới extension và cài đặt. Cần đóng VS Code.",
+    "targets": [
+      { "path": "%APPDATA%\\Code\\Cache" },
+      { "path": "%APPDATA%\\Code\\CachedData" },
+      { "path": "%APPDATA%\\Code\\Code Cache" },
+      { "path": "%APPDATA%\\Code\\GPUCache" },
+      { "path": "%APPDATA%\\Code\\logs" }
+    ]
+  },
+  {
+    "id": "app.spotify", "group": "Ứng dụng", "default": false, "processes": [ "Spotify" ],
+    "name": "Spotify – nhạc lưu tạm",
+    "desc": "Nhạc đã phát được lưu tạm. Bài hát tải offline có thể phải tải lại.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\Spotify\\Storage" }, { "path": "%LOCALAPPDATA%\\Spotify\\Data" } ]
+  },
+
+  {
+    "id": "dev.npm", "group": "Lập trình", "default": false,
+    "name": "npm – bộ đệm gói",
+    "desc": "Gói npm đã tải. Lần cài sau sẽ tải lại từ mạng.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\npm-cache\\_cacache" } ]
+  },
+  {
+    "id": "dev.yarn", "group": "Lập trình", "default": false,
+    "name": "Yarn – bộ đệm gói",
+    "desc": "Gói Yarn đã tải.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\Yarn\\Cache" } ]
+  },
+  {
+    "id": "dev.pip", "group": "Lập trình", "default": false,
+    "name": "pip – bộ đệm gói Python",
+    "desc": "Gói Python đã tải.",
+    "targets": [ { "path": "%LOCALAPPDATA%\\pip\\Cache" } ]
+  },
+  {
+    "id": "dev.nuget", "group": "Lập trình", "default": false,
+    "name": "NuGet – bộ đệm HTTP",
+    "desc": "Bộ đệm tải về của NuGet. Không xóa thư mục gói toàn cục (.nuget\\packages).",
+    "targets": [ { "path": "%LOCALAPPDATA%\\NuGet\\v3-cache" }, { "path": "%LOCALAPPDATA%\\NuGet\\plugins-cache" } ]
+  }
+]

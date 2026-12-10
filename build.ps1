@@ -1,0 +1,99 @@
+﻿# TidyWin - Dong goi ban phat hanh.
+#   powershell -ExecutionPolicy Bypass -File .\build.ps1
+# Ket qua trong dist\:
+#   TidyWin.exe        - mot file duy nhat, nhap dup la chay (tu cai vao C:\Program Files\TidyWin)
+#   TidyWin.zip        - ban thu muc (chay Start-TidyWin.cmd); cung la goi ma tinh nang tu cap nhat tai ve
+#   SHA256SUMS.txt     - ma kiem tra cua hai file tren
+#   release-notes.md   - ghi chu phien ban lay tu CHANGELOG.md
+# Chi dung cong cu co san trong Windows (.NET Framework 4.x: csc.exe), khong can cai them gi.
+param([switch]$CheckOnly)
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$version = ([IO.File]::ReadAllText((Join-Path $root 'version.txt'))).Trim()
+[void][version]$version
+Write-Host "TidyWin $version"
+
+# 1. Kiem tra cu phap moi file PowerShell
+$bad = 0
+foreach ($f in Get-ChildItem $root -Recurse -Filter *.ps1 | Where-Object { $_.FullName -notlike "$root\dist\*" }) {
+    $tok = $null; $err = $null
+    [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tok, [ref]$err)
+    foreach ($e in $err) { Write-Host "  $($f.Name):$($e.Extent.StartLineNumber) $($e.Message)" -ForegroundColor Red; $bad++ }
+    $head = [IO.File]::ReadAllBytes($f.FullName)
+    if ($head.Length -lt 3 -or $head[0] -ne 0xEF -or $head[1] -ne 0xBB) { Write-Host "  $($f.Name): thiếu UTF-8 BOM (chữ tiếng Việt sẽ lỗi trong PowerShell 5.1)" -ForegroundColor Red; $bad++ }
+}
+foreach ($j in Get-ChildItem (Join-Path $root 'data') -Filter *.json) { try { [void](Get-Content $j.FullName -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Write-Host "  $($j.Name): JSON lỗi – $($_.Exception.Message)" -ForegroundColor Red; $bad++ } }
+if ($bad) { throw "Có $bad lỗi, dừng đóng gói." }
+Write-Host '  Cú pháp OK'
+if ($CheckOnly) { return }
+
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
+$fx = Split-Path $csc
+function Invoke-Csc([string[]]$CscArgs) {
+    $out = & $csc /nologo @CscArgs 2>&1
+    if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host $_ -ForegroundColor Red }; throw 'Biên dịch lỗi.' }
+}
+
+$dist = Join-Path $root 'dist'
+if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+$stage = Join-Path $dist 'TidyWin'
+New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+# 2. Bien dich phan loi C# thanh DLL (ten kem ma bam cua Core.cs; luc chay TidyWin kiem tra ma nay)
+$core = Join-Path $root 'lib\Core.cs'
+$sha = [Security.Cryptography.SHA256]::Create()
+$hash = ([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($core))) -replace '-', '').Substring(0, 12)
+New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
+Invoke-Csc @('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\TidyWin.Core.$hash.dll", $core)
+Write-Host "  Core: TidyWin.Core.$hash.dll"
+
+# 3. Bieu tuong
+$ico = Join-Path $root 'TidyWin.ico'
+if (-not (Test-Path $ico)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
+
+# 4. Thu muc chuong trinh
+foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }
+foreach ($f in 'TidyWin.ps1', 'TidyWin-Cli.ps1', 'Start-TidyWin.cmd', 'README.md', 'version.txt', 'TidyWin.ico', 'LICENSE', 'CHANGELOG.md') {
+    if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) $stage }
+}
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+# Tu tao zip de ten muc dung dau "/" theo chuan (ZipFile cua .NET 4.x tren mot so may ghi "\").
+function New-TWZip([string]$Source, [string]$Zip, [string]$Prefix) {
+    $fs = [IO.File]::Create($Zip)
+    $za = New-Object IO.Compression.ZipArchive $fs, ([IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($f in Get-ChildItem $Source -Recurse -File) {
+            $rel = $Prefix + $f.FullName.Substring($Source.Length + 1).Replace('\', '/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel, [IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally { $za.Dispose(); $fs.Dispose() }
+}
+$zip = Join-Path $dist 'TidyWin.zip'
+New-TWZip $stage $zip 'TidyWin/'
+$appZip = Join-Path $dist 'app.zip'
+New-TWZip $stage $appZip ''
+
+# 5. TidyWin.exe (nhung app.zip, yeu cau quyen admin)
+$verCs = Join-Path $dist 'BuildInfo.cs'
+$v4 = ([version]$version)
+$fileVer = '{0}.{1}.{2}.0' -f $v4.Major, $v4.Minor, [Math]::Max(0, $v4.Build)
+[IO.File]::WriteAllText($verCs, "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]`n[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]`nnamespace TidyWin { static class BuildInfo { public const string Version = `"$version`"; } }`n")
+$manifest = Join-Path $root 'src\TidyWin.manifest'
+Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\TidyWin.exe", "/win32icon:$ico", "/win32manifest:$manifest",
+    "/resource:$appZip,app.zip", "/reference:$fx\System.IO.Compression.dll", '/reference:System.Windows.Forms.dll',
+    (Join-Path $root 'src\Launcher.cs'), $verCs)
+Remove-Item $appZip, $verCs
+
+# 6. Ma kiem tra + ghi chu phien ban
+$lines = foreach ($n in 'TidyWin.exe', 'TidyWin.zip') { '{0}  {1}' -f (Get-FileHash (Join-Path $dist $n) -Algorithm SHA256).Hash.ToLowerInvariant(), $n }
+[IO.File]::WriteAllLines((Join-Path $dist 'SHA256SUMS.txt'), $lines)
+$notes = "TidyWin $version"
+$cl = Join-Path $root 'CHANGELOG.md'
+if (Test-Path $cl) {
+    $txt = [IO.File]::ReadAllText($cl, [Text.Encoding]::UTF8)
+    $m = [regex]::Match($txt, "(?ms)^##\s*\[?v?$([regex]::Escape($version))\]?[^\n]*\n(.*?)(?=^##\s|\z)")
+    if ($m.Success) { $notes = $m.Groups[1].Value.Trim() }
+}
+[IO.File]::WriteAllText((Join-Path $dist 'release-notes.md'), $notes, (New-Object Text.UTF8Encoding $false))
+Get-ChildItem $dist -File | ForEach-Object { Write-Host ('  {0,-18} {1,10:N0} byte' -f $_.Name, $_.Length) }
