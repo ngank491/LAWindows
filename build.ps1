@@ -50,7 +50,8 @@ Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong
 $ico = Join-Path $root 'LAWindows.ico'
-if (-not (Test-Path $ico)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
+$logo = Join-Path $root 'data\logo.png'
+if (-not (Test-Path $ico) -or ((Get-Item $logo).LastWriteTime -gt (Get-Item $ico).LastWriteTime)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
 
 # 4. Thu muc chuong trinh
 foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }
@@ -78,7 +79,14 @@ New-TWZip $stage $appZip ''
 $verCs = Join-Path $dist 'BuildInfo.cs'
 $v4 = ([version]$version)
 $fileVer = '{0}.{1}.{2}.0' -f $v4.Major, $v4.Minor, [Math]::Max(0, $v4.Build)
-[IO.File]::WriteAllText($verCs, "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]`n[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]`nnamespace LAWindows { static class BuildInfo { public const string Version = `"$version`"; } }`n")
+$asm = @(
+    "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]", "[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]",
+    "[assembly: System.Reflection.AssemblyInformationalVersion(`"$version`")]",
+    '[assembly: System.Reflection.AssemblyTitle("LAWindows")]', '[assembly: System.Reflection.AssemblyProduct("LAWindows")]',
+    '[assembly: System.Reflection.AssemblyDescription("LAWindows – Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11")]',
+    '[assembly: System.Reflection.AssemblyCompany("Linh Anh Digital")]', '[assembly: System.Reflection.AssemblyCopyright("© 2026 Linh Anh Digital")]'
+) -join "`n"
+[IO.File]::WriteAllText($verCs, "$asm`nnamespace LAWindows { static class BuildInfo { public const string Version = `"$version`"; } }`n")
 $manifest = Join-Path $root 'src\LAWindows.manifest'
 Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\LAWindows.exe", "/win32icon:$ico", "/win32manifest:$manifest",
     "/resource:$appZip,app.zip", "/reference:$fx\System.IO.Compression.dll", '/reference:System.Windows.Forms.dll',

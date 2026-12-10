@@ -9,9 +9,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("LAWindows")]
-[assembly: AssemblyProduct("LAWindows")]
-[assembly: AssemblyDescription("Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows")]
+// Thong tin phien ban (ten, cong ty, ban quyen) nam trong BuildInfo.cs do build.ps1 tao ra.
 
 namespace LAWindows {
     static class Launcher {
@@ -94,7 +92,7 @@ namespace LAWindows {
                 Type st = sc.GetType();
                 st.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { Path.Combine(target, "LAWindows.exe") });
                 st.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { target });
-                st.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "Dọn dẹp và tối ưu Windows" });
+                st.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "LAWindows – Dọn dẹp và tối ưu Windows · Linh Anh Digital" });
                 st.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
             } catch { }
         }

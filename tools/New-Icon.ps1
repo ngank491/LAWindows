@@ -1,35 +1,27 @@
-﻿# Ve bieu tuong LAWindows (o vuong bo goc xanh, chu LA trang va ngoi sao lap lanh) va luu thanh file .ico nhieu kich thuoc.
-param([Parameter(Mandatory)][string]$Path)
+﻿# Tao bieu tuong LAWindows.ico (nhieu kich thuoc) tu logo data\logo.png: logo dat tren o vuong trang bo goc.
+param([Parameter(Mandatory)][string]$Path, [string]$Source)
+if (-not $Source) { $Source = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\data\logo.png' }
 Add-Type -AssemblyName System.Drawing
-$sizes = 16, 24, 32, 48, 64, 128, 256
+$logo = [Drawing.Image]::FromFile((Resolve-Path $Source).Path)
+$sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 $pngs = foreach ($s in $sizes) {
     $bmp = New-Object Drawing.Bitmap $s, $s
     $g = [Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
-    $r = [Math]::Max(3, $s * 0.22); $pad = [Math]::Max(0, [Math]::Floor($s * 0.03))
-    $rect = New-Object Drawing.RectangleF $pad, $pad, ($s - 2 * $pad), ($s - 2 * $pad)
-    $gp = New-Object Drawing.Drawing2D.GraphicsPath
-    $d = $r * 2
+    $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
+    $r = [Math]::Max(2, $s * 0.2)
+    $rect = New-Object Drawing.RectangleF 0, 0, ($s - 0.5), ($s - 0.5)
+    $gp = New-Object Drawing.Drawing2D.GraphicsPath; $d = $r * 2
     $gp.AddArc($rect.X, $rect.Y, $d, $d, 180, 90); $gp.AddArc($rect.Right - $d, $rect.Y, $d, $d, 270, 90)
     $gp.AddArc($rect.Right - $d, $rect.Bottom - $d, $d, $d, 0, 90); $gp.AddArc($rect.X, $rect.Bottom - $d, $d, $d, 90, 90); $gp.CloseFigure()
-    $br = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, ([Drawing.Color]::FromArgb(59, 130, 246)), ([Drawing.Color]::FromArgb(29, 78, 216)), 45
-    $g.FillPath($br, $gp)
-    $font = New-Object Drawing.Font 'Segoe UI', ([float]($s * 0.46)), ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
-    $sf = New-Object Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
-    $g.DrawString($(if ($s -ge 24) { 'LA' } else { 'L' }), $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF ($s * -0.04), ($s * 0.06), ($s * 0.98), $s), $sf)
-    if ($s -ge 24) {
-        # ngoi sao 4 canh goc tren ben phai
-        $cx = $s * 0.76; $cy = $s * 0.27; $R = $s * 0.15; $q = $R * 0.28
-        $pts = [Drawing.PointF[]]@(
-            (New-Object Drawing.PointF $cx, ($cy - $R)), (New-Object Drawing.PointF ($cx + $q), ($cy - $q)), (New-Object Drawing.PointF ($cx + $R), $cy),
-            (New-Object Drawing.PointF ($cx + $q), ($cy + $q)), (New-Object Drawing.PointF $cx, ($cy + $R)), (New-Object Drawing.PointF ($cx - $q), ($cy + $q)),
-            (New-Object Drawing.PointF ($cx - $R), $cy), (New-Object Drawing.PointF ($cx - $q), ($cy - $q)))
-        $g.FillPolygon((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(253, 224, 71))), $pts)
-    }
+    $g.FillPath([Drawing.Brushes]::White, $gp)
+    # Kich thuoc nho: logo chiem gan het o de con nhin ro
+    $pad = if ($s -le 24) { $s * 0.04 } elseif ($s -le 48) { $s * 0.08 } else { $s * 0.12 }
+    $g.DrawImage($logo, (New-Object Drawing.RectangleF $pad, $pad, ($s - 2 * $pad), ($s - 2 * $pad)))
     $g.Dispose()
     $ms = New-Object IO.MemoryStream; $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     , $ms.ToArray()
 }
+$logo.Dispose()
 # Ghi ICO (cac khung PNG)
 $fs = [IO.File]::Create($Path); $w = New-Object IO.BinaryWriter $fs
 $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$sizes.Count)

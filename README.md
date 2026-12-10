@@ -1,4 +1,8 @@
-# LAWindows – Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11
+<p align="center"><img src="data/logo.png" width="120" alt="LAWindows"></p>
+
+<h1 align="center">LAWindows</h1>
+<p align="center"><b>Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11</b> · giao diện tiếng Việt · chạy tốt trên máy cấu hình yếu</p>
+<p align="center"><a href="../../releases/latest"><b>⬇️ Tải LAWindows.exe</b></a> · Phát triển bởi <a href="https://linhanhdigital.com">Linh Anh Digital</a></p>
 
 LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn mở vào một ứng dụng. Giao diện tiếng Việt, chỉ một file `LAWindows.exe`, không cần cài thêm thư viện nào. Phần duyệt và xóa file viết bằng C# chạy nền nên vẫn nhanh và không làm đơ máy cấu hình yếu.
 
@@ -176,3 +180,12 @@ Muốn thêm mục dọn rác hoặc tinh chỉnh, chỉ cần sửa file JSON t
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests\Test-LAWindows.ps1 -Verbose
 ```
+
+## ⚖️ Giấy phép
+
+- **Mã nguồn**: [MIT](LICENSE) — tự do dùng, sửa, phân phối, chỉ cần giữ ghi công.
+- **Tên và logo LAWindows / Linh Anh Digital** là dấu hiệu nhận diện của Linh Anh Digital, không thuộc giấy phép MIT: không dùng để giới thiệu sản phẩm khác như thể do Linh Anh Digital làm ra.
+
+---
+
+Ý tưởng & phát triển: **Linh Anh Digital** · [linhanhdigital.com](https://linhanhdigital.com) · 📞 0328 083 886 · ✉️ linhanhdigital@gmail.com

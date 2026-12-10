@@ -1,4 +1,11 @@
-﻿# Nhật ký thay đổi
+# Nhật ký thay đổi
+
+## 2.2.0
+
+- **Logo mới** của LAWindows trên cửa sổ, thanh tác vụ, file exe và lối tắt Start Menu.
+- **Tab Giới thiệu:** phiên bản, kiểm tra bản mới, mã nguồn trên GitHub và thông tin liên hệ Linh Anh Digital.
+- Dòng "Phát triển bởi Linh Anh Digital" ở thanh trạng thái; thông tin công ty và bản quyền trong thuộc tính file exe.
+- Mã nguồn phát hành theo giấy phép MIT.
 
 ## 2.1.0
 

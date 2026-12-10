@@ -142,7 +142,10 @@ $script:TWInteractive = -not $RenderTo
           <TextBlock Name="SysInfo" Foreground="#CBD5E1" HorizontalAlignment="Right"/>
           <TextBlock Name="AdminInfo" Foreground="#94A3B8" HorizontalAlignment="Right" Margin="0,2,0,0"/>
         </StackPanel>
-        <StackPanel>
+        <Border Background="White" CornerRadius="9" Width="46" Height="46" Padding="4" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Image Name="HeaderLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
           <TextBlock Text="LAWindows" Foreground="White" FontSize="22" FontWeight="Bold"/>
           <TextBlock Name="SubTitle" Text="Dọn rác • Gỡ ứng dụng sạch • Tối ưu Windows 10/11" Foreground="#94A3B8"/>
         </StackPanel>
@@ -154,6 +157,7 @@ $script:TWInteractive = -not $RenderTo
       <DockPanel>
         <Button Name="CancelButton" DockPanel.Dock="Right" Content="Dừng" IsEnabled="False" Margin="8,0,0,0" Padding="12,4"/>
         <ProgressBar Name="Progress" DockPanel.Dock="Right" Width="220" Height="8" Visibility="Collapsed" Foreground="#2563EB"/>
+        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,12,0" Foreground="#64748B">Phát triển bởi <Hyperlink NavigateUri="https://linhanhdigital.com" Foreground="#1D4ED8" ToolTip="linhanhdigital.com">Linh Anh Digital</Hyperlink></TextBlock>
         <TextBlock Name="StatusText" Text="Sẵn sàng" VerticalAlignment="Center" Foreground="#334155" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
@@ -497,6 +501,58 @@ $script:TWInteractive = -not $RenderTo
           <TextBox Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" Background="White"/>
         </DockPanel>
       </TabItem>
+
+      <!-- ===== Gioi thieu ===== -->
+      <TabItem Name="TabAbout" Header="ℹ  Giới thiệu">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
+          <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,12,12">
+            <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,0,12">
+              <DockPanel>
+                <Image Name="AboutLogo" DockPanel.Dock="Left" Width="96" Height="96" Margin="0,0,20,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel>
+                  <TextBlock Text="LAWindows" FontSize="26" FontWeight="Bold" Foreground="#0F172A"/>
+                  <TextBlock Name="AboutVersion" Foreground="#64748B" Margin="0,2,0,8"/>
+                  <TextBlock TextWrapping="Wrap" Foreground="#334155" LineHeight="20">Dọn rác, gỡ ứng dụng sạch và tối ưu Windows 10/11 trong một phần mềm nhỏ gọn, giao diện tiếng Việt, chạy tốt cả trên máy cấu hình yếu. Miễn phí, mã nguồn mở và tự cập nhật từ GitHub.</TextBlock>
+                  <WrapPanel Margin="0,12,0,0">
+                    <Button Name="AboutUpdateBtn" Content="🔄 Kiểm tra bản mới" Style="{StaticResource Primary}"/>
+                    <Button Name="AboutGithubBtn" Content="Mã nguồn trên GitHub"/>
+                    <Button Name="AboutChangesBtn" Content="Có gì mới"/>
+                  </WrapPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <TextBlock Text="Đơn vị phát triển" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" Margin="2,4,0,8"/>
+            <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,0,12">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="10" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" Padding="4" Margin="0,0,14,0">
+                    <Image Name="CreatorLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Linh Anh Digital" FontSize="18" FontWeight="Bold" Foreground="#0D3A8E"/>
+                    <TextBlock Text="“Xây nền tảng số – Mở lối tăng trưởng.”" FontStyle="Italic" Foreground="#2563EB" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="#334155" LineHeight="20">LAWindows được Linh Anh Digital lên ý tưởng và phát triển, với mong muốn giúp máy tính Windows của người Việt chạy nhanh, gọn và sạch hơn mà không cần nhiều kiến thức kỹ thuật. Linh Anh Digital đồng hành cùng cá nhân và doanh nghiệp trong <Bold>thiết kế website</Bold>, <Bold>SEO</Bold> và <Bold>Digital Marketing</Bold>, ứng dụng công nghệ và AI để giải quyết bài toán thực tế.</TextBlock>
+                <WrapPanel Margin="0,12,0,4">
+                  <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://linhanhdigital.com">🌐 linhanhdigital.com</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,22,6" Foreground="#334155">📞 0328 083 886</TextBlock>
+                  <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://zalo.me/0328083886">💬 Zalo</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="mailto:linhanhdigital@gmail.com">✉ linhanhdigital@gmail.com</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://www.facebook.com/linhanhdigital/">📘 Facebook</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://www.tiktok.com/@linhanhdigital">🎵 TikTok @linhanhdigital</Hyperlink></TextBlock>
+                </WrapPanel>
+                <TextBlock Foreground="#64748B" FontSize="12">📍 Kim Ngọc 1, Bắc Tiên Hưng, Hưng Yên  ·  🕗 Thứ Hai – Thứ Bảy, 8:00 – 17:30</TextBlock>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Lưu ý" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" Margin="2,4,0,8"/>
+            <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" LineHeight="19" Margin="2,0,0,12">LAWindows thay đổi cài đặt hệ thống nên hãy tạo điểm khôi phục (tab Bảo trì) trước khi tinh chỉnh hay xóa driver. File bị xóa được chuyển vào Thùng rác và registry được sao lưu thành file .reg trước khi xóa. Mọi dữ liệu nằm trên máy này; LAWindows chỉ kết nối GitHub để kiểm tra bản mới và winget khi bạn cài hoặc cập nhật phần mềm.</TextBlock>
+            <TextBlock Foreground="#64748B" FontSize="12" Margin="2,0,0,0">© 2026 LAWindows · Ý tưởng &amp; phát triển bởi <Hyperlink NavigateUri="https://linhanhdigital.com">Linh Anh Digital</Hyperlink> · Mã nguồn theo giấy phép MIT</TextBlock>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
     </TabControl>
   </DockPanel>
 </Window>
@@ -576,6 +632,23 @@ $window.MinWidth = [Math]::Min($window.MinWidth, $wa.Width - 16); $window.MinHei
 $icoPath = Join-Path $here 'LAWindows.ico'
 if (Test-Path -LiteralPath $icoPath) { try { $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icoPath) } catch {} }
 $ui.SubTitle.Text = "Dọn rác • Gỡ ứng dụng sạch • Tối ưu Windows 10/11 • v$(Get-TWVersion)"
+$ui.AboutVersion.Text = "Phiên bản $(Get-TWVersion) · Windows 10/11 · Phát triển bởi Linh Anh Digital"
+# Logo: doc vao bo nho (OnLoad) de khong khoa file khi tu cap nhat thay thu muc data
+$logoPath = Join-Path $here 'data\logo.png'
+if (Test-Path -LiteralPath $logoPath) {
+    try {
+        $bi = New-Object System.Windows.Media.Imaging.BitmapImage
+        $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$logoPath; $bi.EndInit(); $bi.Freeze()
+        foreach ($n in 'HeaderLogo', 'AboutLogo', 'CreatorLogo') { $ui[$n].Source = $bi }
+    } catch {}
+}
+# Moi Hyperlink trong cua so: mo bang trinh duyet / ung dung mac dinh
+$window.AddHandler([System.Windows.Documents.Hyperlink]::RequestNavigateEvent, [System.Windows.Navigation.RequestNavigateEventHandler] {
+    param($s, $e)
+    $u = $e.Uri.AbsoluteUri
+    if ($u -match '^(https://|mailto:)') { try { Start-Process $u } catch {} }
+    $e.Handled = $true
+})
 
 if ($LoadOnly) { return }  # dung cho kiem thu: chi nap giao dien
 
@@ -1482,14 +1555,18 @@ function Start-AutoUpdateCheck {
     $script:AutoUpdTimer.Start()
 }
 
+function Invoke-ManualUpdateCheck {
+    Start-Busy 'Đang kiểm tra…'
+    try { $info = Test-TWUpdate } catch { Stop-Busy; [void](Show-Msg ("Không kiểm tra được: " + $_.Exception.Message + "`n(Nếu kho GitHub chưa có bản phát hành nào thì đây là bình thường.)") 'OK' 'Warning'); return }
+    Stop-Busy
+    if ($info.Newer) { Show-UpdateBanner $info; Invoke-SelfUpdate $info } else { [void](Show-Msg "Bạn đang dùng bản mới nhất (v$($info.Current)).") }
+}
 $cfgRepo = (Get-TWUpdateConfig).repo
+$ui.AboutUpdateBtn.Add_Click({ Invoke-UI { Invoke-ManualUpdateCheck } })
+$ui.AboutGithubBtn.Add_Click({ if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo" } })
+$ui.AboutChangesBtn.Add_Click({ if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo/releases" } })
 Add-MaintCard 'Cập nhật LAWindows' "Đang dùng v$(Get-TWVersion). Bản mới được phát hành trên GitHub ($cfgRepo); LAWindows tự kiểm tra mỗi ngày một lần khi mở và hỏi trước khi cập nhật." @(
-    @('Kiểm tra bản mới', {
-        Start-Busy 'Đang kiểm tra…'
-        try { $info = Test-TWUpdate } catch { Stop-Busy; [void](Show-Msg ("Không kiểm tra được: " + $_.Exception.Message + "`n(Nếu kho GitHub chưa có bản phát hành nào thì đây là bình thường.)") 'OK' 'Warning'); return }
-        Stop-Busy
-        if ($info.Newer) { Show-UpdateBanner $info; Invoke-SelfUpdate $info } else { [void](Show-Msg "Bạn đang dùng bản mới nhất (v$($info.Current)).") }
-    }),
+    @('Kiểm tra bản mới', { Invoke-ManualUpdateCheck }),
     @('Bật/tắt tự kiểm tra', { $st = Get-TWSettings; $st.autoCheckUpdate = -not [bool]$st.autoCheckUpdate; Save-TWSettings $st; [void](Show-Msg $(if ($st.autoCheckUpdate) { 'Đã BẬT tự kiểm tra bản mới khi mở LAWindows.' } else { 'Đã TẮT tự kiểm tra bản mới.' })) }),
     @('Trang GitHub', { if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo/releases" } })
 )
