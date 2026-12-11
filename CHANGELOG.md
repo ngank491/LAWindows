@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2.3.1
+
+- **Sửa:** tự cập nhật LAWindows báo lỗi "The process cannot access the file ...LAWindows.ico because it is being used by another process". Biểu tượng chuyển vào thư mục `data` và được đọc vào bộ nhớ, không còn giữ file. File phụ đang bị khóa không còn làm hỏng cả lần cập nhật; `version.txt` được chép sau cùng.
+
 ## 2.3.0
 
 - **Mới – Tổng quan:** chấm điểm máy 0–100 kèm gợi ý từng hạng mục và nút **Tối ưu 1 chạm** (dọn rác chọn sẵn, xóa cache DNS, thu gọn RAM).

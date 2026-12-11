@@ -49,13 +49,13 @@ Invoke-Csc @('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bi
 Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong
-$ico = Join-Path $root 'LAWindows.ico'
+$ico = Join-Path $root 'data\LAWindows.ico'   # trong data\: ban cu dang chay khoa file .ico o thu muc goc khi tu cap nhat
 $logo = Join-Path $root 'data\logo.png'
 if (-not (Test-Path $ico) -or ((Get-Item $logo).LastWriteTime -gt (Get-Item $ico).LastWriteTime)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
 
 # 4. Thu muc chuong trinh
 foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }
-foreach ($f in 'LAWindows.ps1', 'LAWindows-Cli.ps1', 'Start-LAWindows.cmd', 'README.md', 'version.txt', 'LAWindows.ico', 'LICENSE', 'CHANGELOG.md') {
+foreach ($f in 'LAWindows.ps1', 'LAWindows-Cli.ps1', 'Start-LAWindows.cmd', 'README.md', 'version.txt', 'LICENSE', 'CHANGELOG.md') {
     if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) $stage }
 }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

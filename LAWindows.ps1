@@ -791,8 +791,14 @@ foreach ($node in $xaml.SelectNodes('//*[@Name]')) { $ui[$node.Name] = $window.F
 $wa = [System.Windows.SystemParameters]::WorkArea
 $window.Width = [Math]::Min($window.Width, $wa.Width - 16); $window.Height = [Math]::Min($window.Height, $wa.Height - 16)
 $window.MinWidth = [Math]::Min($window.MinWidth, $wa.Width - 16); $window.MinHeight = [Math]::Min($window.MinHeight, $wa.Height - 16)
-$icoPath = Join-Path $here 'LAWindows.ico'
-if (Test-Path -LiteralPath $icoPath) { try { $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icoPath) } catch {} }
+# Bieu tuong: doc het vao bo nho de khong giu file mo (giu file thi tu cap nhat khong ghi de duoc)
+$icoPath = Join-Path $here 'data\LAWindows.ico'
+if (Test-Path -LiteralPath $icoPath) {
+    try {
+        $ms = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($icoPath))
+        $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create($ms, 'None', 'OnLoad')
+    } catch {}
+}
 $ui.SubTitle.Text = "Dọn rác • Gỡ ứng dụng sạch • Tối ưu Windows 10/11 • v$(Get-TWVersion)"
 $ui.AboutVersion.Text = "Phiên bản $(Get-TWVersion) · Windows 10/11 · Phát triển bởi Linh Anh Digital"
 # Logo: doc vao bo nho (OnLoad) de khong khoa file khi tu cap nhat thay thu muc data

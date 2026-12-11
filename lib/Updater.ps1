@@ -149,8 +149,14 @@ function Copy-TWAppFiles([string]$From, [string]$To) {
         foreach ($f in Get-ChildItem -LiteralPath $binS -File) { try { Copy-Item -LiteralPath $f.FullName -Destination $binT -Force -ErrorAction Stop } catch {} }
         foreach ($old in Get-ChildItem -LiteralPath $binT -File) { if (-not (Test-Path -LiteralPath (Join-Path $binS $old.Name))) { try { Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch {} } }
     }
-    foreach ($f in Get-ChildItem -LiteralPath $From -File) {
-        if ($f.Name -ieq 'LAWindows.exe') { continue }
-        Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $To $f.Name) -Force
+    # File o thu muc goc: file chuong trinh (.ps1, .cmd) bat buoc; file phu (anh, tai lieu) dang bi khoa thi bo qua.
+    # version.txt chep sau cung: neu loi giua chung thi lan sau van bao co ban moi de cap nhat lai.
+    $files = @(Get-ChildItem -LiteralPath $From -File | Where-Object { $_.Name -ine 'LAWindows.exe' })
+    foreach ($f in @($files | Where-Object { $_.Name -ine 'version.txt' }) + @($files | Where-Object { $_.Name -ieq 'version.txt' })) {
+        try { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $To $f.Name) -Force -ErrorAction Stop }
+        catch {
+            if ($f.Extension -in '.ps1', '.cmd', '.txt') { throw }
+            Write-TWLog "Bỏ qua $($f.Name) (đang được dùng): $($_.Exception.Message)" 'WARN'
+        }
     }
 }

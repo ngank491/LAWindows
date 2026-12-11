@@ -351,6 +351,15 @@ Check 'Cap nhat: chep file thay lib/data, giu file nguoi dung' {
     Copy-TWAppFiles -From $from -To $to
     (Test-Path "$to\lib\A.ps1") -and -not (Test-Path "$to\lib\Old.ps1") -and (Test-Path "$to\schedule-profile.json") -and ((Get-Content "$to\version.txt") -eq '2.0.1')
 }
+Check 'Cap nhat: file phu dang bi khoa khong lam hong cap nhat, version.txt chep sau cung' {
+    $from = Join-Path $sandbox 'upd-from'; $to = Join-Path $sandbox 'upd-to'
+    New-Item -ItemType Directory -Force "$from\lib", "$to\lib" | Out-Null
+    'moi' | Set-Content "$from\lib\A.ps1"; 'moi' | Set-Content "$from\LAWindows.ps1"; '9.9.9' | Set-Content "$from\version.txt"; 'moi' | Set-Content "$from\Anh.ico"
+    'cu' | Set-Content "$to\Anh.ico"; '1.0.0' | Set-Content "$to\version.txt"
+    $lock = [IO.File]::Open("$to\Anh.ico", 'Open', 'Read', 'Read')   # gia lap cua so dang giu file bieu tuong
+    try { Copy-TWAppFiles -From $from -To $to } finally { $lock.Close() }
+    ((Get-Content "$to\version.txt") -eq '9.9.9') -and ((Get-Content "$to\LAWindows.ps1") -eq 'moi') -and ((Get-Content "$to\Anh.ico") -eq 'cu')
+}
 Check 'Cap nhat: doc ket qua GitHub (du lieu mau)' {
     $json = '{"tag_name":"v9.9.9","body":"Ghi chú","html_url":"https://github.com/x/y/releases/tag/v9.9.9","assets":[{"name":"LAWindows.zip","browser_download_url":"https://e/z"},{"name":"SHA256SUMS.txt","browser_download_url":"https://e/s"}]}'
     $i = ConvertFrom-TWReleaseJson $json
