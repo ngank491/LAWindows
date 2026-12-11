@@ -1,0 +1,376 @@
+{
+  "fixes": [
+    {
+      "id": "pf.spooler",
+      "role": "both",
+      "name": "Dịch vụ in (Print Spooler) tự chạy",
+      "codes": [
+        "0x000006ba",
+        "0x00000bcb"
+      ],
+      "desc": "Print Spooler phải đang chạy ở cả máy cắm máy in và máy in qua mạng. Đặt chế độ Tự động và chạy ngay.",
+      "services": [
+        {
+          "name": "Spooler",
+          "start": "auto",
+          "default": "auto"
+        }
+      ]
+    },
+    {
+      "id": "pf.netprivate",
+      "role": "both",
+      "name": "Mạng đang dùng là mạng riêng (Private)",
+      "handler": "NetworkPrivate",
+      "codes": [
+        "0x00000040",
+        "0x80070035"
+      ],
+      "desc": "Ở mạng Public (công cộng), Windows ẩn máy và chặn chia sẻ máy in. Mạng LAN ở công ty, nhà riêng nên đặt là Private. Không áp dụng cho Wi-Fi quán cà phê, sân bay."
+    },
+    {
+      "id": "pf.firewall",
+      "role": "both",
+      "name": "Tường lửa cho phép Chia sẻ máy in và Khám phá mạng",
+      "handler": "FirewallSharing",
+      "codes": [
+        "0x00000040",
+        "0x80070035",
+        "0x00000bc4"
+      ],
+      "desc": "Bật các quy tắc 'File and Printer Sharing' và 'Network Discovery' của Windows Firewall, chỉ cho mạng Private."
+    },
+    {
+      "id": "pf.hostsvc",
+      "role": "host",
+      "name": "Dịch vụ chia sẻ của máy chủ (Server, công bố máy trong mạng)",
+      "codes": [
+        "0x00000040",
+        "0x80070035"
+      ],
+      "desc": "Dịch vụ Server (LanmanServer) cho máy khác vào được máy in chia sẻ; Function Discovery Resource Publication giúp máy hiện trong mục Network.",
+      "services": [
+        {
+          "name": "LanmanServer",
+          "start": "auto",
+          "default": "auto"
+        },
+        {
+          "name": "FDResPub",
+          "start": "auto",
+          "default": "demand"
+        }
+      ]
+    },
+    {
+      "id": "pf.clientsvc",
+      "role": "client",
+      "name": "Dịch vụ kết nối mạng của máy khách (Workstation)",
+      "codes": [
+        "0x80070035",
+        "0x00000040"
+      ],
+      "desc": "Dịch vụ Workstation (LanmanWorkstation) cần chạy để kết nối tới máy in chia sẻ.",
+      "services": [
+        {
+          "name": "LanmanWorkstation",
+          "start": "auto",
+          "default": "auto"
+        }
+      ]
+    },
+    {
+      "id": "pf.rpcprivacy",
+      "role": "host",
+      "name": "Cho máy khác in qua mạng sau bản vá bảo mật (lỗi 0x0000011b)",
+      "codes": [
+        "0x0000011b"
+      ],
+      "restart": "spooler",
+      "risk": "Hạ mức xác thực RPC của dịch vụ in (lỗ hổng CVE-2021-1678). Chỉ dùng trong mạng LAN tin cậy; hoàn tác khi các máy đã cập nhật đủ.",
+      "desc": "Bản vá bảo mật tháng 9/2021 trở đi bắt buộc mã hóa RPC khi in, nhiều máy Windows cũ không đáp ứng nên báo 0x0000011b. Đặt RpcAuthnLevelPrivacyEnabled = 0 trên máy cắm máy in rồi chạy lại Print Spooler.",
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Print",
+          "name": "RpcAuthnLevelPrivacyEnabled",
+          "type": "DWord",
+          "value": 0,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "pf.rpclistener",
+      "role": "host",
+      "minBuild": 22000,
+      "name": "Máy chủ Windows 11 nhận kết nối in kiểu cũ (named pipe)",
+      "codes": [
+        "0x00000709",
+        "0x00000bc4",
+        "0x00000bcb",
+        "0x0000011b"
+      ],
+      "restart": "spooler",
+      "desc": "Từ Windows 11 22H2, dịch vụ in chỉ nhận kết nối RPC qua TCP. Máy Windows 10/7 kết nối kiểu named pipe sẽ lỗi. Đặt RpcProtocols = 7 để nhận cả hai kiểu (theo hướng dẫn của Microsoft).",
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\RPC",
+          "name": "RpcProtocols",
+          "type": "DWord",
+          "value": 7,
+          "default": null
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "pf.rpcnamedpipe",
+      "role": "client",
+      "minBuild": 22000,
+      "name": "Máy khách Windows 11 kết nối kiểu cũ (named pipe)",
+      "codes": [
+        "0x00000709",
+        "0x00000bc4",
+        "0x00000bcb",
+        "0x0000011b"
+      ],
+      "restart": "spooler",
+      "desc": "Máy khách Windows 11 22H2 trở đi mặc định kết nối RPC qua TCP, máy chủ Windows 10/7 không nhận. Đặt RpcUseNamedPipeProtocol = 1 để dùng named pipe (theo hướng dẫn của Microsoft).",
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\RPC",
+          "name": "RpcUseNamedPipeProtocol",
+          "type": "DWord",
+          "value": 1,
+          "default": null
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "pf.pointprint",
+      "role": "client",
+      "name": "Cho phép cài driver máy in chia sẻ không cần quyền admin",
+      "codes": [
+        "0x0000007c",
+        "0x000003e3",
+        "0x00000bcb",
+        "0x00000002"
+      ],
+      "risk": "Mở lại đường cài driver từ máy chủ in (lỗ hổng PrintNightmare). Nên hoàn tác ngay sau khi kết nối xong máy in.",
+      "desc": "Từ bản vá 8/2021 (KB5005652) chỉ admin mới cài được driver từ máy chủ in, nên kết nối máy in báo lỗi hoặc đòi mật khẩu admin. Đặt RestrictDriverInstallationToAdministrators = 0 trong lúc cài.",
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint",
+          "name": "RestrictDriverInstallationToAdministrators",
+          "type": "DWord",
+          "value": 0,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "pf.smbsign",
+      "role": "client",
+      "minBuild": 26100,
+      "name": "Windows 11 24H2 vào được máy chủ / NAS không ký SMB",
+      "codes": [
+        "0x80070035",
+        "0x80004005",
+        "3227320323"
+      ],
+      "reboot": true,
+      "risk": "Tắt yêu cầu ký SMB khi máy này kết nối tới máy khác, dễ bị giả mạo trong mạng. Chỉ dùng khi máy chủ là Windows cũ hoặc NAS không hỗ trợ ký.",
+      "desc": "Windows 11 24H2 bắt buộc ký SMB, máy chủ Windows 7, NAS hay router cũ không đáp ứng nên báo 'Windows cannot access \\\\máy-chủ'. Đặt RequireSecuritySignature = 0. Cần khởi động lại máy.",
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
+          "name": "RequireSecuritySignature",
+          "type": "DWord",
+          "value": 0,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "pf.smbguest",
+      "role": "client",
+      "name": "Vào máy chủ không đặt mật khẩu (đăng nhập khách)",
+      "codes": [
+        "0x80070035",
+        "0x80004005",
+        "3227320323"
+      ],
+      "reboot": true,
+      "risk": "Cho phép kết nối khách không xác thực, dễ bị máy lạ trong mạng giả làm máy chủ. Cách an toàn hơn: đặt mật khẩu cho tài khoản trên máy chủ.",
+      "desc": "Windows 10/11 bản Pro trở lên chặn kết nối 'khách' tới máy chủ không có mật khẩu. Đặt AllowInsecureGuestAuth = 1. Cần khởi động lại máy.",
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
+          "name": "AllowInsecureGuestAuth",
+          "type": "DWord",
+          "value": 1,
+          "default": null
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanWorkstation",
+          "name": "AllowInsecureGuestAuth",
+          "type": "DWord",
+          "value": 1,
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "pf.defaultprinter",
+      "role": "client",
+      "admin": false,
+      "name": "Không để Windows tự đổi máy in mặc định",
+      "codes": [
+        "0x00000709"
+      ],
+      "desc": "Windows 10/11 tự đổi máy in mặc định theo máy dùng gần nhất, hay gây lỗi 0x00000709 khi đặt máy in mặc định và in nhầm máy. Tắt 'Let Windows manage my default printer'.",
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+          "name": "LegacyDefaultPrinterMode",
+          "type": "DWord",
+          "value": 1,
+          "default": 0
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": "0x0000011b",
+      "title": "Không kết nối được máy in (0x0000011b)",
+      "fixes": [
+        "pf.rpcprivacy",
+        "pf.rpclistener",
+        "pf.rpcnamedpipe",
+        "pf.spooler"
+      ],
+      "advice": "Lỗi do bản vá bảo mật RPC. Sửa trên MÁY CẮM MÁY IN (mục 0x0000011b), rồi thử kết nối lại từ máy khách."
+    },
+    {
+      "code": "0x00000709",
+      "title": "Operation could not be completed (0x00000709)",
+      "fixes": [
+        "pf.rpcnamedpipe",
+        "pf.rpclistener",
+        "pf.defaultprinter",
+        "pf.spooler"
+      ],
+      "advice": "Thường gặp khi máy khách Windows 11 kết nối máy chủ Windows 10/7, hoặc khi đặt máy in mặc định. Sửa trên máy khách; nếu máy chủ là Windows 11 thì sửa thêm trên máy chủ."
+    },
+    {
+      "code": "0x00000bc4",
+      "title": "No printers were found (0x00000bc4)",
+      "fixes": [
+        "pf.rpcnamedpipe",
+        "pf.rpclistener",
+        "pf.firewall",
+        "pf.spooler"
+      ],
+      "advice": "Máy khách Windows 11 22H2+ không thấy máy in. Bật kết nối kiểu named pipe trên máy khách và nhận kết nối kiểu cũ trên máy chủ."
+    },
+    {
+      "code": "0x00000bcb",
+      "title": "Windows cannot connect to the printer (0x00000bcb)",
+      "fixes": [
+        "pf.pointprint",
+        "pf.rpcnamedpipe",
+        "pf.spooler"
+      ],
+      "advice": "Thường do không cài được driver từ máy chủ. Cho phép cài driver, kết nối máy in, xong thì hoàn tác mục cài driver."
+    },
+    {
+      "code": "0x0000007c",
+      "title": "Operation could not be completed (0x0000007c)",
+      "fixes": [
+        "pf.pointprint",
+        "pf.spooler"
+      ],
+      "advice": "Driver trên máy chủ không cài được sang máy khách. Nếu vẫn lỗi: cài driver máy in trên máy khách trước (đúng bản 64-bit), rồi kết nối lại."
+    },
+    {
+      "code": "0x000003e3",
+      "title": "Kết nối máy in bị hủy (0x000003e3)",
+      "fixes": [
+        "pf.pointprint",
+        "pf.spooler"
+      ],
+      "advice": "Thường do chặn cài driver qua mạng. Cho phép cài driver rồi thử lại."
+    },
+    {
+      "code": "0x00000040",
+      "title": "The specified network name is no longer available (0x00000040)",
+      "fixes": [
+        "pf.netprivate",
+        "pf.firewall",
+        "pf.hostsvc",
+        "pf.clientsvc"
+      ],
+      "advice": "Máy khách không tới được máy chủ. Thử kết nối bằng địa chỉ IP (\\\\192.168.x.x\\tên-máy-in) thay cho tên máy, kiểm tra hai máy cùng mạng."
+    },
+    {
+      "code": "0x80070035",
+      "title": "Network path was not found (0x80070035)",
+      "fixes": [
+        "pf.netprivate",
+        "pf.firewall",
+        "pf.hostsvc",
+        "pf.clientsvc",
+        "pf.smbsign",
+        "pf.smbguest"
+      ],
+      "advice": "Không vào được \\\\máy-chủ. Kiểm tra mạng Private, tường lửa và dịch vụ chia sẻ ở cả hai máy; máy Windows 11 24H2 vào máy chủ cũ thì cần thêm mục ký SMB."
+    },
+    {
+      "code": "0x80004005",
+      "title": "Unspecified error khi vào máy chủ (0x80004005)",
+      "fixes": [
+        "pf.smbguest",
+        "pf.smbsign",
+        "pf.clientsvc"
+      ],
+      "advice": "Thường do máy chủ không đặt mật khẩu (đăng nhập khách bị chặn). Cách an toàn: đặt mật khẩu tài khoản trên máy chủ rồi đăng nhập bằng tài khoản đó."
+    },
+    {
+      "code": "0x00000002",
+      "title": "Không tìm thấy driver (0x00000002)",
+      "fixes": [
+        "pf.pointprint",
+        "pf.spooler"
+      ],
+      "advice": "Driver máy in bị thiếu hoặc hỏng. Gỡ máy in, cài lại driver từ trang hãng (đúng bản 64-bit) rồi kết nối lại."
+    },
+    {
+      "code": "0x00000057",
+      "title": "Driver máy in bị hỏng (0x00000057)",
+      "fixes": [
+        "pf.spooler"
+      ],
+      "advice": "Gỡ driver máy in hỏng: chạy printui /s /t2, chọn driver và Remove, rồi cài lại driver từ trang hãng."
+    },
+    {
+      "code": "0x00000006",
+      "title": "Máy Windows 10 in qua máy chủ Windows 11 bị lỗi (0x00000006)",
+      "fixes": [
+        "pf.rpclistener",
+        "pf.spooler"
+      ],
+      "advice": "Cài driver máy in trên chính máy Windows 10, rồi thêm máy in bằng cổng Local Port trỏ tới \\\\máy-chủ\\tên-máy-in thay vì kết nối trực tiếp."
+    },
+    {
+      "code": "3227320323",
+      "title": "System error 3227320323 (SMB không ký / đăng nhập khách)",
+      "fixes": [
+        "pf.smbsign",
+        "pf.smbguest"
+      ],
+      "advice": "Windows 11 24H2 chặn kết nối khách không ký SMB. An toàn nhất là đặt tài khoản có mật khẩu trên máy chủ/NAS."
+    }
+  ]
+}

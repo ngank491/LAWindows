@@ -33,6 +33,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 . "$here\lib\Processes.ps1"
 . "$here\lib\Services.ps1"
 . "$here\lib\QuickFix.ps1"
+. "$here\lib\PrinterFix.ps1"
 . "$here\lib\Health.ps1"
 Initialize-TWEnvironment
 $script:TWInteractive = -not $RenderTo
@@ -610,6 +611,65 @@ $script:TWInteractive = -not $RenderTo
       </TabItem>
 
       <!-- ===== Thong tin may ===== -->
+      <!-- ===== May in & mang LAN ===== -->
+      <TabItem Name="TabPrint" Header="🖨  Máy in &amp; mạng LAN">
+        <DockPanel Margin="0,4,0,0">
+          <WrapPanel DockPanel.Dock="Top">
+            <Border Style="{StaticResource Card}" Width="360" Padding="14,12">
+              <StackPanel>
+                <TextBlock Text="1. Máy này là" FontWeight="SemiBold" FontSize="14" Foreground="#0F172A"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <RadioButton Name="PrnRoleHost" Content="Máy cắm máy in (chủ)" GroupName="prnrole" Margin="0,0,14,0"/>
+                  <RadioButton Name="PrnRoleClient" Content="Máy in qua mạng (khách)" GroupName="prnrole"/>
+                </StackPanel>
+                <TextBlock Name="PrnRoleHint" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Width="640" Padding="14,12">
+              <StackPanel>
+                <TextBlock Text="2. Mã lỗi đang gặp (nếu có)" FontWeight="SemiBold" FontSize="14" Foreground="#0F172A"/>
+                <WrapPanel Margin="0,8,0,0">
+                  <ComboBox Name="PrnErrCombo" Width="440" IsEditable="True" Margin="0,0,8,4"/>
+                  <Button Name="PrnErrBtn" Content="Chọn cách sửa" Style="{StaticResource Primary}"/>
+                </WrapPanel>
+                <TextBlock Name="PrnErrInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Chọn hoặc gõ mã lỗi Windows báo (vd 0x0000011b), LAWindows chọn sẵn cách sửa."/>
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Name="PrnFixBtn" Content="Sửa mục đã chọn" Style="{StaticResource Primary}"/>
+            <Button Name="PrnUndoBtn" Content="Hoàn tác mục đã chọn"/>
+            <Button Name="PrnCheckBtn" Content="Kiểm tra lại"/>
+            <Button Name="PrnSpoolerBtn" Content="Chạy lại Print Spooler"/>
+            <TextBlock Name="PrnSummary" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F766E" Margin="8,0,0,0"/>
+          </WrapPanel>
+          <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Width="Auto" Padding="14,10" Margin="0,8,0,0">
+            <StackPanel>
+              <TextBlock Text="3. Kết nối máy in chia sẻ (làm trên máy khách)" FontWeight="SemiBold" FontSize="14" Foreground="#0F172A"/>
+              <WrapPanel Margin="0,6,0,0">
+                <TextBlock Text="Tên máy hoặc IP máy cắm máy in:" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                <TextBox Name="PrnServer" Width="170" Margin="0,0,8,4"/>
+                <Button Name="PrnTestBtn" Content="Kiểm tra máy chủ"/>
+                <ComboBox Name="PrnShareCombo" Width="230" Margin="0,0,8,4" DisplayMemberPath="Name"/>
+                <Button Name="PrnAddBtn" Content="Thêm máy in"/>
+              </WrapPanel>
+              <TextBlock Name="PrnTestInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedItem.Description, ElementName=PrnGrid}" Style="{StaticResource Hint}" MinHeight="34" Margin="0,6,0,0" TextWrapping="Wrap"/>
+          <DataGrid Name="PrnGrid" MinHeight="190">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="" Width="36" CellTemplate="{StaticResource CheckCell}"/>
+              <DataGridTextColumn Header="Mục kiểm tra" Binding="{Binding Name}" Width="2*"/>
+              <DataGridTextColumn Header="Làm trên" Binding="{Binding Group}" Width="115"/>
+              <DataGridTextColumn Header="Sửa mã lỗi" Binding="{Binding Extra}" Width="*"/>
+              <DataGridTextColumn Header="Hiện trạng" Binding="{Binding Path}" Width="1.5*"/>
+              <DataGridTextColumn Header="Đánh giá" Binding="{Binding Status}" Width="140"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
       <!-- ===== Sua loi nhanh ===== -->
       <TabItem Name="TabFix" Header="🔧  Sửa lỗi nhanh">
         <DockPanel Margin="0,4,0,0">
@@ -1904,7 +1964,153 @@ function Invoke-QuickFixCard([string]$Id) {
 
 # ================= Tai du lieu khi mo tab lan dau (mo ung dung nhanh tren may yeu) =================
 $script:TabLoaded = @{}
+# ================= May in & mang LAN =================
+$script:PrnRows = New-Collection
+$ui.PrnGrid.ItemsSource = $script:PrnRows
+$script:PrnData = $null
+$script:PrnLoading = $false
+
+function Get-PrnRole { if ($ui.PrnRoleHost.IsChecked) { 'host' } else { 'client' } }
+function Update-PrnList {
+    if (-not $script:PrnData) {
+        $script:PrnData = Get-TWPrintFixData
+        $ui.PrnErrCombo.Items.Clear()
+        foreach ($e in $script:PrnData.Errors) { [void]$ui.PrnErrCombo.Items.Add("$($e.code) – $($e.title)") }
+    }
+    $role = Get-PrnRole
+    $ui.PrnRoleHint.Text = if ($role -eq 'host') { 'Máy in cắm trực tiếp vào máy này và chia sẻ cho máy khác.' } else { 'Máy này in qua máy in được chia sẻ từ máy khác.' }
+    Start-Busy 'Đang kiểm tra máy in và mạng LAN…'
+    $keep = @{}; foreach ($r in $script:PrnRows) { if ($r.Selected) { $keep[$r.Tag.id] = $true } }
+    $script:PrnRows.Clear()
+    $need = 0
+    foreach ($f in $script:PrnData.Fixes) {
+        if ($f.role -ne 'both' -and $f.role -ne $role) { continue }
+        Set-TWProgress "Đang kiểm tra: $($f.name)"
+        $st = $null; try { $st = Get-TWPrintFixStatus $f } catch { $st = [pscustomobject]@{ Ok = $false; Text = "Lỗi: $($_.Exception.Message)"; ByUs = $false } }
+        $r = New-Row; $r.Tag = $f; $r.Tag2 = $st
+        $r.Name = $f.name + $(if ($f.risk) { '  ⚠' } else { '' })
+        $r.Group = $script:TWRoleText[[string]$f.role]
+        $r.Extra = (@($f.codes) | Where-Object { $_ -like '0x*' }) -join ', '
+        $r.Path = $st.Text
+        $r.Status = if ($st.Ok -and $st.ByUs) { 'Đã sửa (hoàn tác được)' } elseif ($st.Ok) { 'Đã ổn' } elseif ($f.risk -or $f.optional) { 'Chỉ sửa khi gặp lỗi' } else { 'Cần sửa' }
+        $r.Description = $f.desc + $(if ($f.risk) { "`n⚠ " + $f.risk } else { '' }) + $(if ($f.reboot) { ' Cần khởi động lại máy sau khi sửa.' } else { '' })
+        if (-not $st.Ok -and -not $f.risk -and -not $f.optional) { $need++ }
+        $r.Selected = $keep.ContainsKey($f.id) -or (-not $st.Ok -and -not $f.risk -and -not $f.optional)
+        $script:PrnRows.Add($r)
+    }
+    $ui.PrnSummary.Text = if ($need) { "$need mục cần sửa" } else { 'Các mục cơ bản đã ổn' }
+    Stop-Busy $ui.PrnSummary.Text
+}
+$ui.PrnRoleHost.Add_Checked({ if (-not $script:PrnLoading) { Invoke-UI { Update-PrnList } } })
+$ui.PrnRoleClient.Add_Checked({ if (-not $script:PrnLoading) { Invoke-UI { Update-PrnList } } })
+$ui.PrnCheckBtn.Add_Click({ Invoke-UI { Update-PrnList } })
+
+$ui.PrnErrBtn.Add_Click({ Invoke-UI {
+    if (-not $script:PrnData) { Update-PrnList }
+    $txt = [string]$ui.PrnErrCombo.Text
+    $code = ($txt -split '[\s–-]+' | Where-Object { $_ } | Select-Object -First 1)
+    $e = Find-TWPrintError $code $script:PrnData
+    if (-not $e) { $ui.PrnErrInfo.Text = "Chưa có hướng dẫn cho mã '$code'. Thử bấm Kiểm tra lại và sửa các mục 'Cần sửa', hoặc dùng Sửa lỗi nhanh → Máy in kẹt lệnh in."; return }
+    $here = @(); $other = @()
+    foreach ($r in $script:PrnRows) { $r.Selected = $false }
+    foreach ($id in @($e.fixes)) {
+        $row = $script:PrnRows | Where-Object { $_.Tag.id -eq $id } | Select-Object -First 1
+        $fix = $script:PrnData.Fixes | Where-Object { $_.id -eq $id } | Select-Object -First 1
+        if ($row) { if (-not $row.Tag2.Ok) { $row.Selected = $true; $here += $fix.name } }
+        elseif ($fix) { $other += "$($fix.name) ($($script:TWRoleText[[string]$fix.role]))" }
+    }
+    $msg = "$($e.title): $($e.advice)"
+    if ($here) { $msg += "`nĐã chọn sẵn trên máy này: " + ($here -join '; ') + '.' } else { $msg += "`nTrên máy này các mục liên quan đều đã ổn." }
+    if ($other) { $msg += "`nCần làm thêm trên máy kia: " + ($other -join '; ') + '.' }
+    $ui.PrnErrInfo.Text = $msg
+} })
+
+$ui.PrnFixBtn.Add_Click({ Invoke-UI {
+    $rows = @(Get-Checked $script:PrnRows)
+    if (-not $rows) { [void](Show-Msg 'Chưa chọn mục nào.'); return }
+    if (($rows | Where-Object { $_.Tag.admin -ne $false }) -and -not (Test-TWAdmin)) { [void](Show-Msg 'Cần mở LAWindows bằng quyền Administrator để sửa các mục này.'); return }
+    $risky = @($rows | Where-Object { $_.Tag.risk })
+    $msg = "Sửa $($rows.Count) mục:`n" + (Format-List @($rows | ForEach-Object { $_.Tag.name }))
+    if ($risky) { $msg += "`n`n⚠ Các mục sau hạ mức bảo mật, chỉ nên dùng trong mạng LAN tin cậy và hoàn tác khi không cần:`n" + (($risky | ForEach-Object { "• $($_.Tag.name): $($_.Tag.risk)" }) -join "`n") }
+    if (-not (Confirm-Action ($msg + "`n`nTiếp tục?"))) { return }
+    Start-Busy 'Đang sửa…'
+    $ok = 0; $reboot = $false
+    foreach ($r in $rows) {
+        Set-TWProgress "Đang sửa: $($r.Tag.name)"
+        try { if (Invoke-TWPrintFix $r.Tag) { $ok++; if ($r.Tag.reboot) { $reboot = $true } } } catch { Write-TWLog "$($r.Tag.name): $($_.Exception.Message)" 'ERROR' }
+        $r.Selected = $false
+    }
+    Stop-Busy "Đã sửa $ok/$($rows.Count) mục"
+    Update-PrnList
+    [void](Show-Msg ("Đã sửa $ok/$($rows.Count) mục." + $(if ($reboot) { "`nCần khởi động lại máy để thay đổi về SMB có hiệu lực." } else { '' }) + "`nThử kết nối / in lại. Nếu vẫn lỗi, xem chi tiết ở tab Nhật ký."))
+} })
+
+$ui.PrnUndoBtn.Add_Click({ Invoke-UI {
+    $rows = @(Get-Checked $script:PrnRows)
+    if (-not $rows) { [void](Show-Msg 'Chưa chọn mục nào.'); return }
+    $mine = @($rows | Where-Object { $_.Tag2.ByUs })
+    $skip = @($rows | Where-Object { -not $_.Tag2.ByUs })
+    if (-not $mine) { [void](Show-Msg 'Các mục đã chọn không do LAWindows sửa nên không có gì để hoàn tác.'); return }
+    $msg = "Hoàn tác $($mine.Count) mục về như trước khi LAWindows sửa:`n" + (Format-List @($mine | ForEach-Object { $_.Tag.name }))
+    if ($skip) { $msg += "`n`nBỏ qua (không do LAWindows sửa): " + (($skip | ForEach-Object { $_.Tag.name }) -join '; ') }
+    if (-not (Confirm-Action ($msg + "`n`nTiếp tục?"))) { return }
+    Start-Busy 'Đang hoàn tác…'
+    foreach ($r in $mine) { try { [void](Undo-TWPrintFix $r.Tag) } catch { Write-TWLog "$($r.Tag.name): $($_.Exception.Message)" 'ERROR' }; $r.Selected = $false }
+    Stop-Busy 'Đã hoàn tác'
+    Update-PrnList
+} })
+
+$ui.PrnSpoolerBtn.Add_Click({ Invoke-UI {
+    if (-not (Test-TWAdmin)) { [void](Show-Msg 'Cần mở LAWindows bằng quyền Administrator.'); return }
+    Start-Busy 'Đang chạy lại Print Spooler…'
+    $ok = Restart-TWSpooler
+    Stop-Busy $(if ($ok) { 'Đã chạy lại Print Spooler' } else { 'Không chạy lại được Print Spooler – xem Nhật ký' })
+} })
+
+$ui.PrnTestBtn.Add_Click({ Invoke-UI {
+    $srv = $ui.PrnServer.Text.Trim().TrimStart('\').Split('\')[0]
+    if (-not $srv) { [void](Show-Msg 'Nhập tên máy hoặc địa chỉ IP của máy cắm máy in (vd PC-KETOAN hoặc 192.168.1.10).'); return }
+    Start-Busy "Đang kiểm tra $srv…"
+    $res = @(Invoke-TWBackground -Script { param($s) Test-TWPrintServer $s } -Arguments @($srv) -Functions @('Test-TWPrintServer', 'Test-TWTcpPort') -Status "Đang kiểm tra kết nối tới $srv…") | Select-Object -Last 1
+    $ui.PrnShareCombo.Items.Clear()
+    if (-not $res) { Stop-Busy 'Đã dừng'; return }
+    $lines = @("Địa chỉ: $(if ($res.Address) { $res.Address } else { 'không tìm thấy' }) · Ping: $(if ($res.Ping) { 'được' } else { 'không (có thể do tường lửa chặn ping)' }) · Cổng chia sẻ 445: $(if ($res.Smb) { 'mở' } else { 'đóng' }) · Cổng RPC 135: $(if ($res.Rpc) { 'mở' } else { 'đóng' })")
+    foreach ($p in @($res.Printers)) { [void]$ui.PrnShareCombo.Items.Add([pscustomobject]@{ Name = $p.ShareName; Conn = "\\$($res.Server)\$($p.ShareName)" }) }
+    if ($ui.PrnShareCombo.Items.Count) { $ui.PrnShareCombo.SelectedIndex = 0; $lines += "Tìm thấy $($ui.PrnShareCombo.Items.Count) máy in chia sẻ. Chọn máy in rồi bấm Thêm máy in." }
+    if ($res.Error) { $lines += $res.Error }
+    $ui.PrnTestInfo.Text = $lines -join "`n"
+    Stop-Busy "Kiểm tra $srv xong"
+} })
+
+$ui.PrnAddBtn.Add_Click({ Invoke-UI {
+    $sel = $ui.PrnShareCombo.SelectedItem
+    if (-not $sel) { [void](Show-Msg 'Bấm Kiểm tra máy chủ rồi chọn máy in cần thêm.'); return }
+    Start-Busy "Đang thêm máy in $($sel.Conn)… (có thể mất 1–2 phút để cài driver)"
+    $conn = $sel.Conn
+    $res = @(Invoke-TWBackground -Script { param($c) Add-TWSharedPrinter $c } -Arguments @($conn) -Functions @('Add-TWSharedPrinter', 'Get-TWPrintErrorCode', 'ConvertTo-TWErrorCode') -Status "Đang thêm máy in $conn…") | Select-Object -Last 1
+    Stop-Busy
+    if ($res -and $res.Ok) { Write-TWLog "Đã thêm máy in $conn" 'OK' } else { Write-TWLog "Không thêm được máy in $($conn): $(if ($res) { $res.Message } else { 'đã dừng' })" 'ERROR' }
+    if ($res -and $res.Ok) { $ui.PrnTestInfo.Text = "Đã thêm máy in $conn. Vào Cài đặt → Máy in để in thử."; [void](Show-Msg "Đã thêm máy in $conn."); return }
+    $code = if ($res) { $res.Code } else { $null }
+    $e = if ($code) { Find-TWPrintError $code $script:PrnData } else { $null }
+    $ui.PrnTestInfo.Text = "Không thêm được máy in: $(if ($res) { $res.Message } else { 'đã dừng' })"
+    if ($e) {
+        $ui.PrnErrCombo.Text = "$($e.code) – $($e.title)"
+        $ui.PrnErrBtn.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent)))
+        [void](Show-Msg "Windows báo lỗi $($e.code). LAWindows đã chọn sẵn cách sửa ở bảng phía trên – bấm Sửa mục đã chọn rồi thử thêm lại." 'OK' 'Warning')
+    }
+} })
+
 $script:TabLoaders = @{
+    TabPrint   = {
+        if (-not $ui.PrnRoleHost.IsChecked -and -not $ui.PrnRoleClient.IsChecked) {
+            $script:PrnLoading = $true
+            $shared = @(Get-Printer -ErrorAction SilentlyContinue | Where-Object { $_.Shared -and $_.Type -eq 'Local' })
+            if ($shared) { $ui.PrnRoleHost.IsChecked = $true } else { $ui.PrnRoleClient.IsChecked = $true }
+            $script:PrnLoading = $false
+        }
+        Update-PrnList
+    }
     TabApps    = { Update-AppList }
     TabInstall = { if (-not $script:TabLoaded['TabApps']) { $script:TabLoaded['TabApps'] = $true; Update-AppList } else { Update-InstallRows } }
     TabUpdates = { Invoke-UpdScan }

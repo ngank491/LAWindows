@@ -15,6 +15,7 @@ LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn
 | **MangoDisk, optimizer** | Phân tích dung lượng thư mục, quản lý chương trình khởi động, cache cho lập trình viên (npm, pip, NuGet, Yarn) |
 | **Ninite, winstall, dupeGuru, Czkawka** | Cài phần mềm hàng loạt từ danh mục, tìm file trùng theo nội dung, tìm file lớn |
 | **UniGetUI, DriverStore Explorer, CCleaner** | Cập nhật phần mềm hàng loạt, dọn driver cũ trong DriverStore, tìm lối tắt và mục hỏng |
+| **WindowsPrinterSharingFix** + hướng dẫn của Microsoft | Danh sách lỗi chia sẻ máy in và các khóa registry liên quan (chỉ lấy ý tưởng, viết lại từ đầu; LAWindows không hạ bảo mật mặc định) |
 
 > LAWindows **không sao chép mã nguồn hay file định nghĩa** của các dự án trên. Một số dự án dùng giấy phép GPL/AGPL/PolyForm, nên toàn bộ mã và danh sách đường dẫn đều được viết lại từ đầu.
 
@@ -46,6 +47,7 @@ Yêu cầu: Windows 10 hoặc 11, có sẵn Windows PowerShell 5.1 và .NET Fram
 | 🔁 **File trùng & lớn** | Tìm file trùng **theo nội dung** (so kích thước → băm 64 KB đầu → băm SHA-256 toàn bộ), hoặc liệt kê file lớn nhất. **Tự chọn bản thừa** giữ lại bản cũ nhất mỗi nhóm; không cho xóa hết mọi bản của một nhóm; xóa vào Thùng rác. File OneDrive chỉ có trên mây được bỏ qua. Chế độ **Dự án lập trình cũ**: tìm `node_modules`, `target`, `.venv`, `bin/obj`, `.next`… của dự án lâu không sửa (≥ 30 ngày) để xóa, lần sau chỉ cần cài / build lại. |
 | 🔗 **Lối tắt & mục hỏng** | Lối tắt trỏ tới file không còn (Start Menu, Desktop, thanh tác vụ), thư mục Start Menu rỗng, mục *App Paths* hỏng, mục gỡ cài đặt hỏng. Lối tắt trỏ tới USB hay ổ mạng không bị coi là hỏng. |
 | 🧩 **Driver cũ** | Tìm các bản driver cũ mà Windows giữ lại mỗi lần cập nhật (card màn hình, âm thanh, máy in…), thường 1–5 GB. Luôn giữ bản mới nhất và bản đang dùng; tạo điểm khôi phục trước khi xóa. |
+| 🖨 **Máy in & mạng LAN** | Kiểm tra và sửa lỗi chia sẻ máy in qua mạng LAN. Chọn **máy này là máy cắm máy in hay máy in qua mạng**, LAWindows kiểm tra Print Spooler, mạng Private, tường lửa, dịch vụ chia sẻ, RPC, SMB, Point and Print. Gõ **mã lỗi** (0x0000011b, 0x00000709, 0x00000bc4, 0x00000bcb, 0x0000007c, 0x00000040, 0x80070035, 0x80004005...) để chọn sẵn cách sửa, kèm chỉ dẫn việc cần làm trên máy kia. Mục hạ bảo mật có ⚠ và không được chọn sẵn; mọi mục đều **hoàn tác** được. Có ô **kết nối máy in chia sẻ** theo tên máy hoặc IP: kiểm tra cổng 445/135, liệt kê máy in, thêm máy in, gặp lỗi thì tự chọn cách sửa. |
 | 🔧 **Sửa lỗi nhanh** | 9 nút sửa lỗi hay gặp: Windows Update kẹt, mất mạng/DNS (giữ nguyên IP tĩnh), **phím PrintScreen không chụp được**, Microsoft Store, máy in kẹt lệnh in, biểu tượng hiển thị sai, mất âm thanh, sai giờ, ô tìm kiếm Start. |
 | 💻 **Thông tin máy** | CPU, RAM (số thanh, khe trống), card đồ họa, ổ đĩa SSD/HDD và sức khỏe (nhiệt độ, hao mòn), dung lượng trống, độ chai pin, kèm **gợi ý nâng cấp** cho máy yếu. Lưu được báo cáo ra file. |
 | 🛠 **Bảo trì** | Điểm khôi phục, DISM + SFC, dọn WinSxS, Disk Cleanup (Windows.old), xóa cache DNS, khởi động lại Explorer, **cập nhật LAWindows**, gỡ LAWindows. |
@@ -128,6 +130,7 @@ Dựng thử trên máy: `powershell -ExecutionPolicy Bypass -File .\build.ps1` 
 - **Cài phần mềm chỉ từ kho winget chính thức** (`--source winget`, khớp đúng ID), không tải file cài từ trang web lạ.
 - **Driver:** chỉ xóa bản cũ của driver hãng thứ ba bằng `pnputil /delete-driver` (không `/force`), nên Windows tự từ chối nếu driver còn dùng.
 - **Cập nhật LAWindows** chỉ tải từ kho GitHub trong `data/update.json`, qua HTTPS, và đối chiếu SHA-256 trước khi thay file.
+- **Sửa lỗi máy in không tự hạ bảo mật:** các mục như `RpcAuthnLevelPrivacyEnabled = 0` (lỗi 0x0000011b), cho phép cài driver không cần admin, tắt ký SMB, đăng nhập khách đều có cảnh báo ⚠, chỉ chạy khi người dùng tự tick, và hoàn tác trả về đúng giá trị cũ.
 - **Bảo vệ ứng dụng Store hệ thống:** Store, App Installer (winget), Calculator, Photos, Terminal, Teams (mới)... được bảo vệ, không gỡ được.
 - **Không động vào ứng dụng Microsoft khi tìm phần sót:** với ứng dụng của Microsoft, LAWindows chỉ dựa vào bằng chứng trực tiếp, không tìm theo tên.
 
@@ -171,6 +174,7 @@ LAWindows/
 │  ├─ Processes.ps1         # tiến trình nặng, giải phóng RAM
 │  ├─ Services.ps1          # dịch vụ, chế độ nguồn, tạm dừng Windows Update
 │  ├─ QuickFix.ps1          # sửa lỗi nhanh
+│  ├─ PrinterFix.ps1        # kiểm tra / sửa lỗi chia sẻ máy in qua mạng LAN
 │  ├─ Projects.ps1          # thư mục build của dự án lập trình cũ
 │  └─ Updater.ps1           # tự cập nhật từ GitHub Releases
 ├─ data/
@@ -179,6 +183,7 @@ LAWindows/
 │  ├─ bloatware.json        # danh sách ứng dụng Store gợi ý gỡ và danh sách được bảo vệ
 │  ├─ apps.json             # danh mục phần mềm để cài (ID winget)
 │  ├─ services.json         # dịch vụ ít dùng có thể tắt
+│  ├─ printfix.json         # mục sửa lỗi máy in và bảng mã lỗi → cách sửa
 │  └─ update.json           # kho GitHub dùng để tự cập nhật
 └─ tests/Test-LAWindows.ps1   # kiểm thử: trên máy thật chỉ đọc, thao tác xóa chạy trong sandbox
 ```

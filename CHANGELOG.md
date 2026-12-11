@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 2.4.0
+
+- **Mới – tab Máy in & mạng LAN:** kiểm tra và sửa lỗi chia sẻ máy in qua mạng: Print Spooler, mạng Private, tường lửa Chia sẻ máy in, dịch vụ Server/Workstation, RPC (named pipe ↔ TCP trên Windows 11 22H2+), Point and Print, ký SMB / đăng nhập khách (Windows 11 24H2), máy in mặc định tự đổi.
+- **Chọn theo mã lỗi:** 0x0000011b, 0x00000709, 0x00000bc4, 0x00000bcb, 0x0000007c, 0x000003e3, 0x00000040, 0x00000002, 0x00000057, 0x00000006, 0x80070035, 0x80004005, 3227320323. LAWindows chọn sẵn cách sửa trên máy này và ghi rõ việc cần làm trên máy kia.
+- **Kết nối máy in chia sẻ** theo tên máy hoặc IP: kiểm tra cổng 445/135, liệt kê máy in chia sẻ, thêm máy in; nếu Windows báo lỗi thì tự chọn cách sửa tương ứng.
+- Mục nào hạ bảo mật đều có cảnh báo ⚠, không được chọn sẵn, và **hoàn tác** được về đúng giá trị cũ.
+
 ## 2.3.1
 
 - **Sửa:** tự cập nhật LAWindows báo lỗi "The process cannot access the file ...LAWindows.ico because it is being used by another process". Biểu tượng chuyển vào thư mục `data` và được đọc vào bộ nhớ, không còn giữ file. File phụ đang bị khóa không còn làm hỏng cả lần cập nhật; `version.txt` được chép sau cùng.

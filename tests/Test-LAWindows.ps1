@@ -26,6 +26,7 @@ $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 . "$root\lib\Processes.ps1"
 . "$root\lib\Services.ps1"
 . "$root\lib\QuickFix.ps1"
+. "$root\lib\PrinterFix.ps1"
 . "$root\lib\Health.ps1"
 . "$root\lib\Projects.ps1"
 Initialize-TWEnvironment
@@ -488,6 +489,39 @@ Check 'Tinh chinh chay nen: Snipping Tool duoc ngoai le' {
 Check 'Tim kiem: ky tu dac biet khong gay loi' {
     $q = [Management.Automation.WildcardPattern]::Escape('C++ [x64]')
     'Microsoft Visual C++ [x64] Runtime' -like "*$q*"
+}
+
+Check 'May in: du lieu sua loi va bang ma loi hop le' {
+    $d = Get-TWPrintFixData
+    $ids = @($d.Fixes | ForEach-Object { $_.id })
+    $allIds = @((Import-TWJson 'data\printfix.json').fixes | ForEach-Object { $_.id })
+    $badRef = @($d.Errors | ForEach-Object { $_.fixes } | Where-Object { $allIds -notcontains $_ })
+    $badFix = @($d.Fixes | Where-Object { -not $_.name -or -not $_.desc -or $_.role -notin 'host', 'client', 'both' -or (-not $_.handler -and -not $_.registry -and -not $_.services) })
+    $ids.Count -ge 8 -and $d.Errors.Count -ge 10 -and -not $badRef -and -not $badFix -and ($d.Fixes | Where-Object { $_.id -eq 'pf.rpcprivacy' }).risk
+}
+Check 'May in: chuan hoa ma loi va tim cach sua' {
+    $d = Get-TWPrintFixData
+    (ConvertTo-TWErrorCode '11b') -eq '0x0000011b' -and (ConvertTo-TWErrorCode '0x80070709') -eq '0x00000709' -and
+    (ConvertTo-TWErrorCode '80070035') -eq '0x80070035' -and (ConvertTo-TWErrorCode '3227320323') -eq '3227320323' -and
+    $null -eq (ConvertTo-TWErrorCode 'abc xyz') -and (Find-TWPrintError '0x0000011B' $d).code -eq '0x0000011b' -and
+    $null -eq (Find-TWPrintError '0x12345678' $d)
+}
+Check 'May in: sua va hoan tac registry, danh gia trang thai' {
+    $k = 'HKCU:\Software\LAWindowsTest\Print'
+    try {
+        Set-TWRegValue $k 'Mode' 5 'DWord'
+        $f = [pscustomobject]@{ id = 'pf.test'; role = 'client'; admin = $false; name = 'test'; registry = @([pscustomobject]@{ path = $k; name = 'Mode'; type = 'DWord'; value = 1; default = $null }, [pscustomobject]@{ path = $k; name = 'New'; type = 'DWord'; value = 0; default = $null }) }
+        $s0 = Get-TWPrintFixStatus $f
+        [void](Invoke-TWPrintFix $f)
+        $s1 = Get-TWPrintFixStatus $f
+        [void](Undo-TWPrintFix $f)
+        $p = Get-ItemProperty $k
+        -not $s0.Ok -and -not $s0.ByUs -and $s1.Ok -and $s1.ByUs -and $p.Mode -eq 5 -and $null -eq $p.New -and -not (Get-TWPrintFixStatus $f).ByUs
+    } finally { Remove-Item 'HKCU:\Software\LAWindowsTest' -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Check 'May in: kiem tra may chu khong ton tai tra loi ro rang' {
+    $r = Test-TWPrintServer 'lawindows-khong-co-may-nay-xyz'
+    -not $r.Address -and -not $r.Smb -and $r.Error -match 'Không tìm thấy'
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue
