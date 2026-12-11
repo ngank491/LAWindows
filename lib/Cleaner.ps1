@@ -23,6 +23,29 @@ function Resolve-TWCleanerRoots($Target) {
     return @()
 }
 
+# Thu muc phien ban cu cua ung dung tu cap nhat (vd CapCut\Apps\9.1.0.3879, Discord\app-1.0.9001, Zalo\Zalo-26.9.10).
+# Giu ban moi nhat va moi ban co chuong trinh dang chay tu do; tra ve cac thu muc ban cu.
+function Get-TWOldVersionDirs([string]$Parent, [string]$Prefix = '', [string[]]$RunningPaths = $null) {
+    if (-not [IO.Directory]::Exists($Parent)) { return @() }
+    if ($null -eq $RunningPaths) { $RunningPaths = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Path } catch {} } | Where-Object { $_ }) }
+    $rx = '^' + [regex]::Escape($Prefix) + '(\d+(\.\d+){1,3})$'
+    $vers = foreach ($d in @((New-Object IO.DirectoryInfo $Parent).GetDirectories())) {
+        if (Test-TWReparsePoint $d) { continue }
+        if ($d.Name -match $rx) { $v = $null; if ([version]::TryParse($Matches[1], [ref]$v)) { [pscustomobject]@{ Path = $d.FullName; Version = $v } } }
+    }
+    $vers = @($vers | Sort-Object Version -Descending)
+    if ($vers.Count -lt 2) { return @() }
+    $old = foreach ($x in ($vers | Select-Object -Skip 1)) {
+        $inUse = $false
+        foreach ($rp in $RunningPaths) { if (Test-TWUnderRoot $rp $x.Path) { $inUse = $true; break } }
+        if (-not $inUse) { $x.Path }
+    }
+    return @($old)
+}
+function Test-TWUnderRoot([string]$Path, [string]$Root) {
+    return $Path -and $Path.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+
 function Get-TWRunningProcesses([string[]]$Names) {
     if (-not $Names) { return @() }
     return @(Get-Process -Name $Names -ErrorAction SilentlyContinue | Select-Object -ExpandProperty ProcessName -Unique)
@@ -44,8 +67,11 @@ function Invoke-TWCleanerScan {
     }
 
     $job = New-Object LAWindows.CleanScanJob
+    $oldVer = $Cleaner.special -eq 'OldVersions'
+    $running = if ($oldVer) { @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Path } catch {} } | Where-Object { $_ }) } else { $null }
     foreach ($t in @($Cleaner.targets)) {
-        foreach ($root in (Resolve-TWCleanerRoots $t)) {
+        $roots = if ($oldVer) { Get-TWOldVersionDirs (Expand-TWPath $t.path) ([string]$t.prefix) $running } else { Resolve-TWCleanerRoots $t }
+        foreach ($root in $roots) {
             $recurse = if ($null -ne $t.recurse) { [bool]$t.recurse } else { $true }
             if ((Test-TWProtectedPath $root -ForContents) -and $recurse) {
                 # Thu muc duoc bao ve chi cho phep lay file o cap dau (vd C:\Windows\MEMORY.DMP)
@@ -54,7 +80,7 @@ function Invoke-TWCleanerScan {
             $pattern = if ($t.pattern) { [string]$t.pattern } else { '*' }
             $age = if ($t.minAgeHours) { [double]$t.minAgeHours } else { 0 }
             $job.AddTarget($root, $pattern, $recurse, $age)
-            $res.Roots.Add([pscustomobject]@{ Path = $root; Recurse = $recurse })
+            $res.Roots.Add([pscustomobject]@{ Path = $root; Recurse = $recurse; MinAge = $age; RemoveSelf = $oldVer })
         }
     }
     Wait-TWJob $job { param($j) Set-TWProgress ("Đang quét {0}: {1:N0} file" -f $Cleaner.name, $j.Processed) }
@@ -124,7 +150,11 @@ function Invoke-TWCleanerClean {
     try {
         $job = New-Object LAWindows.DeleteJob
         $job.Files = $Scan.Files
-        foreach ($r in $Scan.Roots) { $job.AddRoot($r.Path, [bool]$r.Recurse) }
+        foreach ($r in $Scan.Roots) {
+            # Thu muc rong chi bi xoa khi du cu (it nhat 1 gio) de khong pha trinh cai dat dang chay
+            $dirAge = [Math]::Max(1.0, [double]$(if ($r.MinAge) { $r.MinAge } else { 0 }))
+            $job.AddRoot($r.Path, [bool]$r.Recurse, $dirAge, [bool]$r.RemoveSelf)
+        }
         Wait-TWJob $job { param($j) Set-TWProgress ("Đang dọn {0}: {1:N0}/{2:N0} file" -f $Cleaner.name, $j.Processed, $j.Total) $j.Percent }
         $out.Freed = $job.Freed; $out.Deleted = $job.Deleted; $out.Failed = $job.Failed
         if ($job.OutsideRoots) { Write-TWLog "$($Cleaner.name): bỏ qua $($job.OutsideRoots) file nằm ngoài thư mục được quét" 'WARN' }

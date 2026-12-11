@@ -40,12 +40,19 @@ function Install-TWWingetPackage {
     Write-TWLog "winget $argStr"
     try {
         $p = Start-Process -FilePath $winget -ArgumentList $argStr -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -ErrorAction Stop
+        $null = $p.Handle   # PowerShell 5.1: phai giu handle thi moi doc duoc ExitCode khi tien trinh ket thuc
         while (-not $p.HasExited) {
             if ($script:TWCancel) { Write-TWLog "Người dùng dừng – winget vẫn chạy nốt gói $Id" 'WARN'; break }
             Start-Sleep -Milliseconds 150; Invoke-TWPump
         }
         if (-not $p.HasExited) { return [pscustomobject]@{ Success = $false; Code = $null; Message = 'Đã dừng chờ' } }
+        $p.WaitForExit()
         $code = $p.ExitCode
+        if ($null -eq $code) {
+            Write-TWLog "$($Id): không đọc được mã kết quả của winget – xem $(Split-Path -Leaf $out)" 'WARN'
+            return [pscustomobject]@{ Success = $false; Code = $null; Message = "Không rõ kết quả – xem nhật ký $(Split-Path -Leaf $out)" }
+        }
+        $code = [int]$code
         $msg = if ($Verb -eq 'upgrade' -and $code -eq 0) { 'Đã cập nhật' } elseif ($script:TWWingetCodes.ContainsKey($code)) { $script:TWWingetCodes[$code] } else { ('Lỗi (mã 0x{0:X8}) – xem {1}' -f $code, (Split-Path -Leaf $out)) }
         $ok = $code -in @(0, -1978335189, -1978335135, -1978334967, -1978334966)
         Write-TWLog "$($Id): $msg" ($(if ($ok) { 'OK' } else { 'ERROR' }))

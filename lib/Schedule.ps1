@@ -33,9 +33,11 @@ function Invoke-TWLegacyCleanup {
         try { $svc = New-Object -ComObject Schedule.Service; $svc.Connect(); $svc.GetFolder('\').DeleteFolder($LegacyTaskPath.Trim('\'), 0) } catch {}
     }
     if (Test-Path -LiteralPath $LegacyLink) { Remove-Item -LiteralPath $LegacyLink -Force -ErrorAction SilentlyContinue; $done += 'lối tắt Start Menu' }
-    if ((Test-Path -LiteralPath $LegacyDir) -and ((Resolve-Path $script:TWRoot).Path.TrimEnd('\') -ine $LegacyDir.TrimEnd('\'))) {
+    # Chi xoa khi dung la ban TidyWin cu (co TidyWin.ps1), khong phai thu muc trung ten cua phan mem khac
+    if ((Test-Path -LiteralPath (Join-Path $LegacyDir 'TidyWin.ps1')) -and ((Resolve-Path $script:TWRoot).Path.TrimEnd('\') -ine $LegacyDir.TrimEnd('\'))) {
         Remove-Item -LiteralPath $LegacyDir -Recurse -Force -ErrorAction SilentlyContinue
-        $done += "thư mục $LegacyDir"
+        if (Test-Path -LiteralPath $LegacyDir) { Write-TWLog "Không xóa hết được $LegacyDir (file đang mở?)" 'WARN' }
+        else { $done += "thư mục $LegacyDir" }
     }
     if ($done) { Write-TWLog "Đã chuyển từ TidyWin sang LAWindows: $($done -join ', ')" 'OK' }
 }

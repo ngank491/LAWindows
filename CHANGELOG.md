@@ -1,5 +1,19 @@
 # Nhật ký thay đổi
 
+## 2.3.0
+
+- **Mới – Tổng quan:** chấm điểm máy 0–100 kèm gợi ý từng hạng mục và nút **Tối ưu 1 chạm** (dọn rác chọn sẵn, xóa cache DNS, thu gọn RAM).
+- **Mới – Tiến trình:** xem chương trình ngốn RAM/CPU, chương trình bị treo, đóng nhanh, giải phóng RAM.
+- **Mới – Dịch vụ & nguồn:** tắt/khôi phục dịch vụ ít dùng theo gợi ý, đổi chế độ nguồn, Hiệu suất tối đa, tạm dừng Windows Update 1–5 tuần.
+- **Mới – Sửa lỗi nhanh:** 9 nút sửa lỗi hay gặp (Windows Update kẹt, mất mạng, PrintScreen, Store, máy in, biểu tượng, âm thanh, giờ, tìm kiếm).
+- **Mới – Dọn phiên bản cũ của ứng dụng:** CapCut, Zalo, Discord, Slack… giữ lại cả thư mục bản cũ sau mỗi lần cập nhật (thường vài GB); LAWindows chỉ giữ bản mới nhất.
+- **Mới – Dọn Zalo, CapCut** (bộ nhớ đệm, gói cập nhật, ảnh/video Zalo cũ hơn 60 ngày) và cache pnpm, Gradle, Cargo, Go, uv, model AI Hugging Face.
+- **Mới – Dự án lập trình cũ** (tab File trùng & lớn): tìm `node_modules`, `target`, `.venv`, `bin/obj`… của dự án lâu không sửa.
+- **Sửa:** cài phần mềm báo lỗi "Key cannot be null" (vd ShareX).
+- **Sửa:** sau khi áp dụng "Không cho ứng dụng chạy ngầm", phím PrintScreen không mở Snipping Tool. Máy đã áp dụng được tự sửa ở lần mở LAWindows bằng quyền Administrator, hoặc bấm thẻ **Phím PrintScreen** ở tab Sửa lỗi nhanh.
+- **An toàn hơn:** xóa file qua handle và kiểm tra lại đường dẫn thật (chống lừa bằng junction); chỉ quét phần sót khi ứng dụng đã thật sự gỡ xong; driver của thiết bị đang rút ra (USB LAN, cáp COM…) không bị coi là bản cũ; ổ không rõ loại không bị coi là HDD; tìm file trùng không tự chọn DLL/EXE hay file trong thư mục hệ thống; đóng chương trình kiểm tra lại tiến trình trước khi đóng; thư mục rỗng vừa tạo trong Temp được giữ lại.
+- **Sửa lỗi nhỏ:** gõ `[` trong ô tìm kiếm báo lỗi; hoàn tác "Tắt ngủ đông" luôn bật lại ngủ đông; áp dụng chế độ nguồn nhiều lần tạo nhiều bản sao; cập nhật LAWindows giờ thay file theo kiểu chép tạm rồi đổi tên.
+
 ## 2.2.0
 
 - **Logo mới** của LAWindows trên cửa sổ, thanh tác vụ, file exe và lối tắt Start Menu.

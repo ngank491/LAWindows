@@ -134,8 +134,14 @@ function Copy-TWAppFiles([string]$From, [string]$To) {
     foreach ($sub in 'lib', 'data') {
         $s = Join-Path $From $sub; if (-not (Test-Path -LiteralPath $s)) { continue }
         $t = Join-Path $To $sub
-        if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Recurse -Force }
-        Copy-Item -LiteralPath $s -Destination $t -Recurse -Force
+        # Chep vao thu muc tam roi doi ten: neu loi giua chung thi ban cu van nguyen ven
+        $new = "$t.new"; $old = "$t.old"
+        foreach ($x in $new, $old) { if (Test-Path -LiteralPath $x) { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction Stop } }
+        Copy-Item -LiteralPath $s -Destination $new -Recurse -Force -ErrorAction Stop
+        if (Test-Path -LiteralPath $t) { Rename-Item -LiteralPath $t -NewName (Split-Path $old -Leaf) -ErrorAction Stop }
+        try { Rename-Item -LiteralPath $new -NewName $sub -ErrorAction Stop }
+        catch { if (Test-Path -LiteralPath $old) { Rename-Item -LiteralPath $old -NewName $sub -ErrorAction SilentlyContinue }; throw }
+        Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue
     }
     $binS = Join-Path $From 'bin'
     if (Test-Path -LiteralPath $binS) {

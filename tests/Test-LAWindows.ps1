@@ -23,6 +23,11 @@ $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 . "$root\lib\Broken.ps1"
 . "$root\lib\SysInfo.ps1"
 . "$root\lib\Updater.ps1"
+. "$root\lib\Processes.ps1"
+. "$root\lib\Services.ps1"
+. "$root\lib\QuickFix.ps1"
+. "$root\lib\Health.ps1"
+. "$root\lib\Projects.ps1"
 Initialize-TWEnvironment
 
 $script:pass = 0; $script:fail = 0
@@ -69,6 +74,8 @@ Check 'Don rac trong sandbox: chi xoa file cu, giu file moi, khong di theo junct
     'keep' | Set-Content "$outside\important.txt"
     (Get-Item "$box\old.tmp").LastWriteTime = (Get-Date).AddDays(-3)
     (Get-Item "$box\sub\deep\old2.tmp").LastWriteTime = (Get-Date).AddDays(-3)
+    # thu muc rong chi bi xoa khi du cu (thu muc moi tao duoc giu)
+    foreach ($d in "$box\sub\deep", "$box\sub") { (Get-Item $d).LastWriteTime = (Get-Date).AddDays(-3) }
     cmd /c mklink /J "$box\link" "$outside" | Out-Null
     $def = [pscustomobject]@{ id = 't'; name = 'test'; targets = @([pscustomobject]@{ path = $box; minAgeHours = 24 }) }
     $scan = Invoke-TWCleanerScan $def
@@ -363,6 +370,115 @@ Check 'Doi ten: chep du lieu TidyWin cu sang LAWindows' {
     $cmd = "`$env:LAWINDOWS_DATADIR=`$null; `$env:LOCALAPPDATA='$la'; . '$root\lib\Common.ps1'; Initialize-TWEnvironment; `$script:TWMigratedData"
     $r = & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $cmd
     ($r -eq 'True') -and (Test-Path "$la\LAWindows\backups\a.reg") -and (Test-Path "$la\LAWindows\settings.json") -and (Test-Path "$la\TidyWin")
+}
+
+# ---------- Ban 2.3: tong quan, tien trinh, dich vu, sua loi nhanh, du an cu, phien ban cu ----------
+Check 'Loi C#: khong xoa qua junction doi cho sau khi quet' {
+    $box = Join-Path $sandbox 'jbox'; $out = Join-Path $sandbox 'jout'
+    New-Item -ItemType Directory -Force "$box\x", $out | Out-Null
+    'a' | Set-Content "$box\x\victim.txt"; 'giu' | Set-Content "$out\victim.txt"
+    $files = New-Object 'System.Collections.Generic.List[string]'; $files.Add("$box\x\victim.txt")
+    Remove-Item "$box\x" -Recurse -Force
+    cmd /c mklink /J "$box\x" "$out" | Out-Null
+    try {
+        $del = New-Object LAWindows.DeleteJob; $del.Files = $files; $del.AddRoot($box, $true, 24)
+        [void]$del.Start(); [void]$del.Wait(20000)
+        (Test-Path "$out\victim.txt") -and $del.Deleted -eq 0 -and $del.OutsideRoots -eq 1
+    } finally { cmd /c rmdir "$box\x" | Out-Null }
+}
+Check 'Loi C#: thu muc rong moi tao duoc giu, thu muc cu da don duoc xoa' {
+    $box = Join-Path $sandbox 'agebox'
+    New-Item -ItemType Directory -Force "$box\new", "$box\olddata" | Out-Null
+    'x' | Set-Content "$box\olddata\f.tmp"
+    (Get-Item "$box\olddata").LastWriteTime = (Get-Date).AddDays(-3)
+    $files = New-Object 'System.Collections.Generic.List[string]'; $files.Add("$box\olddata\f.tmp")
+    $del = New-Object LAWindows.DeleteJob; $del.Files = $files; $del.AddRoot($box, $true, 24)
+    [void]$del.Start(); [void]$del.Wait(20000)
+    (Test-Path "$box\new") -and -not (Test-Path "$box\olddata")
+}
+Check 'Phien ban cu: giu ban moi nhat va ban dang chay' {
+    $p = Join-Path $sandbox 'apps'
+    foreach ($v in 'app-1.0.9', 'app-1.0.10', 'app-1.0.2', 'app-0.9.1', 'packages') { New-Item -ItemType Directory -Force "$p\$v" | Out-Null }
+    $old = @(Get-TWOldVersionDirs $p 'app-' @("$p\app-0.9.1\x.exe") | ForEach-Object { Split-Path $_ -Leaf } | Sort-Object)
+    ($old -join ',') -eq 'app-1.0.2,app-1.0.9'
+}
+Check 'Phien ban cu: muc don co trong cleaners.json va quet duoc' {
+    $c = Get-TWCleanerDefinitions | Where-Object { $_.id -eq 'app.oldversions' }
+    $r = Invoke-TWCleanerScan $c
+    $c.special -eq 'OldVersions' -and $c.default -and $r.Count -ge 0
+}
+Check 'Du an cu: nhan dung thu muc build, bo qua node_modules mo coi va thu muc an' {
+    $b = Join-Path $sandbox 'proj'
+    New-Item -ItemType Directory -Force "$b\web\node_modules\x", "$b\rs\target", "$b\py\.venv", "$b\loose\node_modules", "$b\.cache\tool\node_modules", "$b\web\src" | Out-Null
+    '{}' | Set-Content "$b\web\package.json"; 'x' | Set-Content "$b\rs\Cargo.toml"; 'home=x' | Set-Content "$b\py\.venv\pyvenv.cfg"
+    '{}' | Set-Content "$b\.cache\tool\package.json"; 'x' * 5000 | Set-Content "$b\web\node_modules\x\big.js"
+    foreach ($f in Get-ChildItem "$b\web" -Recurse -File) { $f.LastWriteTime = (Get-Date).AddDays(-90) }
+    $hits = @(Find-TWProjectArtifacts -Root $b)
+    $names = ($hits | ForEach-Object { $_.FullName.Substring($b.Length) } | Sort-Object) -join ','
+    $web = $hits | Where-Object { $_.Kind -eq 'Node.js' }
+    ($names -eq '\py\.venv,\rs\target,\web\node_modules') -and $web.Stale -and $web.Bytes -gt 4000 -and -not ($hits | Where-Object { $_.Kind -eq 'Rust' }).Stale
+}
+Check 'Tong quan: cham diem tu du lieu mau' {
+    $good = Get-TWHealthScore @{ JunkBytes = 50MB; SysFree = 200GB; SysTotal = 500GB; StartupCount = 3; RamTotal = 16GB; RamLoad = 40; SystemHdd = $false; UptimeDays = 1; Schedule = $true; Admin = $true }
+    $bad = Get-TWHealthScore @{ JunkBytes = 3GB; SysFree = 5GB; SysTotal = 120GB; StartupCount = 14; RamTotal = 3GB; RamLoad = 95; SystemHdd = $true; UptimeDays = 20; Schedule = $null; Admin = $false }
+    $good.Score -ge 85 -and $good.Level -eq 'Tốt' -and $bad.Score -lt 65 -and $bad.Level -eq 'Cần tối ưu' -and
+        @($bad.Items | Where-Object { $_.Tab -eq 'TabSvc' }).Count -ge 1
+}
+Check 'Tien trinh: bo nho, gom nhom, bao ve tien trinh he thong, bo phien khac' {
+    $m = Get-TWMemoryStatus
+    $snap = @(
+        [pscustomobject]@{ Id = 11; Name = 'chrome'; Description = 'Google Chrome'; Path = 'C:\c.exe'; WorkingSet = 300MB; Cpu = 2.0; Hung = $false; SessionId = 1 }
+        [pscustomobject]@{ Id = 12; Name = 'chrome'; Description = ''; Path = ''; WorkingSet = 200MB; Cpu = 1.0; Hung = $true; SessionId = 1 }
+        [pscustomobject]@{ Id = 13; Name = 'svchost'; Description = ''; Path = ''; WorkingSet = 900MB; Cpu = 0; Hung = $false; SessionId = 0 }
+        [pscustomobject]@{ Id = 14; Name = 'chrome'; Description = ''; Path = ''; WorkingSet = 999MB; Cpu = 0; Hung = $false; SessionId = 2 }
+    )
+    $g = @(ConvertTo-TWProcessGroups $snap 1)
+    $ch = $g | Where-Object { $_.Name -eq 'chrome' }
+    $m.Total -gt 0 -and $m.Load -ge 0 -and $g.Count -eq 2 -and $g[0].Name -eq 'svchost' -and $g[0].Protected -and
+        $ch.Count -eq 2 -and $ch.Memory -eq 500MB -and $ch.Hung -and -not $ch.Protected -and (@($ch.Ids) -notcontains 14)
+}
+Check 'Tien trinh: chup nhanh that (chi doc)' {
+    $g = @(Get-TWProcessGroups 200)
+    $g.Count -gt 5 -and ($g | Where-Object { $_.Name -eq 'powershell' })
+}
+Check 'Dich vu: doc danh sach, che do khoi dong, ngay gio Windows Update' {
+    $list = @(Get-TWServiceList -SystemIsHdd $null)
+    $sys = $list | Where-Object { $_.Name -eq 'SysMain' }
+    ($list.Count -ge 10) -and ((ConvertTo-TWStartMode 4) -eq 'disabled') -and ((ConvertTo-TWStartMode 2) -eq 'auto') -and
+        -not $sys.Recommended -and ((ConvertFrom-TWUtcText '2026-12-31T10:00:00Z').ToUniversalTime().Hour -eq 10)
+}
+Check 'Che do nguon: doc ket qua powercfg (du lieu mau)' {
+    $lines = @('Existing Power Schemes (* Active)', '-----------------------------------',
+        'Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)',
+        'Power Scheme GUID: 8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C  (High performance) *')
+    $p = @(ConvertFrom-TWPowerCfgList $lines)
+    $p.Count -eq 2 -and $p[1].Active -and $p[1].Guid -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' -and $p[0].Name -eq 'Balanced'
+}
+Check 'Sua loi nhanh: du 9 the, moi the co script' {
+    $f = @(Get-TWQuickFixes)
+    $f.Count -eq 9 -and -not ($f | Where-Object { -not $_.Script -or -not $_.Name -or -not $_.Desc }) -and ($f | Where-Object { $_.Id -eq 'prtsc' })
+}
+Check 'Registry nhieu dong: gop vao danh sach co san, kiem tra theo tung muc' {
+    $k = 'HKCU:\Software\LAWindowsTest\Multi'
+    try {
+        Set-TWRegValue $k 'L' @('cong-ty') 'MultiString'
+        $t = [pscustomobject]@{ id = 't.multi'; registry = @([pscustomobject]@{ path = $k; name = 'L'; type = 'MultiString'; value = @('Microsoft.ScreenSketch_8wekyb3d8bbwe') }) }
+        $before = Get-TWTweakStatus $t
+        [void](Invoke-TWTweakApply $t)
+        $after = @((Get-ItemProperty $k).L); $st = Get-TWTweakStatus $t
+        [void](Invoke-TWTweakRevert $t)
+        $rev = @((Get-ItemProperty $k).L)
+        $before -eq 'Chưa áp dụng' -and ($after -join '|') -eq 'cong-ty|Microsoft.ScreenSketch_8wekyb3d8bbwe' -and $st -eq 'Đã áp dụng' -and ($rev -join '|') -eq 'cong-ty'
+    } finally { Remove-Item 'HKCU:\Software\LAWindowsTest' -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Check 'Tinh chinh chay nen: Snipping Tool duoc ngoai le' {
+    $t = (Get-TWTweakDefinitions | Where-Object { $_.id -eq 'perf.bgapps' })
+    $e = $t.registry | Where-Object { $_.name -eq 'LetAppsRunInBackground_ForceAllowTheseApps' }
+    $e.type -eq 'MultiString' -and (@($e.value) -contains 'Microsoft.ScreenSketch_8wekyb3d8bbwe')
+}
+Check 'Tim kiem: ky tu dac biet khong gay loi' {
+    $q = [Management.Automation.WildcardPattern]::Escape('C++ [x64]')
+    'Microsoft Visual C++ [x64] Runtime' -like "*$q*"
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

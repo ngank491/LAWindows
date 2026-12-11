@@ -240,6 +240,7 @@ function Uninstall-TWApp {
         $wd = Split-Path -Parent $cmd.Exe
         if ($wd -and (Test-Path -LiteralPath $wd)) { $psi.WorkingDirectory = $wd }
         $proc = Start-Process @psi
+        $null = $proc.Handle   # PowerShell 5.1: giu handle de doc duoc ExitCode
         $finished = Wait-TWProcessTree -Process $proc
         $code = $null; try { $code = $proc.ExitCode } catch {}
         $stillThere = $false

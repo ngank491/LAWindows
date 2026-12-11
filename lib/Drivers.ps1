@@ -7,6 +7,15 @@ function Get-TWDriverPackages {
     if (-not (Test-TWAdmin)) { throw 'Cần quyền Administrator để đọc kho driver.' }
     $data = Invoke-TWBackground -Status 'Đang đọc kho driver (DriverStore)… có thể mất 10–30 giây' -Script {
         $inUse = @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue | Where-Object { $_.InfName } | ForEach-Object { $_.InfName.ToLowerInvariant() })
+        # Win32_PnPSignedDriver chi liet ke thiet bi dang cam. Thiet bi da rut ra (USB LAN, cap COM...) van
+        # giu driver: doc InfPath cua moi thiet bi trong khoa Class de khong danh dau nham la 'cu'.
+        $classRoot = 'HKLM:\SYSTEM\CurrentControlSet\Control\Class'
+        foreach ($cls in @(Get-ChildItem $classRoot -ErrorAction SilentlyContinue)) {
+            foreach ($dev in @(Get-ChildItem $cls.PSPath -ErrorAction SilentlyContinue)) {
+                $inf = $null; try { $inf = $dev.GetValue('InfPath') } catch {}
+                if ($inf -and $inf -match '^oem\d+\.inf$') { $inUse += $inf.ToLowerInvariant() }
+            }
+        }
         $drivers = @(Get-WindowsDriver -Online -ErrorAction Stop | ForEach-Object {
             [pscustomobject]@{ Driver = $_.Driver; OriginalFileName = $_.OriginalFileName; ProviderName = $_.ProviderName; ClassName = $_.ClassName; Version = $_.Version; Date = $_.Date }
         })

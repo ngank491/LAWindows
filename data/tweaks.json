@@ -521,13 +521,22 @@
     "recommended": false,
     "lowend": true,
     "name": "Không cho ứng dụng Store chạy nền (máy yếu)",
-    "desc": "Ứng dụng tải từ Store không chạy ngầm khi bạn không mở, tiết kiệm RAM và pin. Ứng dụng Store như WhatsApp, Teams mới có thể không báo tin nhắn khi đang đóng.",
+    "desc": "Ứng dụng tải từ Store không chạy ngầm khi bạn không mở, tiết kiệm RAM và pin. Snipping Tool vẫn được chạy nền để phím PrintScreen chụp màn hình bình thường. Ứng dụng Store như WhatsApp, Teams mới có thể không báo tin nhắn khi đang đóng.",
     "registry": [
       {
         "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
         "name": "LetAppsRunInBackground",
         "type": "DWord",
         "value": 2,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground_ForceAllowTheseApps",
+        "type": "MultiString",
+        "value": [
+          "Microsoft.ScreenSketch_8wekyb3d8bbwe"
+        ],
         "default": null
       }
     ]

@@ -1,15 +1,18 @@
 ﻿# LAWindows - Phan tich dung luong thu muc (chi doc). Tinh toan chay nen bang LAWindows.SizeJob.
 
 # O SSD thi tinh song song nhieu thu muc; o HDD tinh lan luot (nhanh hon vi dau doc khong phai nhay qua lai).
+# Tra ve $true (SSD), $false (HDD) hoac $null khi khong biet (may ao, RAID, 'Unspecified', loi).
 $script:TWSsdCache = @{}
 function Test-TWPathOnSsd([string]$Path) {
     $letter = ([IO.Path]::GetPathRoot($Path)).Substring(0, 1).ToUpperInvariant()
     if ($script:TWSsdCache.ContainsKey($letter)) { return $script:TWSsdCache[$letter] }
-    $ssd = $false
+    $ssd = $null
     try {
         $disk = Get-Partition -DriveLetter $letter -ErrorAction Stop | Get-Disk -ErrorAction Stop
         $pd = Get-PhysicalDisk -ErrorAction Stop | Where-Object { $_.DeviceId -eq [string]$disk.Number } | Select-Object -First 1
-        $ssd = ($pd -and [string]$pd.MediaType -eq 'SSD')
+        if ($pd) {
+            switch ([string]$pd.MediaType) { 'SSD' { $ssd = $true } 'HDD' { $ssd = $false } }
+        }
     } catch {}
     $script:TWSsdCache[$letter] = $ssd
     return $ssd

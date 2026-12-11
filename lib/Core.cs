@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
@@ -97,6 +98,13 @@ namespace LAWindows {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool RemoveDirectoryW(string path);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetFileAttributesW(string path, uint attrs);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern uint GetFileAttributesW(string path);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sa, uint disposition, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern uint GetFinalPathNameByHandleW(IntPtr h, StringBuilder buf, uint len, uint flags);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool SetFileInformationByHandle(IntPtr h, int infoClass, byte[] info, uint size);
+        [DllImport("kernel32.dll", SetLastError = true)] public static extern bool CloseHandle(IntPtr h);
     }
 
     // Mot file tim thay; ten thuoc tinh giong FileInfo de ma PowerShell cu van dung duoc.
@@ -197,7 +205,12 @@ namespace LAWindows {
         }
 
         // Xoa thu muc rong ben trong root (khong xoa root), tu duoi len.
-        public static int RemoveEmptyDirs(string root) {
+        public static int RemoveEmptyDirs(string root) { return RemoveDirs(CollectDirs(root, 0)); }
+        public static int RemoveEmptyDirs(string root, double minAgeHours) { return RemoveDirs(CollectDirs(root, minAgeHours)); }
+        // Liet ke thu muc con (khong theo junction) co lan sua cuoi cu hon minAgeHours (0 = tat ca).
+        // Goi TRUOC khi xoa file: xoa file lam thoi gian sua cua thu muc thanh "vua xong".
+        public static List<string> CollectDirs(string root, double minAgeHours) {
+            long cutoff = minAgeHours > 0 ? DateTime.UtcNow.AddHours(-minAgeHours).ToFileTimeUtc() : long.MaxValue;
             var all = new List<string>();
             var stack = new Stack<string>();
             stack.Push(root.TrimEnd('\\'));
@@ -210,14 +223,24 @@ namespace LAWindows {
                     do {
                         if (d.cFileName == "." || d.cFileName == "..") continue;
                         if ((d.dwFileAttributes & ATTR_DIRECTORY) != 0 && (d.dwFileAttributes & ATTR_REPARSE) == 0) {
-                            string sub = dir + "\\" + d.cFileName; all.Add(sub); stack.Push(sub);
+                            string sub = dir + "\\" + d.cFileName; stack.Push(sub);
+                            if (ToLong(d.ftWriteHigh, d.ftWriteLow) <= cutoff) all.Add(sub);
                         }
                     } while (Native.FindNextFileW(h, out d));
                 } finally { Native.FindClose(h); }
             }
+            return all;
+        }
+        // Xoa cac thu muc rong trong danh sach, sau nhat truoc. RemoveDirectory chi xoa duoc thu muc rong.
+        public static int RemoveDirs(List<string> dirs) {
+            var all = new List<string>(dirs);
             all.Sort(delegate (string a, string b) { return b.Length.CompareTo(a.Length); });
             int removed = 0;
-            foreach (var dir in all) if (Native.RemoveDirectoryW(Long(dir))) removed++;
+            foreach (var dir in all) {
+                uint a = Native.GetFileAttributesW(Long(dir));
+                if (a == 0xFFFFFFFF || (a & ATTR_REPARSE) != 0) continue;
+                if (Native.RemoveDirectoryW(Long(dir))) removed++;
+            }
             return removed;
         }
     }
@@ -279,21 +302,83 @@ namespace LAWindows {
 
     // Xoa danh sach file da quet. Kiem tra lai: phai nam duoi thu muc goc, khong phai junction.
     public class DeleteJob : Job {
-        class Root { public string Path; public bool Recurse; }
+        class Root { public string Path; public string Final; public bool Recurse; public double MinAgeHours; public bool RemoveSelf; public List<string> OldDirs; }
         readonly List<Root> _roots = new List<Root>();
         public List<string> Files = new List<string>();
         public long Freed; public int Deleted; public int Failed; public int OutsideRoots;
-        public void AddRoot(string path, bool recurse) { _roots.Add(new Root { Path = path.TrimEnd('\\'), Recurse = recurse }); }
+        public void AddRoot(string path, bool recurse) { AddRoot(path, recurse, 0); }
+        public void AddRoot(string path, bool recurse, double minAgeHours) { AddRoot(path, recurse, minAgeHours, false); }
+        // removeSelf: xoa ca thu muc goc khi da rong (vd thu muc phien ban cu cua ung dung)
+        public void AddRoot(string path, bool recurse, double minAgeHours, bool removeSelf) {
+            _roots.Add(new Root { Path = path.TrimEnd('\\'), Recurse = recurse, MinAgeHours = minAgeHours, RemoveSelf = removeSelf });
+        }
+
+        const uint DELETE = 0x10000, READ_ATTR = 0x80, WRITE_ATTR = 0x100;
+        const uint SHARE_ALL = 7, OPEN_EXISTING = 3;
+        const uint FLAG_OPEN_REPARSE = 0x00200000, FLAG_BACKUP = 0x02000000;
+        static readonly IntPtr INVALID = new IntPtr(-1);
+
+        // Duong dan that (da giai junction/symlink) cua handle, bo tien to \\?\.
+        static string FinalPath(IntPtr h) {
+            var sb = new StringBuilder(1024);
+            uint n = Native.GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
+            if (n == 0) return null;
+            if (n >= sb.Capacity) { sb = new StringBuilder((int)n + 1); n = Native.GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0); if (n == 0) return null; }
+            string p = sb.ToString();
+            if (p.StartsWith(@"\\?\UNC\")) return @"\\" + p.Substring(8);
+            if (p.StartsWith(@"\\?\")) return p.Substring(4);
+            return p;
+        }
+        static string FinalDirPath(string dir) {
+            uint a = Native.GetFileAttributesW(FS.Long(dir));
+            if (a == 0xFFFFFFFF || (a & FS.ATTR_REPARSE) != 0 || (a & FS.ATTR_DIRECTORY) == 0) return null;
+            IntPtr h = Native.CreateFileW(FS.Long(dir), READ_ATTR, SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FLAG_BACKUP | FLAG_OPEN_REPARSE, IntPtr.Zero);
+            if (h == INVALID) return null;
+            try { return FinalPath(h); } finally { Native.CloseHandle(h); }
+        }
+        static bool Under(string p, string root, bool recurse) {
+            if (root == null || !p.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+            if (recurse) return true;
+            return string.Equals(Path.GetDirectoryName(p).TrimEnd('\\'), root, StringComparison.OrdinalIgnoreCase);
+        }
         bool UnderRoots(string p) {
-            foreach (var r in _roots) {
-                if (p.StartsWith(r.Path + "\\", StringComparison.OrdinalIgnoreCase)) {
-                    if (r.Recurse) return true;
-                    if (string.Equals(Path.GetDirectoryName(p).TrimEnd('\\'), r.Path, StringComparison.OrdinalIgnoreCase)) return true;
-                }
-            }
+            foreach (var r in _roots) if (Under(p, r.Path, r.Recurse)) return true;
             return false;
         }
+        bool FinalUnderRoots(string p) {
+            foreach (var r in _roots) if (Under(p, r.Final, r.Recurse)) return true;
+            return false;
+        }
+
+        // Mo file (khong di theo reparse point o file cuoi), kiem tra duong dan that van nam trong
+        // thu muc goc (chong doi thu muc cha thanh junction giua luc quet va luc xoa), roi xoa qua handle.
+        bool SafeDelete(string lp, uint attrs) {
+            uint access = DELETE | READ_ATTR | ((attrs & FS.ATTR_READONLY) != 0 ? WRITE_ATTR : 0);
+            IntPtr h = Native.CreateFileW(lp, access, SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FLAG_OPEN_REPARSE, IntPtr.Zero);
+            if (h == INVALID) return false;
+            try {
+                string fin = FinalPath(h);
+                if (fin == null || !FinalUnderRoots(fin)) { OutsideRoots++; return false; }
+                if ((attrs & FS.ATTR_READONLY) != 0) {
+                    // FILE_BASIC_INFO: 4 moc thoi gian (0 = giu nguyen) + thuoc tinh
+                    var basic = new byte[40];
+                    uint na = attrs & ~FS.ATTR_READONLY & 0x7FFFu; if (na == 0) na = 0x80;
+                    BitConverter.GetBytes(na).CopyTo(basic, 32);
+                    Native.SetFileInformationByHandle(h, 0, basic, 40);
+                }
+                var disp = new byte[] { 1 };   // FILE_DISPOSITION_INFO.DeleteFile = TRUE
+                return Native.SetFileInformationByHandle(h, 4, disp, 1);
+            } finally { Native.CloseHandle(h); }
+        }
+
         protected override void Run() {
+            foreach (var r in _roots) {
+                r.Final = FinalDirPath(r.Path);
+                if (r.Recurse && r.Final != null) {
+                    r.OldDirs = FS.CollectDirs(r.Path, r.MinAgeHours);
+                    if (r.RemoveSelf) r.OldDirs.Add(r.Path);
+                }
+            }
             Total = Files.Count;
             foreach (var p in Files) {
                 if (Cancel) break;
@@ -302,15 +387,14 @@ namespace LAWindows {
                 string lp = FS.Long(p);
                 Native.WIN32_FIND_DATA d;
                 IntPtr h = Native.FindFirstFileExW(lp, 1, out d, 0, IntPtr.Zero, 0);
-                if (h == new IntPtr(-1)) continue; // da bien mat
+                if (h == INVALID) continue; // da bien mat
                 Native.FindClose(h);
                 if ((d.dwFileAttributes & (FS.ATTR_REPARSE | FS.ATTR_DIRECTORY)) != 0) continue;
-                if ((d.dwFileAttributes & FS.ATTR_READONLY) != 0) Native.SetFileAttributesW(lp, d.dwFileAttributes & ~FS.ATTR_READONLY);
-                if (Native.DeleteFileW(lp)) { Deleted++; Freed += FS.ToLong(d.nFileSizeHigh, d.nFileSizeLow); }
+                if (SafeDelete(lp, d.dwFileAttributes)) { Deleted++; Freed += FS.ToLong(d.nFileSizeHigh, d.nFileSizeLow); }
                 else Failed++;
                 if ((Processed & 255) == 0) Current = p;
             }
-            if (!Cancel) { Phase = 1; foreach (var r in _roots) if (r.Recurse) FS.RemoveEmptyDirs(r.Path); }
+            if (!Cancel) { Phase = 1; foreach (var r in _roots) if (r.OldDirs != null) FS.RemoveDirs(r.OldDirs); }
         }
     }
 
@@ -469,6 +553,242 @@ namespace LAWindows {
                     }
                     if (string.IsNullOrEmpty(OutFile)) Text = Encoding.UTF8.GetString(((MemoryStream)outS).ToArray());
                 } finally { outS.Dispose(); }
+            }
+        }
+    }
+
+    // ---------- Tien trinh & bo nho ----------
+    public class ProcInfo {
+        public int Id; public string Name; public string Path; public string Description;
+        public long WorkingSet; public double Cpu; public bool Hung; public int SessionId;
+    }
+
+    public static class Procs {
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder sb, ref int size);
+        [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
+        [StructLayout(LayoutKind.Sequential)]
+        class MEMORYSTATUSEX {
+            public uint dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)); public uint dwMemoryLoad;
+            public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+        }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX m);
+        const uint QUERY_LIMITED = 0x1000, SET_QUOTA = 0x0100;
+        static readonly Dictionary<string, string> descCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // [tong RAM, RAM con trong, % dang dung]
+        public static long[] Memory() {
+            var m = new MEMORYSTATUSEX();
+            if (!GlobalMemoryStatusEx(m)) return new long[] { 0, 0, 0 };
+            return new long[] { (long)m.ullTotalPhys, (long)m.ullAvailPhys, m.dwMemoryLoad };
+        }
+
+        public static string GetPath(int pid) {
+            IntPtr h = OpenProcess(QUERY_LIMITED, false, pid);
+            if (h == IntPtr.Zero) return null;
+            try {
+                var sb = new StringBuilder(1024); int n = sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref n) ? sb.ToString(0, n) : null;
+            } finally { CloseHandle(h); }
+        }
+
+        static string Describe(string path) {
+            string d;
+            lock (descCache) { if (descCache.TryGetValue(path, out d)) return d; }
+            try { d = FileVersionInfo.GetVersionInfo(path).FileDescription; } catch { d = null; }
+            if (d != null) d = d.Trim();
+            lock (descCache) { descCache[path] = d; }
+            return d;
+        }
+
+        public static int ForegroundPid() {
+            int pid = 0; IntPtr w = GetForegroundWindow();
+            if (w != IntPtr.Zero) GetWindowThreadProcessId(w, out pid);
+            return pid;
+        }
+
+        // Do CPU trong sampleMs mili giay (giong Task Manager: % tong so luong CPU).
+        public static List<ProcInfo> Snapshot(int sampleMs) {
+            var first = new Dictionary<int, long>();
+            foreach (var p in Process.GetProcesses()) {
+                try { if (p.Id != 0) first[p.Id] = p.TotalProcessorTime.Ticks; } catch { }
+                p.Dispose();
+            }
+            var sw = Stopwatch.StartNew();
+            Thread.Sleep(Math.Max(100, sampleMs));
+            double el = sw.Elapsed.Ticks; int cpus = Environment.ProcessorCount;
+            var list = new List<ProcInfo>();
+            foreach (var p in Process.GetProcesses()) {
+                try {
+                    if (p.Id == 0) continue;
+                    var i = new ProcInfo(); i.Id = p.Id; i.Name = p.ProcessName;
+                    try { i.WorkingSet = p.WorkingSet64; } catch { }
+                    try { i.SessionId = p.SessionId; } catch { }
+                    long t0;
+                    try { if (first.TryGetValue(p.Id, out t0)) i.Cpu = Math.Max(0, (p.TotalProcessorTime.Ticks - t0) * 100.0 / el / cpus); } catch { }
+                    try { IntPtr w = p.MainWindowHandle; if (w != IntPtr.Zero) i.Hung = IsHungAppWindow(w); } catch { }
+                    i.Path = GetPath(p.Id);
+                    if (i.Path != null) i.Description = Describe(i.Path);
+                    list.Add(i);
+                } finally { p.Dispose(); }
+            }
+            return list;
+        }
+
+        // Thu gon bo nho cua cac tien trinh chay nen (bo qua cua so dang dung va danh sach skip). Tra ve so tien trinh da thu gon.
+        public static int TrimWorkingSets(int[] skip) {
+            var sk = new HashSet<int>(skip ?? new int[0]); sk.Add(ForegroundPid()); sk.Add(0); sk.Add(4);
+            int n = 0;
+            foreach (var p in Process.GetProcesses()) {
+                try {
+                    if (sk.Contains(p.Id)) continue;
+                    IntPtr h = OpenProcess(QUERY_LIMITED | SET_QUOTA, false, p.Id);
+                    if (h == IntPtr.Zero) continue;
+                    try { if (EmptyWorkingSet(h)) n++; } finally { CloseHandle(h); }
+                } catch { } finally { p.Dispose(); }
+            }
+            return n;
+        }
+    }
+    // Thu muc build/thu vien cua du an lap trinh (node_modules, target, .venv...): tai lai / build lai duoc.
+    public class ProjectHit {
+        public string Artifact { get; set; }   // thu muc se xoa
+        public string Project { get; set; }    // thu muc du an
+        public string Kind { get; set; }
+        public DateTime LastActivity { get; set; }
+        public int IdleDays { get { return (int)Math.Max(0, (DateTime.Now - LastActivity).TotalDays); } }
+    }
+
+    // Duyet cay thu muc (khong doc tung file), nhan ra thu muc build nho file danh dau o thu muc du an
+    // (vd node_modules can package.json canh ben). Khong di vao thu muc build, .git, junction/symlink.
+    public class ProjectScanJob : Job {
+        class Rule { public string Kind; public string[] Markers; public bool MarkerInside; }
+        static readonly Dictionary<string, Rule[]> Rules = new Dictionary<string, Rule[]>(StringComparer.OrdinalIgnoreCase);
+        static void Add(string name, string kind, bool inside, params string[] markers) {
+            Rule[] cur; Rules.TryGetValue(name, out cur);
+            var list = new List<Rule>(cur ?? new Rule[0]);
+            list.Add(new Rule { Kind = kind, Markers = markers, MarkerInside = inside });
+            Rules[name] = list.ToArray();
+        }
+        static ProjectScanJob() {
+            Add("node_modules", "Node.js", false, "package.json");
+            Add(".next", "Next.js", false, "package.json");
+            Add(".nuxt", "Nuxt", false, "package.json");
+            Add(".svelte-kit", "SvelteKit", false, "package.json");
+            Add(".angular", "Angular", false, "angular.json");
+            Add(".turbo", "Turborepo", false, "package.json");
+            Add(".parcel-cache", "Parcel", false, "package.json");
+            Add("target", "Rust", false, "Cargo.toml");
+            Add("target", "Java (Maven)", false, "pom.xml");
+            Add(".venv", "Python", true, "pyvenv.cfg");
+            Add("venv", "Python", true, "pyvenv.cfg");
+            Add("env", "Python", true, "pyvenv.cfg");
+            Add("build", "Gradle", false, "build.gradle", "build.gradle.kts");
+            Add("build", "Flutter", false, "pubspec.yaml");
+            Add(".gradle", "Gradle", false, "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts");
+            Add(".dart_tool", "Flutter", false, "pubspec.yaml");
+            Add("bin", ".NET", false, "*.csproj", "*.fsproj", "*.vbproj");
+            Add("obj", ".NET", false, "*.csproj", "*.fsproj", "*.vbproj");
+        }
+        public static bool IsArtifactName(string name) { return Rules.ContainsKey(name); }
+
+        public string Root = "";
+        public string[] SkipPrefixes = new string[0];
+        public readonly List<ProjectHit> Hits = new List<ProjectHit>();
+
+        static bool HasMarker(string dir, string marker) {
+            if (marker.IndexOf('*') >= 0) {
+                try { using (var e = Directory.EnumerateFiles(dir, marker).GetEnumerator()) return e.MoveNext(); } catch { return false; }
+            }
+            return File.Exists(Path.Combine(dir, marker));
+        }
+        static string Match(string parent, string name, string full) {
+            Rule[] rules;
+            if (!Rules.TryGetValue(name, out rules)) return null;
+            foreach (var r in rules)
+                foreach (var m in r.Markers)
+                    if (HasMarker(r.MarkerInside ? full : parent, m)) return r.Kind;
+            return null;
+        }
+
+        // Lan sua gan nhat cua du an: file o thu muc du an va thu muc con cap 1-2 (bo qua thu muc build),
+        // cong them .git\index / .git\HEAD (lan commit, checkout).
+        public static DateTime LastActivity(string project) {
+            long best = 0;
+            var stack = new Stack<KeyValuePair<string, int>>();
+            stack.Push(new KeyValuePair<string, int>(project.TrimEnd('\\'), 0));
+            int visited = 0;
+            while (stack.Count > 0 && visited < 400) {
+                var cur = stack.Pop(); visited++;
+                Native.WIN32_FIND_DATA d;
+                IntPtr h = Native.FindFirstFileExW(FS.Long(cur.Key + "\\*"), 1, out d, 0, IntPtr.Zero, 2);
+                if (h == new IntPtr(-1)) continue;
+                try {
+                    do {
+                        string n = d.cFileName;
+                        if (n == "." || n == "..") continue;
+                        bool isDir = (d.dwFileAttributes & FS.ATTR_DIRECTORY) != 0;
+                        if (isDir) {
+                            if ((d.dwFileAttributes & FS.ATTR_REPARSE) != 0 || IsArtifactName(n)) continue;
+                            if (string.Equals(n, ".git", StringComparison.OrdinalIgnoreCase)) {
+                                foreach (var g in new[] { "index", "HEAD", "FETCH_HEAD" }) {
+                                    try { var fi = new FileInfo(cur.Key + "\\.git\\" + g); if (fi.Exists) best = Math.Max(best, fi.LastWriteTimeUtc.ToFileTimeUtc()); } catch { }
+                                }
+                                continue;
+                            }
+                            if (cur.Value < 2 && !n.StartsWith(".")) stack.Push(new KeyValuePair<string, int>(cur.Key + "\\" + n, cur.Value + 1));
+                        } else {
+                            best = Math.Max(best, FS.ToLong(d.ftWriteHigh, d.ftWriteLow));
+                        }
+                    } while (Native.FindNextFileW(h, out d));
+                } finally { Native.FindClose(h); }
+            }
+            return best > 0 ? DateTime.FromFileTimeUtc(best).ToLocalTime() : DateTime.Now;
+        }
+
+        protected override void Run() {
+            var stack = new Stack<string>();
+            stack.Push(Root.TrimEnd('\\'));
+            while (stack.Count > 0) {
+                if (Cancel) break;
+                string dir = stack.Pop();
+                Processed++;
+                if ((Processed & 63) == 0) Current = dir;
+                Native.WIN32_FIND_DATA d;
+                IntPtr h = Native.FindFirstFileExW(FS.Long(dir + "\\*"), 1, out d, 0, IntPtr.Zero, 2);
+                if (h == new IntPtr(-1)) continue;
+                var subs = new List<string>();
+                try {
+                    do {
+                        string n = d.cFileName;
+                        if (n == "." || n == "..") continue;
+                        if ((d.dwFileAttributes & FS.ATTR_DIRECTORY) == 0 || (d.dwFileAttributes & FS.ATTR_REPARSE) != 0) continue;
+                        if (string.Equals(n, ".git", StringComparison.OrdinalIgnoreCase) || n == "$Recycle.Bin") continue;
+                        if (string.Equals(n, "site-packages", StringComparison.OrdinalIgnoreCase)) continue;
+                        // Thu muc an kieu .cache, .vscode, .nuget: thuong la du lieu cua cong cu, khong phai du an cua nguoi dung
+                        if (n.StartsWith(".") && !IsArtifactName(n)) continue;
+                        subs.Add(n);
+                    } while (Native.FindNextFileW(h, out d));
+                } finally { Native.FindClose(h); }
+                foreach (var n in subs) {
+                    string full = dir + "\\" + n;
+                    bool skip = false;
+                    foreach (var p in SkipPrefixes) if ((full + "\\").StartsWith(p, StringComparison.OrdinalIgnoreCase)) { skip = true; break; }
+                    if (skip) continue;
+                    if (IsArtifactName(n)) {
+                        string kind = Match(dir, n, full);
+                        if (kind != null) {
+                            Hits.Add(new ProjectHit { Artifact = full, Project = dir, Kind = kind, LastActivity = LastActivity(dir) });
+                            continue;   // khong di vao trong thu muc build
+                        }
+                        if (string.Equals(n, "node_modules", StringComparison.OrdinalIgnoreCase)) continue; // node_modules mo coi: khong dao sau
+                    }
+                    stack.Push(full);
+                }
             }
         }
     }

@@ -33,16 +33,20 @@ Yêu cầu: Windows 10 hoặc 11, có sẵn Windows PowerShell 5.1 và .NET Fram
 
 | Tab | Chức năng |
 |---|---|
-| 🧹 **Dọn rác** | 27 mục: Temp, Windows Update, Delivery Optimization, báo cáo lỗi, file dump, thumbnail, Thùng rác, log cũ, cache Chrome/Edge/Cốc Cốc/Brave/Opera/Firefox, Teams, Discord, VS Code, npm/pip... Bấm **Quét** để xem dung lượng trước, rồi mới **Dọn dẹp**. |
+| 🏠 **Tổng quan** | Chấm điểm máy (0–100) theo file rác, ổ hệ thống, chương trình khởi động, RAM, SSD/HDD, thời gian chưa khởi động lại; mỗi hạng mục có gợi ý và nút **Đi tới**. **Tối ưu 1 chạm**: dọn các mục rác chọn sẵn, xóa cache DNS, thu gọn RAM. |
+| 🧹 **Dọn rác** | 37 mục: Temp, Windows Update, Delivery Optimization, báo cáo lỗi, file dump, thumbnail, Thùng rác, log cũ, cache Chrome/Edge/Cốc Cốc/Brave/Opera/Firefox, Teams, Discord, VS Code, **phiên bản cũ của ứng dụng** (CapCut, Zalo, Discord… giữ bản mới nhất), **Zalo**, **CapCut**, npm/pip/pnpm/Gradle/Cargo/Go/uv, model AI Hugging Face... Bấm **Quét** để xem dung lượng trước, rồi mới **Dọn dẹp**. |
 | 📦 **Gỡ ứng dụng** | Liệt kê ứng dụng Win32 và Store, tìm kiếm, gỡ nhiều ứng dụng cùng lúc, gỡ im lặng khi có thể, **Chọn bloatware gợi ý**. Sau khi gỡ, LAWindows tự quét phần sót: thư mục, registry, lối tắt, dịch vụ, tác vụ định kỳ, mục khởi động. |
 | 📥 **Cài phần mềm** | 61 phần mềm phổ biến ở Việt Nam (Chrome, Cốc Cốc, Zalo, UniKey, EVKey, Foxit, WinRAR, UltraViewer, VLC...) chia 11 nhóm. Tick rồi bấm **Cài phần mềm đã chọn**: LAWindows cài im lặng lần lượt bằng winget và tự bỏ qua phần mềm đã có. Muốn thêm phần mềm, sửa `data/apps.json`. |
 | 🔄 **Cập nhật phần mềm** | Liệt kê phần mềm đã cài có bản mới (qua winget), tick chọn rồi cập nhật im lặng hàng loạt. |
 | 🚀 **Khởi động** | Tắt/bật chương trình chạy cùng Windows theo đúng cơ chế của Task Manager, xóa mục hỏng. |
+| 📈 **Tiến trình** | Chương trình đang dùng nhiều RAM/CPU (gộp theo tên), chương trình **không phản hồi**, đóng chương trình đã chọn, giải phóng RAM. Tiến trình hệ thống được bảo vệ. |
 | ⚙ **Tối ưu** | 29 tinh chỉnh kèm trạng thái *Đã áp dụng / Chưa / Một phần*. Bấm **Chọn mục khuyên dùng ★** hoặc **Chọn gợi ý cho máy yếu** (giảm hiệu ứng, tắt trong suốt, không cho ứng dụng chạy ngầm, tắt Widgets…) để chọn nhanh, và **Hoàn tác** được từng mục. |
+| 🧰 **Dịch vụ & nguồn** | Tắt/khôi phục 16 dịch vụ ít dùng (gợi ý theo máy: SysMain khi dùng HDD, Print Spooler khi không có máy in…), đổi chế độ nguồn, thêm **Hiệu suất tối đa**, **tạm dừng Windows Update** 1–5 tuần. |
 | 📊 **Dung lượng** | Xem thư mục nào chiếm nhiều chỗ, nhấp đúp để xem bên trong. Tab này chỉ đọc, không xóa gì. |
-| 🔁 **File trùng & lớn** | Tìm file trùng **theo nội dung** (so kích thước → băm 64 KB đầu → băm SHA-256 toàn bộ), hoặc liệt kê file lớn nhất. **Tự chọn bản thừa** giữ lại bản cũ nhất mỗi nhóm; không cho xóa hết mọi bản của một nhóm; xóa vào Thùng rác. File OneDrive chỉ có trên mây được bỏ qua. |
+| 🔁 **File trùng & lớn** | Tìm file trùng **theo nội dung** (so kích thước → băm 64 KB đầu → băm SHA-256 toàn bộ), hoặc liệt kê file lớn nhất. **Tự chọn bản thừa** giữ lại bản cũ nhất mỗi nhóm; không cho xóa hết mọi bản của một nhóm; xóa vào Thùng rác. File OneDrive chỉ có trên mây được bỏ qua. Chế độ **Dự án lập trình cũ**: tìm `node_modules`, `target`, `.venv`, `bin/obj`, `.next`… của dự án lâu không sửa (≥ 30 ngày) để xóa, lần sau chỉ cần cài / build lại. |
 | 🔗 **Lối tắt & mục hỏng** | Lối tắt trỏ tới file không còn (Start Menu, Desktop, thanh tác vụ), thư mục Start Menu rỗng, mục *App Paths* hỏng, mục gỡ cài đặt hỏng. Lối tắt trỏ tới USB hay ổ mạng không bị coi là hỏng. |
 | 🧩 **Driver cũ** | Tìm các bản driver cũ mà Windows giữ lại mỗi lần cập nhật (card màn hình, âm thanh, máy in…), thường 1–5 GB. Luôn giữ bản mới nhất và bản đang dùng; tạo điểm khôi phục trước khi xóa. |
+| 🔧 **Sửa lỗi nhanh** | 9 nút sửa lỗi hay gặp: Windows Update kẹt, mất mạng/DNS (giữ nguyên IP tĩnh), **phím PrintScreen không chụp được**, Microsoft Store, máy in kẹt lệnh in, biểu tượng hiển thị sai, mất âm thanh, sai giờ, ô tìm kiếm Start. |
 | 💻 **Thông tin máy** | CPU, RAM (số thanh, khe trống), card đồ họa, ổ đĩa SSD/HDD và sức khỏe (nhiệt độ, hao mòn), dung lượng trống, độ chai pin, kèm **gợi ý nâng cấp** cho máy yếu. Lưu được báo cáo ra file. |
 | 🛠 **Bảo trì** | Điểm khôi phục, DISM + SFC, dọn WinSxS, Disk Cleanup (Windows.old), xóa cache DNS, khởi động lại Explorer, **cập nhật LAWindows**, gỡ LAWindows. |
 | 📝 **Nhật ký** | Mọi thao tác được ghi lại. |
@@ -118,7 +122,7 @@ Dựng thử trên máy: `powershell -ExecutionPolicy Bypass -File .\build.ps1` 
 - **Không xóa vĩnh viễn phần sót:** file và thư mục sót được chuyển vào **Thùng rác**. Khóa registry, dịch vụ và tác vụ được **xuất file sao lưu** (`.reg`, `.xml`) trước khi xóa.
 - **Hoàn tác tinh chỉnh chính xác:** giá trị gốc được lưu ở lần áp dụng đầu tiên, nên hoàn tác trả về đúng giá trị trước đó chứ không phải giá trị "mặc định" đoán chừng.
 - **Đường dẫn được bảo vệ:** không bao giờ xóa `C:\`, `Windows`, `Program Files`, `ProgramData`, thư mục hồ sơ người dùng, Desktop, Documents, Downloads, OneDrive...
-- **Không đi theo junction/symlink**, nên không thể xóa lan sang thư mục khác.
+- **Không đi theo junction/symlink**, nên không thể xóa lan sang thư mục khác. Lúc xóa, mỗi file được mở lại và kiểm tra đường dẫn thật vẫn nằm trong thư mục đã quét, nên đổi thư mục thành junction sau khi quét cũng không lừa được.
 - **Không gán nhầm sang ứng dụng khác:** thư mục hoặc khóa đang thuộc một ứng dụng khác còn cài sẽ bị loại khỏi danh sách phần sót.
 - **Độ tin cậy của phần sót:** chỉ mục **Cao** (từ 8 điểm trở lên, không chứa tài liệu) được chọn sẵn. Mục **Trung bình** và **Thấp** phải tự tick.
 - **Cài phần mềm chỉ từ kho winget chính thức** (`--source winget`, khớp đúng ID), không tải file cài từ trang web lạ.
@@ -163,12 +167,18 @@ LAWindows/
 │  ├─ SysInfo.ps1           # thông tin máy, sức khỏe ổ đĩa, gợi ý nâng cấp
 │  ├─ Profile.ps1           # xuất / nhập file cấu hình
 │  ├─ Schedule.ps1          # lịch dọn rác (Task Scheduler)
+│  ├─ Health.ps1            # chấm điểm máy (tab Tổng quan)
+│  ├─ Processes.ps1         # tiến trình nặng, giải phóng RAM
+│  ├─ Services.ps1          # dịch vụ, chế độ nguồn, tạm dừng Windows Update
+│  ├─ QuickFix.ps1          # sửa lỗi nhanh
+│  ├─ Projects.ps1          # thư mục build của dự án lập trình cũ
 │  └─ Updater.ps1           # tự cập nhật từ GitHub Releases
 ├─ data/
 │  ├─ cleaners.json         # định nghĩa các mục dọn rác (thêm mục mới tại đây)
 │  ├─ tweaks.json           # định nghĩa tinh chỉnh (registry, dịch vụ, giá trị mặc định)
 │  ├─ bloatware.json        # danh sách ứng dụng Store gợi ý gỡ và danh sách được bảo vệ
 │  ├─ apps.json             # danh mục phần mềm để cài (ID winget)
+│  ├─ services.json         # dịch vụ ít dùng có thể tắt
 │  └─ update.json           # kho GitHub dùng để tự cập nhật
 └─ tests/Test-LAWindows.ps1   # kiểm thử: trên máy thật chỉ đọc, thao tác xóa chạy trong sandbox
 ```

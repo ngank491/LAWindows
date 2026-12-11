@@ -26,6 +26,7 @@ function Set-TWRegValue([string]$Path, [string]$Name, $Value, [string]$Type) {
     if ($Type -eq 'Binary') { $Value = [byte[]]@($Value) }
     elseif ($Type -eq 'DWord') { $Value = [int]$Value }
     elseif ($Type -eq 'QWord') { $Value = [long]$Value }
+    elseif ($Type -eq 'MultiString') { $Value = [string[]]@($Value) }
     Set-ItemProperty -LiteralPath $Path -Name $n -Value $Value -Type $Type -ErrorAction Stop
 }
 
@@ -41,6 +42,8 @@ function Test-TWValueEqual($Current, $Target, [string]$Type) {
         'DWord' { return ([long]$Current -eq [long]$Target) }
         'QWord' { return ([long]$Current -eq [long]$Target) }
         'Binary' { return ((@($Current) -join ',') -eq (@($Target) -join ',')) }
+        # Danh sach: du khi moi muc can co deu co mat (nguoi dung / chinh sach cong ty co the them muc khac)
+        'MultiString' { foreach ($t in @($Target)) { if (@($Current) -notcontains $t) { return $false } }; return $true }
         default { return ([string]$Current -eq [string]$Target) }
     }
 }
@@ -109,14 +112,21 @@ function Invoke-TWTweakApply($Tweak) {
                 if (-not $state.ContainsKey('power|previous')) { $state['power|previous'] = Get-TWActivePowerScheme }
                 $list = (& powercfg.exe /list) -join "`n"
                 $target = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-                if ($list -notmatch $target) {
+                $prevCopy = $state['power|applied']
+                if ($list -notmatch $target -and $prevCopy -and $list -match $prevCopy) { $target = $prevCopy }   # dung lai ban sao da tao, khong nhan ban them
+                elseif ($list -notmatch $target) {
                     $dup = (& powercfg.exe /duplicatescheme $target) -join ' '
                     if ($dup -match '([0-9a-fA-F]{8}-[0-9a-fA-F\-]{27})') { $target = $Matches[1].ToLowerInvariant() } else { throw 'Máy không có chế độ Hiệu suất cao (thường gặp trên laptop Modern Standby)' }
                 }
                 & powercfg.exe /setactive $target | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive $target lỗi (mã $LASTEXITCODE)" }
                 $state['power|applied'] = $target
             }
             'Hibernate' {
+                if (-not $state.ContainsKey('hibernate|previous')) {
+                    $hv = Get-TWRegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled'
+                    $state['hibernate|previous'] = -not ($hv.Exists -and [int]$hv.Value -eq 0)
+                }
                 & powercfg.exe /hibernate off | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw 'powercfg /hibernate off lỗi' }
             }
@@ -129,7 +139,13 @@ function Invoke-TWTweakApply($Tweak) {
                         $val = $cur.Value; if ($val -is [byte[]]) { $val = @($val | ForEach-Object { [int]$_ }) }
                         $state[$key] = @{ exists = $cur.Exists; value = $val; type = $cur.Type }
                     }
-                    try { Set-TWRegValue $r.path $r.name $r.value $r.type } catch { $errors += "$($r.path)\$($r.name): $($_.Exception.Message)" }
+                    $val = $r.value
+                    if ($r.type -eq 'MultiString') {
+                        # Gop vao danh sach dang co thay vi ghi de (giu muc do nguoi dung / chinh sach cong ty them)
+                        $have = @((Get-TWRegValue $r.path $r.name).Value | Where-Object { $_ })
+                        $val = [string[]]@($have + @($r.value | Where-Object { $have -notcontains $_ }))
+                    }
+                    try { Set-TWRegValue $r.path $r.name $val $r.type } catch { $errors += "$($r.path)\$($r.name): $($_.Exception.Message)" }
                 }
                 foreach ($s in @($Tweak.services)) {
                     if (-not $s) { continue }
@@ -160,7 +176,12 @@ function Invoke-TWTweakRevert($Tweak) {
                 & powercfg.exe /setactive $prev | Out-Null
                 $state.Remove('power|previous'); $state.Remove('power|applied')
             }
-            'Hibernate' { & powercfg.exe /hibernate on | Out-Null }
+            'Hibernate' {
+                # Chi bat lai khi truoc khi ap dung may dang bat ngu dong (khong ghi nhan = mac dinh Windows la bat)
+                $wasOn = if ($state.ContainsKey('hibernate|previous')) { [bool]$state['hibernate|previous'] } else { $true }
+                if ($wasOn) { & powercfg.exe /hibernate on | Out-Null }
+                $state.Remove('hibernate|previous')
+            }
             default {
                 foreach ($r in @($Tweak.registry)) {
                     if (-not $r) { continue }
@@ -196,6 +217,24 @@ function Invoke-TWTweakRevert($Tweak) {
     Save-TWState $state
     if ($errors.Count) { Write-TWLog ("Hoàn tác '{0}' có lỗi: {1}" -f $Tweak.name, ($errors -join ' | ')) 'ERROR'; return $false }
     Write-TWLog "Đã hoàn tác: $($Tweak.name)" 'OK'
+    return $true
+}
+
+# Ban 2.2.0 tro ve truoc: tinh chinh "Khong cho ung dung Store chay nen" chan ca Snipping Tool nen phim PrintScreen khong chup duoc.
+# Neu LAWindows da ap dung tinh chinh do, them Snipping Tool vao danh sach duoc chay nen. Can quyen admin.
+$script:TWSnipPfn = 'Microsoft.ScreenSketch_8wekyb3d8bbwe'
+$script:TWAppPrivacy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'
+function Repair-TWBackgroundAppsPolicy {
+    param([switch]$Force)
+    if (-not (Test-TWAdmin)) { return $false }
+    if (-not $Force -and -not (Read-TWState).ContainsKey("reg|$script:TWAppPrivacy|LetAppsRunInBackground")) { return $false }
+    $deny = Get-TWRegValue $script:TWAppPrivacy 'LetAppsRunInBackground'
+    if (-not $deny.Exists -or [int]$deny.Value -ne 2) { return $false }
+    $allow = Get-TWRegValue $script:TWAppPrivacy 'LetAppsRunInBackground_ForceAllowTheseApps'
+    $list = @(@($allow.Value) | Where-Object { $_ })
+    if ($list -contains $script:TWSnipPfn) { return $false }
+    Set-TWRegValue $script:TWAppPrivacy 'LetAppsRunInBackground_ForceAllowTheseApps' ([string[]]($list + $script:TWSnipPfn)) 'MultiString'
+    Write-TWLog 'Đã cho Snipping Tool chạy nền để phím PrintScreen chụp màn hình được' 'OK'
     return $true
 }
 

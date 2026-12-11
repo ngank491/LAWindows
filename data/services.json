@@ -1,0 +1,18 @@
+[
+  {"name": "SysMain", "title": "SysMain (Superfetch)", "group": "Hiệu năng", "when": "hdd", "desc": "Nạp trước chương trình hay dùng vào RAM. Trên máy ổ cứng HDD và ít RAM, dịch vụ này hay làm ổ đĩa chạy 100%. Ở máy SSD nên để nguyên."},
+  {"name": "WSearch", "title": "Windows Search (lập chỉ mục)", "group": "Hiệu năng", "when": "", "desc": "Lập chỉ mục file để tìm nhanh. Tắt giúp máy HDD đỡ đọc ghi ổ đĩa, nhưng tìm file trong Start và File Explorer sẽ chậm hơn, Outlook có thể không tìm được thư."},
+  {"name": "MapsBroker", "title": "Quản lý bản đồ ngoại tuyến", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Tải bản đồ cho ứng dụng Bản đồ của Windows. Hầu như không ai dùng."},
+  {"name": "TrkWks", "title": "Theo dõi liên kết file (Distributed Link Tracking)", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Theo dõi file bị di chuyển giữa các máy trong mạng doanh nghiệp. Máy cá nhân không cần."},
+  {"name": "Fax", "title": "Fax", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Gửi và nhận fax qua modem. Gần như không còn dùng."},
+  {"name": "RetailDemo", "title": "Chế độ trưng bày cửa hàng", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Chỉ dùng cho máy trưng bày ở cửa hàng."},
+  {"name": "WMPNetworkSvc", "title": "Chia sẻ thư viện Windows Media Player", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Chia sẻ nhạc, video của Windows Media Player qua mạng."},
+  {"name": "RemoteRegistry", "title": "Sửa registry từ xa", "group": "Bảo mật", "when": "", "recommended": true, "desc": "Cho phép máy khác trong mạng đọc và sửa registry của máy này. Nên tắt để an toàn."},
+  {"name": "wisvc", "title": "Windows Insider", "group": "Ít dùng", "when": "", "recommended": true, "desc": "Chỉ cần khi tham gia chương trình thử nghiệm Windows Insider."},
+  {"name": "PhoneSvc", "title": "Điện thoại (Telephony)", "group": "Ít dùng", "when": "", "desc": "Quản lý trạng thái cuộc gọi trên máy có modem/SIM. Máy bàn không cần."},
+  {"name": "lfsvc", "title": "Định vị (Geolocation)", "group": "Quyền riêng tư", "when": "", "desc": "Cung cấp vị trí cho ứng dụng (Thời tiết, Tìm thiết bị). Tắt thì các tính năng này không biết vị trí."},
+  {"name": "Spooler", "title": "Dịch vụ in (Print Spooler)", "group": "Máy in", "when": "noprinter", "desc": "Cần cho mọi việc in ấn, kể cả 'Microsoft Print to PDF'. Chỉ tắt khi máy không bao giờ in."},
+  {"name": "XblAuthManager", "title": "Xbox Live – đăng nhập", "group": "Xbox / game", "when": "", "desc": "Chỉ cần khi chơi game Xbox, Game Pass hoặc dùng ứng dụng Xbox."},
+  {"name": "XblGameSave", "title": "Xbox Live – lưu game", "group": "Xbox / game", "when": "", "desc": "Đồng bộ dữ liệu game Xbox lên mây."},
+  {"name": "XboxNetApiSvc", "title": "Xbox Live – mạng", "group": "Xbox / game", "when": "", "desc": "Kết nối mạng cho game Xbox Live."},
+  {"name": "XboxGipSvc", "title": "Phụ kiện Xbox", "group": "Xbox / game", "when": "", "desc": "Quản lý tay cầm, phụ kiện Xbox. Tắt nếu không dùng tay cầm Xbox."}
+]
