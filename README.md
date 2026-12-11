@@ -6,6 +6,26 @@
 
 LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn mở vào một ứng dụng. Giao diện tiếng Việt, chỉ một file `LAWindows.exe`, không cần cài thêm thư viện nào. Phần duyệt và xóa file viết bằng C# chạy nền nên vẫn nhanh và không làm đơ máy cấu hình yếu.
 
+## Tóm tắt chức năng
+
+- **Tổng quan:** chấm điểm máy 0–100 kèm gợi ý; nút **Tối ưu 1 chạm** dọn rác, xóa cache DNS, thu gọn RAM.
+- **Dọn rác:** 37 mục (file tạm, Windows Update, Thùng rác, cache trình duyệt, Zalo, CapCut, Teams, Discord, cache lập trình, phiên bản cũ của ứng dụng). Luôn quét xem trước rồi mới xóa.
+- **Gỡ ứng dụng:** gỡ hàng loạt, gỡ im lặng, gợi ý bloatware, tự tìm phần sót (thư mục, registry, lối tắt, dịch vụ, tác vụ).
+- **Cài & cập nhật phần mềm:** 61 phần mềm phổ biến ở Việt Nam, cài im lặng hàng loạt qua winget; cập nhật phần mềm đã cài lên bản mới.
+- **Khởi động & tiến trình:** bật/tắt chương trình chạy cùng Windows; xem và đóng chương trình ngốn RAM/CPU hoặc bị treo.
+- **Tối ưu:** 29 tinh chỉnh quyền riêng tư, quảng cáo, Copilot/Recall, hiệu năng, có gói gợi ý cho máy yếu; mục nào cũng hoàn tác được.
+- **Dịch vụ & nguồn:** tắt dịch vụ ít dùng, đổi chế độ nguồn (có Hiệu suất tối đa), tạm dừng Windows Update 1–5 tuần.
+- **Dung lượng, file trùng & lớn:** xem thư mục chiếm chỗ, tìm file trùng theo nội dung, file lớn, thư mục build của dự án lập trình cũ (`node_modules`, `.venv`…).
+- **Lối tắt hỏng & driver cũ:** xóa lối tắt và mục gỡ cài đặt hỏng; dọn bản driver cũ Windows giữ lại (thường 1–5 GB).
+- **Máy in & mạng LAN:** kiểm tra, sửa lỗi chia sẻ máy in theo mã lỗi (0x0000011b, 0x00000709, 0x00000bc4…); kết nối máy in chia sẻ theo tên máy hoặc IP.
+- **Sửa lỗi nhanh:** 9 nút cho lỗi hay gặp: Windows Update kẹt, mất mạng, phím PrintScreen, Microsoft Store, máy in kẹt lệnh, biểu tượng, âm thanh, giờ hệ thống, ô tìm kiếm.
+- **Thông tin máy & bảo trì:** cấu hình máy, sức khỏe ổ SSD/HDD, độ chai pin, gợi ý nâng cấp; điểm khôi phục, DISM + SFC, dọn WinSxS; lên lịch dọn rác tự động; xuất/nhập cấu hình cho nhiều máy; chạy bằng dòng lệnh.
+- **Tự cập nhật** từ GitHub Releases, kiểm tra SHA-256 trước khi cài.
+
+**An toàn:** luôn xem trước và hỏi xác nhận; tự tạo điểm khôi phục, sao lưu registry, đưa file sót vào Thùng rác; tinh chỉnh hoàn tác về đúng giá trị cũ; không xóa thư mục hệ thống, không đi theo junction. Chi tiết từng tab ở mục [Các tab](#các-tab).
+
+## Nguồn ý tưởng
+
 | Lấy ý tưởng từ | Phần đưa vào LAWindows |
 |---|---|
 | **Bulk Crap Uninstaller** | Gỡ hàng loạt, gỡ im lặng (MSI, Inno Setup, NSIS, Squirrel), phát hiện mục hỏng, quét phần sót có chấm điểm độ tin cậy |
