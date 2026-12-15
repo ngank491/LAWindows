@@ -31,12 +31,13 @@ $script:TWWingetCodes[[int]-1978334966] = 'Đã cài – cần khởi động l�
 $script:TWWingetCodes[[int]-1978335215] = 'Gói không hỗ trợ máy này'   # 0x8A150011 NO_APPLICABLE_INSTALLER
 
 function Install-TWWingetPackage {
-    param([string]$Id, [ValidateSet('install', 'upgrade')][string]$Verb = 'install')
+    param([string]$Id, [ValidateSet('install', 'upgrade')][string]$Verb = 'install', [switch]$Force)
     $winget = Get-TWWingetPath
     if (-not $winget) { return [pscustomobject]@{ Success = $false; Code = $null; Message = 'Máy chưa có winget (cài "App Installer" từ Microsoft Store)' } }
     $safe = $Id -replace '[^\w\.\-]', '_'
     $out = Join-Path $script:TWDataDir ("logs\winget_{0:yyyyMMdd_HHmmss}_{1}.log" -f (Get-Date), $safe)
     $argStr = "$Verb --id $Id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
+    if ($Force) { $argStr += ' --force' }   # cai lai de len ban dang co
     Write-TWLog "winget $argStr"
     try {
         $p = Start-Process -FilePath $winget -ArgumentList $argStr -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -ErrorAction Stop

@@ -8,6 +8,7 @@ function Get-TWHealthFacts {
     $f.RamTotal = $mem.Total; $f.RamLoad = $mem.Load
     try { $sd = New-Object IO.DriveInfo $env:SystemDrive; $f.SysFree = $sd.AvailableFreeSpace; $f.SysTotal = $sd.TotalSize } catch { $f.SysFree = -1; $f.SysTotal = -1 }
     try { $f.UptimeDays = ((Get-Date) - (Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime).TotalDays } catch { $f.UptimeDays = -1 }
+    $f.FastStartup = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled -eq 1)
     try { $ssd = Test-TWPathOnSsd $env:SystemDrive; $f.SystemHdd = $(if ($null -eq $ssd) { $null } else { -not $ssd }) } catch { $f.SystemHdd = $null }
     try { $f.Schedule = [bool](Get-TWCleanSchedule) } catch { $f.Schedule = $false }
     try { $f.UpdatePausedUntil = Get-TWUpdatePause } catch { $f.UpdatePausedUntil = $null }
@@ -49,9 +50,11 @@ function Get-TWHealthScore([hashtable]$Facts) {
     if ($Facts.SystemHdd -eq $true) { $items.Add((New-TWHealthItem 'Ổ chứa Windows' 'Ổ cứng HDD (ổ cơ)' 'Nên xem' 'Thay ổ SSD là cách tăng tốc rõ nhất. Trước mắt có thể tắt SysMain ở tab Dịch vụ & nguồn.' 'TabSvc' 8)) }
     elseif ($Facts.SystemHdd -eq $false) { $items.Add((New-TWHealthItem 'Ổ chứa Windows' 'SSD' 'Tốt' '' 'TabSys' 0)) }
     if ($Facts.UptimeDays -ge 0) {
-        $d = [Math]::Floor($Facts.UptimeDays); $txt = "$d ngày chưa khởi động lại"
-        if ($Facts.UptimeDays -ge 7) { $items.Add((New-TWHealthItem 'Thời gian chạy' $txt 'Nên xem' 'Khởi động lại máy để Windows dọn bộ nhớ và hoàn tất cập nhật.' '' 5)) }
-        else { $items.Add((New-TWHealthItem 'Thời gian chạy' $txt 'Tốt' '' '' 0)) }
+        $d = [Math]::Floor($Facts.UptimeDays)
+        $txt = if ($d -ge 1) { "$d ngày chưa Restart" } else { 'Đã Restart trong hôm nay' }
+        $fs = if ($Facts.FastStartup -and $d -ge 1) { ' Máy bật Fast Startup nên Tắt máy rồi bật lại không tính là khởi động lại – hãy chọn Restart.' } else { '' }
+        if ($Facts.UptimeDays -ge 7) { $items.Add((New-TWHealthItem 'Khởi động lại' $txt 'Nên xem' ('Khởi động lại (Restart) để Windows dọn bộ nhớ và hoàn tất cập nhật.' + $fs) '' 5)) }
+        else { $items.Add((New-TWHealthItem 'Khởi động lại' $txt 'Tốt' $fs.Trim() '' 0)) }
     }
     if ($Facts.Schedule) { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Đã đặt lịch' 'Tốt' '' 'TabClean' 0)) }
     else { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Chưa đặt lịch' 'Thông tin' 'Đặt lịch ở tab Dọn rác để máy luôn gọn.' 'TabClean' 0)) }

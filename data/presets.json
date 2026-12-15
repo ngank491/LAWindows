@@ -1,0 +1,94 @@
+[
+  {
+    "id": "basic",
+    "icon": "E73E",
+    "name": "Cơ bản",
+    "time": "Khoảng 3–5 phút",
+    "desc": "Máy mới cài hoặc chuẩn bị giao cho người khác dùng. Chỉ làm những việc an toàn: không đổi DNS, không đổi chế độ nguồn, không tắt dịch vụ, giữ nguyên tìm kiếm Windows và ngủ đông.",
+    "steps": [
+      { "type": "tweaks", "name": "Chỉnh giao diện cơ bản (hiện đuôi file, End task trên thanh tác vụ)", "cat": "Giao diện", "ids": ["ux.fileext", "ux.endtask"] },
+      { "type": "clean", "name": "Dọn dẹp file rác (các mục chọn sẵn ở tab Dọn rác)", "cat": "Dọn dẹp" },
+      { "type": "tweaks", "name": "Tắt thu thập dữ liệu (telemetry, mã quảng cáo, lịch sử hoạt động)", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.adid", "privacy.activity", "privacy.tailored"] },
+      { "type": "tweaks", "name": "Tắt quảng cáo & gợi ý trong Start, màn hình khóa, File Explorer", "cat": "Riêng tư", "ids": ["ads.suggestions", "ads.lockscreen", "ads.explorer", "ads.startrecs", "ads.nags"] },
+      { "type": "bloat", "name": "Gỡ bloatware (chỉ ứng dụng Store được gợi ý gỡ)", "cat": "Gỡ ứng dụng" },
+      { "type": "clean", "name": "Dọn cache Windows Update", "cat": "Sửa lỗi", "ids": ["win.updatecache", "win.deliveryopt"] },
+      { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
+    ]
+  },
+  {
+    "id": "office",
+    "icon": "E821",
+    "name": "Văn phòng",
+    "time": "Khoảng 5–8 phút",
+    "desc": "Tối ưu nhẹ cho máy văn phòng: dọn dẹp, tắt telemetry và quảng cáo, tắt Copilot/Recall/Widgets, mở ứng dụng khởi động nhanh hơn, không tự khởi động lại khi đang làm việc, tắt dịch vụ ít dùng.",
+    "steps": [
+      { "type": "clean", "name": "Dọn dẹp file rác", "cat": "Dọn dẹp" },
+      { "type": "tweaks", "name": "Tắt thu thập dữ liệu", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.adid", "privacy.activity", "privacy.tailored"] },
+      { "type": "tweaks", "name": "Tắt quảng cáo & gợi ý, tìm kiếm Bing trong Start", "cat": "Riêng tư", "ids": ["ads.suggestions", "ads.lockscreen", "ads.explorer", "ads.bing", "ads.startrecs", "ads.nags"] },
+      { "type": "tweaks", "name": "Tắt Copilot, Recall, Widgets", "cat": "AI", "ids": ["ai.copilot", "ai.recall", "ai.widgets"] },
+      { "type": "tweaks", "name": "Mở ứng dụng khởi động nhanh hơn, Edge không chạy ngầm", "cat": "Hiệu năng", "ids": ["perf.startupdelay", "perf.edgebackground", "perf.dosharing"] },
+      { "type": "tweaks", "name": "Không tự khởi động lại khi đang làm việc", "cat": "Windows Update", "ids": ["update.noreboot"] },
+      { "type": "tweaks", "name": "Giao diện tiện dụng (đuôi file, Explorer mở This PC, End task)", "cat": "Giao diện", "ids": ["ux.fileext", "ux.thispc", "ux.endtask"] },
+      { "type": "services", "name": "Tắt dịch vụ ít dùng (mục gợi ý ★)", "cat": "Dịch vụ" },
+      { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
+    ]
+  },
+  {
+    "id": "gaming",
+    "icon": "E7FC",
+    "name": "Gaming",
+    "time": "Khoảng 3–5 phút",
+    "desc": "Tối ưu hiệu năng chơi game: chế độ nguồn Hiệu suất cao, tắt ghi hình nền Game DVR, không cho ứng dụng chạy ngầm, tắt SysMain trên máy ổ HDD, chặn telemetry, giải phóng RAM trước khi chơi.",
+    "steps": [
+      { "type": "power", "name": "Chế độ nguồn Hiệu suất cao", "cat": "Nguồn", "plan": "high" },
+      { "type": "tweaks", "name": "Tắt ghi hình nền Game DVR", "cat": "Hiệu năng", "ids": ["perf.gamedvr"] },
+      { "type": "tweaks", "name": "Không cho ứng dụng Store, Edge chạy ngầm", "cat": "Hiệu năng", "ids": ["perf.bgapps", "perf.edgebackground", "perf.startupdelay"] },
+      { "type": "tweaks", "name": "Tắt Widgets, Copilot", "cat": "AI", "ids": ["ai.widgets", "ai.copilot"] },
+      { "type": "services", "name": "Tắt SysMain (chỉ khi Windows nằm trên ổ HDD)", "cat": "Dịch vụ", "ids": ["SysMain"] },
+      { "type": "tweaks", "name": "Chặn telemetry", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.tailored"] },
+      { "type": "tweaks", "name": "Không chia sẻ bản cập nhật qua mạng (đỡ tốn băng thông)", "cat": "Mạng", "ids": ["perf.dosharing"] },
+      { "type": "clean", "name": "Dọn dẹp file rác", "cat": "Dọn dẹp" },
+      { "type": "trim", "name": "Giải phóng RAM của chương trình chạy nền", "cat": "Bộ nhớ" },
+      { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
+    ]
+  },
+  {
+    "id": "security",
+    "icon": "EA18",
+    "name": "Bảo mật tối đa",
+    "time": "Khoảng 3–6 phút",
+    "desc": "Khóa an toàn Windows: bật tường lửa, UAC, SmartScreen, cập nhật Windows Defender; TẮT Remote Desktop và Remote Assistance; chặn tự chạy USB; tắt SMBv1; chặn telemetry và Recall. Bỏ chọn bước Remote Desktop nếu bạn đang điều khiển máy này bằng RDP.",
+    "steps": [
+      { "type": "firewall", "name": "Bật Windows Firewall cho mọi loại mạng", "cat": "Bảo mật" },
+      { "type": "tweaks", "name": "Bật UAC và SmartScreen", "cat": "Bảo mật", "ids": ["sec.uac", "sec.smartscreen"] },
+      { "type": "defender", "name": "Cập nhật mẫu nhận diện Windows Defender", "cat": "Bảo mật" },
+      { "type": "tweaks", "name": "Tắt Remote Desktop", "cat": "Bảo mật", "ids": ["sec.rdp"] },
+      { "type": "tweaks", "name": "Tắt Remote Assistance", "cat": "Bảo mật", "ids": ["sec.remoteassist"] },
+      { "type": "tweaks", "name": "Chặn tự chạy khi cắm USB, đĩa", "cat": "Bảo mật", "ids": ["sec.autorun"] },
+      { "type": "tweaks", "name": "Tắt giao thức chia sẻ cũ SMBv1", "cat": "Bảo mật", "ids": ["sec.smb1"] },
+      { "type": "tweaks", "name": "Hiện đuôi file (dễ nhận ra file .exe giả dạng tài liệu)", "cat": "Bảo mật", "ids": ["ux.fileext"] },
+      { "type": "tweaks", "name": "Chặn telemetry, mã quảng cáo, lịch sử hoạt động", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.adid", "privacy.activity", "privacy.tailored"] },
+      { "type": "tweaks", "name": "Tắt Recall (chụp màn hình định kỳ)", "cat": "Riêng tư", "ids": ["ai.recall"] }
+    ]
+  },
+  {
+    "id": "speed",
+    "icon": "EC4A",
+    "name": "Tốc độ tối đa",
+    "time": "Khoảng 8–15 phút",
+    "desc": "Tối ưu triệt để cho máy yếu: dọn rác, chế độ nguồn Hiệu suất tối đa (máy dùng pin tự hạ xuống Hiệu suất cao), gỡ bloatware, giảm hiệu ứng, không cho ứng dụng chạy ngầm, tắt Copilot/Widgets và dịch vụ ít dùng.",
+    "steps": [
+      { "type": "clean", "name": "Dọn dẹp file rác", "cat": "Dọn dẹp" },
+      { "type": "power", "name": "Chế độ nguồn Hiệu suất tối đa (máy có pin: Hiệu suất cao)", "cat": "Nguồn", "plan": "ultimate" },
+      { "type": "tweaks", "name": "Giảm hiệu ứng, tắt trong suốt, không cho ứng dụng chạy ngầm", "cat": "Hiệu năng", "ids": ["perf.visualfx", "perf.transparency", "perf.bgapps", "perf.edgebackground", "perf.startupdelay", "perf.gamedvr", "perf.dosharing"] },
+      { "type": "tweaks", "name": "Tắt Copilot, Recall, Widgets", "cat": "AI", "ids": ["ai.copilot", "ai.recall", "ai.widgets"] },
+      { "type": "tweaks", "name": "Tắt thu thập dữ liệu", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.adid", "privacy.activity", "privacy.tailored"] },
+      { "type": "tweaks", "name": "Tắt quảng cáo & gợi ý", "cat": "Riêng tư", "ids": ["ads.suggestions", "ads.lockscreen", "ads.explorer", "ads.bing", "ads.startrecs", "ads.nags"] },
+      { "type": "bloat", "name": "Gỡ bloatware (ứng dụng Store được gợi ý gỡ)", "cat": "Gỡ ứng dụng" },
+      { "type": "services", "name": "Tắt dịch vụ ít dùng (mục gợi ý ★)", "cat": "Dịch vụ" },
+      { "type": "clean", "name": "Dọn cache Windows Update", "cat": "Dọn dẹp", "ids": ["win.updatecache", "win.deliveryopt"] },
+      { "type": "trim", "name": "Giải phóng RAM", "cat": "Bộ nhớ" },
+      { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
+    ]
+  }
+]

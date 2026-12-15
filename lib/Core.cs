@@ -54,6 +54,14 @@ namespace LAWindows {
         }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperation(ref SHFILEOPSTRUCT op);
 
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        // Thanh tieu de toi (Windows 10 20H1+ / 11) va mau thanh tieu de (Windows 11, COLORREF 0x00BBGGRR). Bo qua neu Windows khong ho tro.
+        public static void DarkTitleBar(IntPtr hwnd, int captionColor) {
+            int on = 1;
+            if (DwmSetWindowAttribute(hwnd, 20, ref on, 4) != 0) DwmSetWindowAttribute(hwnd, 19, ref on, 4);
+            if (captionColor >= 0) DwmSetWindowAttribute(hwnd, 35, ref captionColor, 4);
+        }
+
         // Chuyen file/thu muc vao Thung rac, khong hien hop thoai.
         public static int Recycle(string path) { return Recycle(path, false); }
         // warnIfPermanent: neu file qua lon khong vao duoc Thung rac, Windows se hoi truoc khi xoa vinh vien.
@@ -579,6 +587,14 @@ namespace LAWindows {
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX m);
         const uint QUERY_LIMITED = 0x1000, SET_QUOTA = 0x0100;
         static readonly Dictionary<string, string> descCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+        // [idle, kernel (gom ca idle), user] - lay hai lan roi tinh % CPU tu do chenh (khong phu thuoc ten bo dem hieu nang theo ngon ngu)
+        public static long[] SystemTimes() {
+            long i, k, u;
+            if (!GetSystemTimes(out i, out k, out u)) return new long[] { 0, 0, 0 };
+            return new long[] { i, k, u };
+        }
 
         // [tong RAM, RAM con trong, % dang dung]
         public static long[] Memory() {

@@ -17,7 +17,7 @@ function Get-TWUpdateConfig {
 $script:TWSettingsFile = $null
 function Get-TWSettings {
     $f = Join-Path $script:TWDataDir 'settings.json'
-    $s = [pscustomobject]@{ autoCheckUpdate = $true; lastUpdateCheck = ''; skipVersion = '' }
+    $s = [pscustomobject]@{ autoCheckUpdate = $true; lastUpdateCheck = ''; skipVersion = ''; theme = 'auto' }
     if (Test-Path -LiteralPath $f) {
         try { $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $j.PSObject.Properties) { $s | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force } } catch {}
     }

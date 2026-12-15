@@ -1,5 +1,25 @@
 # Nhật ký thay đổi
 
+## 3.0.0
+
+- **Mới – trang Thiết lập:**
+  - *Bản quyền:* trạng thái kích hoạt Windows, Office / Visio / Project (kênh key, 5 ký tự cuối của key, máy chủ KMS, số ngày còn lại), phần mềm diệt virus và danh sách phần mềm thương mại cần giấy phép riêng. Kích hoạt bằng key bản quyền hoặc key trong BIOS, nhập key Office, dọn kích hoạt (gỡ key, xóa KMS, rearm).
+  - *Định danh:* đổi tên máy, mô tả, Workgroup, chủ sở hữu / tổ chức.
+  - *Tài khoản:* xem tài khoản cục bộ, thêm, cấp / bỏ quyền Admin, khóa / mở khóa, đặt mật khẩu, xóa; cảnh báo Guest đang bật hoặc tài khoản không mật khẩu.
+  - *Cá nhân hóa:* chế độ màu Windows / ứng dụng, trong suốt, hiện file ẩn và phần mở rộng, biểu tượng trên màn hình.
+  - *Pin & Nguồn:* % pin, độ chai, báo cáo pin; bật / tắt Fast Startup và ngủ đông; thời gian tắt màn hình, ngủ, hành động gập máy.
+- **Sửa:** ô chọn chế độ nguồn (Tối ưu › Dịch vụ & nguồn) hiện chuỗi "@{Guid=…}" thay vì tên chế độ.
+- **Giao diện Sáng / Tối**, mặc định theo chế độ màu của Windows; đổi bằng nút mặt trời / mặt trăng ở góc dưới menu hoặc ở trang Giới thiệu.
+- **Giao diện mới:** menu bên trái (Tổng quan, Dọn dẹp, Tối ưu, Thư viện phần mềm, Sửa lỗi, Bảo trì & sao lưu, Nhật ký, Giới thiệu), mỗi trang chia tab con có biểu tượng; thanh tiêu đề tối trên Windows 10/11; mọi hộp thoại cùng giao diện.
+- **Mới – Tổng quan:** CPU / RAM / GPU cập nhật trực tiếp; thông tin máy (hãng, model, bo mạch, serial, BIOS, nút chép), hệ điều hành, card mạng kèm IP, ổ cứng kèm từng phân vùng; nút **Tìm driver** mở trang hỗ trợ của hãng (Dell, Lenovo theo serial).
+- **Mới – Tối ưu tự động:** 5 gói chạy một lần: Cơ bản, Văn phòng, Gaming, Bảo mật tối đa, Tốc độ tối đa. Xem trước từng bước, bỏ tick bước không muốn, tự tạo điểm khôi phục; tinh chỉnh vẫn hoàn tác được.
+- **Mới – 6 tinh chỉnh Bảo mật:** UAC, SmartScreen, tắt AutoRun USB, tắt Remote Assistance, tắt Remote Desktop, tắt SMBv1. Trang Tinh chỉnh có bộ lọc theo nhóm.
+- **Thư viện phần mềm:** lọc theo nhóm (kèm số lượng), nhãn **Đã cài**, nút **Cài / Cài lại** từng dòng, đếm số phần mềm đã chọn.
+- **Mới – Sửa lỗi › Mạng:** trạng thái card mạng (IP, cổng, DNS), **Kiểm tra Internet** từng bước, **đổi DNS** (Google, Cloudflare, Quad9, OpenDNS, tự động), làm mới IP.
+- **Máy in:** nút **Quét & Sửa** tự động, bộ đếm Đã sửa / Bình thường / Cảnh báo / Cần sửa, nhật ký riêng; tab **Tiện ích**: xóa hàng đợi in, khôi phục quyền thư mục Spooler, Print Management, Print Server Properties, Credential (lưu tài khoản máy chủ), chia sẻ tất cả máy in, tạo cổng Local Port `\\máy\máy-in` rồi mở Add Printer Wizard.
+- **Thời gian máy đã bật** tính từ lần bật / thức dậy gần nhất: máy bật Fast Startup trước đây hiện sai thành nhiều ngày. Mục sức khỏe ghi rõ "chưa Restart" và nhắc chọn Restart thay vì Tắt máy.
+- **Mới – Sao lưu:** sao lưu / khôi phục driver, mật khẩu Wi-Fi; điểm khôi phục và xuất / nhập cấu hình chuyển vào đây. Thêm thẻ **Kiểm tra lỗi ổ đĩa** (chkdsk /scan).
+
 ## 2.4.0
 
 - **Mới – tab Máy in & mạng LAN:** kiểm tra và sửa lỗi chia sẻ máy in qua mạng: Print Spooler, mạng Private, tường lửa Chia sẻ máy in, dịch vụ Server/Workstation, RPC (named pipe ↔ TCP trên Windows 11 22H2+), Point and Print, ký SMB / đăng nhập khách (Windows 11 24H2), máy in mặc định tự đổi.

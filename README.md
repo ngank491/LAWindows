@@ -8,21 +8,16 @@ LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn
 
 ## Tóm tắt chức năng
 
-- **Tổng quan:** chấm điểm máy 0–100 kèm gợi ý; nút **Tối ưu 1 chạm** dọn rác, xóa cache DNS, thu gọn RAM.
-- **Dọn rác:** 37 mục (file tạm, Windows Update, Thùng rác, cache trình duyệt, Zalo, CapCut, Teams, Discord, cache lập trình, phiên bản cũ của ứng dụng). Luôn quét xem trước rồi mới xóa.
-- **Gỡ ứng dụng:** gỡ hàng loạt, gỡ im lặng, gợi ý bloatware, tự tìm phần sót (thư mục, registry, lối tắt, dịch vụ, tác vụ).
-- **Cài & cập nhật phần mềm:** 61 phần mềm phổ biến ở Việt Nam, cài im lặng hàng loạt qua winget; cập nhật phần mềm đã cài lên bản mới.
-- **Khởi động & tiến trình:** bật/tắt chương trình chạy cùng Windows; xem và đóng chương trình ngốn RAM/CPU hoặc bị treo.
-- **Tối ưu:** 29 tinh chỉnh quyền riêng tư, quảng cáo, Copilot/Recall, hiệu năng, có gói gợi ý cho máy yếu; mục nào cũng hoàn tác được.
-- **Dịch vụ & nguồn:** tắt dịch vụ ít dùng, đổi chế độ nguồn (có Hiệu suất tối đa), tạm dừng Windows Update 1–5 tuần.
-- **Dung lượng, file trùng & lớn:** xem thư mục chiếm chỗ, tìm file trùng theo nội dung, file lớn, thư mục build của dự án lập trình cũ (`node_modules`, `.venv`…).
-- **Lối tắt hỏng & driver cũ:** xóa lối tắt và mục gỡ cài đặt hỏng; dọn bản driver cũ Windows giữ lại (thường 1–5 GB).
-- **Máy in & mạng LAN:** kiểm tra, sửa lỗi chia sẻ máy in theo mã lỗi (0x0000011b, 0x00000709, 0x00000bc4…); kết nối máy in chia sẻ theo tên máy hoặc IP.
-- **Sửa lỗi nhanh:** 9 nút cho lỗi hay gặp: Windows Update kẹt, mất mạng, phím PrintScreen, Microsoft Store, máy in kẹt lệnh, biểu tượng, âm thanh, giờ hệ thống, ô tìm kiếm.
-- **Thông tin máy & bảo trì:** cấu hình máy, sức khỏe ổ SSD/HDD, độ chai pin, gợi ý nâng cấp; điểm khôi phục, DISM + SFC, dọn WinSxS; lên lịch dọn rác tự động; xuất/nhập cấu hình cho nhiều máy; chạy bằng dòng lệnh.
+- **Giao diện tối hiện đại:** menu bên trái, mỗi trang chia tab con; chạy tốt trên màn hình nhỏ.
+- **Tổng quan:** CPU / RAM / GPU cập nhật trực tiếp, thông tin máy (serial, BIOS, bo mạch), hệ điều hành, card mạng, ổ cứng; **Tìm driver** theo hãng; chấm điểm máy 0–100 và **Tối ưu 1 chạm**.
+- **Dọn dẹp:** 37 mục rác (file tạm, Windows Update, Thùng rác, cache trình duyệt, Zalo, CapCut, Teams, Discord, cache lập trình, phiên bản cũ của ứng dụng), dung lượng thư mục, file trùng & lớn, lối tắt hỏng, driver cũ.
+- **Tối ưu:** 5 gói **tối ưu tự động** (Cơ bản, Văn phòng, Gaming, Bảo mật tối đa, Tốc độ tối đa); 35 tinh chỉnh lọc theo nhóm (giao diện, hiệu năng, bảo mật, riêng tư, Windows Update), mục nào cũng hoàn tác được; khởi động, dịch vụ & nguồn, tiến trình.
+- **Thư viện phần mềm:** 61 phần mềm phổ biến ở Việt Nam chia nhóm, cài / cài lại im lặng qua winget; cập nhật phần mềm; gỡ ứng dụng sạch kèm quét phần sót.
+- **Sửa lỗi:** lỗi Windows hay gặp, DISM + SFC, chkdsk; **mạng** (kiểm tra Internet, đổi DNS, làm mới IP); **máy in** (quét & sửa tự động, theo mã lỗi 0x0000011b, 0x00000709…, tiện ích Spooler, Credential, chia sẻ, Local Port).
+- **Bảo trì & sao lưu:** dọn WinSxS, Windows.old, khởi động lại Explorer; sao lưu driver, mật khẩu Wi-Fi; điểm khôi phục; lên lịch dọn rác; xuất/nhập cấu hình cho nhiều máy; chạy bằng dòng lệnh.
 - **Tự cập nhật** từ GitHub Releases, kiểm tra SHA-256 trước khi cài.
 
-**An toàn:** luôn xem trước và hỏi xác nhận; tự tạo điểm khôi phục, sao lưu registry, đưa file sót vào Thùng rác; tinh chỉnh hoàn tác về đúng giá trị cũ; không xóa thư mục hệ thống, không đi theo junction. Chi tiết từng tab ở mục [Các tab](#các-tab).
+**An toàn:** luôn xem trước và hỏi xác nhận; tự tạo điểm khôi phục, sao lưu registry, đưa file sót vào Thùng rác; tinh chỉnh hoàn tác về đúng giá trị cũ; không xóa thư mục hệ thống, không đi theo junction. Chi tiết từng trang ở mục [Các trang](#các-trang).
 
 ## Nguồn ý tưởng
 
@@ -50,28 +45,18 @@ LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn
 
 Yêu cầu: Windows 10 hoặc 11, có sẵn Windows PowerShell 5.1 và .NET Framework 4.5 trở lên (Windows 10/11 đều có).
 
-## Các tab
+## Các trang
 
-| Tab | Chức năng |
-|---|---|
-| 🏠 **Tổng quan** | Chấm điểm máy (0–100) theo file rác, ổ hệ thống, chương trình khởi động, RAM, SSD/HDD, thời gian chưa khởi động lại; mỗi hạng mục có gợi ý và nút **Đi tới**. **Tối ưu 1 chạm**: dọn các mục rác chọn sẵn, xóa cache DNS, thu gọn RAM. |
-| 🧹 **Dọn rác** | 37 mục: Temp, Windows Update, Delivery Optimization, báo cáo lỗi, file dump, thumbnail, Thùng rác, log cũ, cache Chrome/Edge/Cốc Cốc/Brave/Opera/Firefox, Teams, Discord, VS Code, **phiên bản cũ của ứng dụng** (CapCut, Zalo, Discord… giữ bản mới nhất), **Zalo**, **CapCut**, npm/pip/pnpm/Gradle/Cargo/Go/uv, model AI Hugging Face... Bấm **Quét** để xem dung lượng trước, rồi mới **Dọn dẹp**. |
-| 📦 **Gỡ ứng dụng** | Liệt kê ứng dụng Win32 và Store, tìm kiếm, gỡ nhiều ứng dụng cùng lúc, gỡ im lặng khi có thể, **Chọn bloatware gợi ý**. Sau khi gỡ, LAWindows tự quét phần sót: thư mục, registry, lối tắt, dịch vụ, tác vụ định kỳ, mục khởi động. |
-| 📥 **Cài phần mềm** | 61 phần mềm phổ biến ở Việt Nam (Chrome, Cốc Cốc, Zalo, UniKey, EVKey, Foxit, WinRAR, UltraViewer, VLC...) chia 11 nhóm. Tick rồi bấm **Cài phần mềm đã chọn**: LAWindows cài im lặng lần lượt bằng winget và tự bỏ qua phần mềm đã có. Muốn thêm phần mềm, sửa `data/apps.json`. |
-| 🔄 **Cập nhật phần mềm** | Liệt kê phần mềm đã cài có bản mới (qua winget), tick chọn rồi cập nhật im lặng hàng loạt. |
-| 🚀 **Khởi động** | Tắt/bật chương trình chạy cùng Windows theo đúng cơ chế của Task Manager, xóa mục hỏng. |
-| 📈 **Tiến trình** | Chương trình đang dùng nhiều RAM/CPU (gộp theo tên), chương trình **không phản hồi**, đóng chương trình đã chọn, giải phóng RAM. Tiến trình hệ thống được bảo vệ. |
-| ⚙ **Tối ưu** | 29 tinh chỉnh kèm trạng thái *Đã áp dụng / Chưa / Một phần*. Bấm **Chọn mục khuyên dùng ★** hoặc **Chọn gợi ý cho máy yếu** (giảm hiệu ứng, tắt trong suốt, không cho ứng dụng chạy ngầm, tắt Widgets…) để chọn nhanh, và **Hoàn tác** được từng mục. |
-| 🧰 **Dịch vụ & nguồn** | Tắt/khôi phục 16 dịch vụ ít dùng (gợi ý theo máy: SysMain khi dùng HDD, Print Spooler khi không có máy in…), đổi chế độ nguồn, thêm **Hiệu suất tối đa**, **tạm dừng Windows Update** 1–5 tuần. |
-| 📊 **Dung lượng** | Xem thư mục nào chiếm nhiều chỗ, nhấp đúp để xem bên trong. Tab này chỉ đọc, không xóa gì. |
-| 🔁 **File trùng & lớn** | Tìm file trùng **theo nội dung** (so kích thước → băm 64 KB đầu → băm SHA-256 toàn bộ), hoặc liệt kê file lớn nhất. **Tự chọn bản thừa** giữ lại bản cũ nhất mỗi nhóm; không cho xóa hết mọi bản của một nhóm; xóa vào Thùng rác. File OneDrive chỉ có trên mây được bỏ qua. Chế độ **Dự án lập trình cũ**: tìm `node_modules`, `target`, `.venv`, `bin/obj`, `.next`… của dự án lâu không sửa (≥ 30 ngày) để xóa, lần sau chỉ cần cài / build lại. |
-| 🔗 **Lối tắt & mục hỏng** | Lối tắt trỏ tới file không còn (Start Menu, Desktop, thanh tác vụ), thư mục Start Menu rỗng, mục *App Paths* hỏng, mục gỡ cài đặt hỏng. Lối tắt trỏ tới USB hay ổ mạng không bị coi là hỏng. |
-| 🧩 **Driver cũ** | Tìm các bản driver cũ mà Windows giữ lại mỗi lần cập nhật (card màn hình, âm thanh, máy in…), thường 1–5 GB. Luôn giữ bản mới nhất và bản đang dùng; tạo điểm khôi phục trước khi xóa. |
-| 🖨 **Máy in & mạng LAN** | Kiểm tra và sửa lỗi chia sẻ máy in qua mạng LAN. Chọn **máy này là máy cắm máy in hay máy in qua mạng**, LAWindows kiểm tra Print Spooler, mạng Private, tường lửa, dịch vụ chia sẻ, RPC, SMB, Point and Print. Gõ **mã lỗi** (0x0000011b, 0x00000709, 0x00000bc4, 0x00000bcb, 0x0000007c, 0x00000040, 0x80070035, 0x80004005...) để chọn sẵn cách sửa, kèm chỉ dẫn việc cần làm trên máy kia. Mục hạ bảo mật có ⚠ và không được chọn sẵn; mọi mục đều **hoàn tác** được. Có ô **kết nối máy in chia sẻ** theo tên máy hoặc IP: kiểm tra cổng 445/135, liệt kê máy in, thêm máy in, gặp lỗi thì tự chọn cách sửa. |
-| 🔧 **Sửa lỗi nhanh** | 9 nút sửa lỗi hay gặp: Windows Update kẹt, mất mạng/DNS (giữ nguyên IP tĩnh), **phím PrintScreen không chụp được**, Microsoft Store, máy in kẹt lệnh in, biểu tượng hiển thị sai, mất âm thanh, sai giờ, ô tìm kiếm Start. |
-| 💻 **Thông tin máy** | CPU, RAM (số thanh, khe trống), card đồ họa, ổ đĩa SSD/HDD và sức khỏe (nhiệt độ, hao mòn), dung lượng trống, độ chai pin, kèm **gợi ý nâng cấp** cho máy yếu. Lưu được báo cáo ra file. |
-| 🛠 **Bảo trì** | Điểm khôi phục, DISM + SFC, dọn WinSxS, Disk Cleanup (Windows.old), xóa cache DNS, khởi động lại Explorer, **cập nhật LAWindows**, gỡ LAWindows. |
-| 📝 **Nhật ký** | Mọi thao tác được ghi lại. |
+| Trang | Tab con | Chức năng |
+|---|---|---|
+| 🏠 **Tổng quan** | Tổng quan · Sức khỏe máy · Báo cáo chi tiết | CPU / RAM / GPU trực tiếp; hãng, model, bo mạch, serial (nút chép), BIOS, **Tìm driver** (Dell, Lenovo theo serial; hãng khác theo model); hệ điều hành, ngày cài, thời gian đã bật (tính đúng cả khi bật Fast Startup); card mạng (Kết nối / Ngắt, IP); ổ cứng và từng phân vùng. Điểm máy 0–100 kèm gợi ý và nút **Đi tới**; **Tối ưu 1 chạm** dọn các mục rác chọn sẵn, xóa cache DNS, thu gọn RAM. Báo cáo chi tiết: sức khỏe SSD/HDD, độ chai pin, gợi ý nâng cấp, lưu ra file. |
+| 🧹 **Dọn dẹp** | Dọn rác · Dung lượng · File trùng & lớn · Lối tắt & mục hỏng · Driver cũ | 37 mục rác, luôn **Quét** xem trước rồi mới **Dọn dẹp**; lên lịch dọn tự động. Xem thư mục chiếm chỗ. Tìm file trùng **theo nội dung**, file lớn, thư mục build của dự án lập trình cũ. Lối tắt và mục gỡ cài đặt hỏng. Bản driver cũ Windows giữ lại (thường 1–5 GB). |
+| ⚡ **Tối ưu** | Tự động · Tinh chỉnh · Khởi động · Dịch vụ & nguồn · Tiến trình | **Tự động:** chọn gói, xem từng bước, bỏ tick bước không muốn rồi bấm **Bắt đầu** (tự tạo điểm khôi phục, cần quyền Administrator). **Tinh chỉnh:** 35 mục lọc theo nhóm, trạng thái *Đã áp dụng / Chưa / Một phần*, hoàn tác từng mục. Chương trình chạy cùng Windows; tắt / khôi phục dịch vụ ít dùng, chế độ nguồn, tạm dừng Windows Update; chương trình ngốn RAM/CPU hoặc bị treo. |
+| 📚 **Thư viện phần mềm** | Thư viện phần mềm · Cập nhật phần mềm · Gỡ ứng dụng | 61 phần mềm chia 11 nhóm, nhãn **Đã cài**, nút **Cài / Cài lại** từng dòng hoặc tick nhiều rồi **Cài đặt (N)**; muốn thêm phần mềm, sửa `data/apps.json`. Cập nhật phần mềm đã cài qua winget. Gỡ hàng loạt, gỡ im lặng, gợi ý bloatware, tự quét phần sót (thư mục, registry, lối tắt, dịch vụ, tác vụ). |
+| 🔧 **Sửa lỗi** | Hệ thống · Mạng · Máy in | Windows Update kẹt, phím PrintScreen, Microsoft Store, biểu tượng, âm thanh, sai giờ, ô tìm kiếm Start, DISM + SFC, chkdsk. **Mạng:** IP / cổng / DNS của card đang dùng, **Kiểm tra Internet** từng bước, **đổi DNS**, làm mới IP, đặt lại mạng. **Máy in:** **Quét & Sửa** (Print Spooler, mạng Private, tường lửa, RPC, SMB, Point and Print), tra **mã lỗi**, nhật ký; **Tiện ích**: xóa hàng đợi in, quyền thư mục Spooler, Print Management, Credential, chia sẻ tất cả máy in, kết nối máy in chia sẻ theo tên máy / IP, tạo cổng Local Port rồi mở Add Printer Wizard. Mục hạ bảo mật có ⚠, không chọn sẵn, hoàn tác được. |
+| 🛠 **Bảo trì & sao lưu** | Công cụ · Sao lưu | Dọn WinSxS, Disk Cleanup (Windows.old), khởi động lại Explorer, thư mục sao lưu, **cập nhật LAWindows**, gỡ LAWindows. Sao lưu: xuất / nhập cấu hình, điểm khôi phục, sao lưu / khôi phục **driver** và **mật khẩu Wi-Fi**. |
+| ⚙️ **Thiết lập** | Định danh · Tài khoản · Cá nhân hóa · Pin & Nguồn · Bản quyền | Đổi tên máy, mô tả, Workgroup. Quản lý tài khoản cục bộ (thêm, quyền Admin, khóa, mật khẩu, xóa). Chế độ màu Windows, file ẩn, phần mở rộng, biểu tượng màn hình. Pin, độ chai, báo cáo pin, Fast Startup, ngủ đông, thời gian ngủ. **Trạng thái kích hoạt Windows / Office / Visio / Project**, diệt virus, phần mềm thương mại đã cài; kích hoạt bằng key hoặc key BIOS, dọn kích hoạt. |
+| 📝 **Nhật ký** | | Mọi thao tác được ghi lại. |
 
 ## Lên lịch dọn rác tự động
 
@@ -195,6 +180,12 @@ LAWindows/
 │  ├─ Services.ps1          # dịch vụ, chế độ nguồn, tạm dừng Windows Update
 │  ├─ QuickFix.ps1          # sửa lỗi nhanh
 │  ├─ PrinterFix.ps1        # kiểm tra / sửa lỗi chia sẻ máy in qua mạng LAN
+│  ├─ PrinterTools.ps1      # tiện ích máy in: quyền Spooler, chia sẻ, Local Port, credential
+│  ├─ Dashboard.ps1         # thông tin máy, CPU / RAM / GPU trực tiếp, trang tải driver
+│  ├─ Network.ps1           # trạng thái mạng, kiểm tra Internet, đổi DNS
+│  ├─ Presets.ps1           # gói tối ưu tự động
+│  ├─ Setup.ps1             # trang Thiết lập: bản quyền, định danh, tài khoản, cá nhân hóa, pin & nguồn
+│  ├─ Backup.ps1            # sao lưu driver, hồ sơ Wi-Fi
 │  ├─ Projects.ps1          # thư mục build của dự án lập trình cũ
 │  └─ Updater.ps1           # tự cập nhật từ GitHub Releases
 ├─ data/
@@ -204,6 +195,7 @@ LAWindows/
 │  ├─ apps.json             # danh mục phần mềm để cài (ID winget)
 │  ├─ services.json         # dịch vụ ít dùng có thể tắt
 │  ├─ printfix.json         # mục sửa lỗi máy in và bảng mã lỗi → cách sửa
+│  ├─ presets.json          # các gói tối ưu tự động (bước tham chiếu id trong tweaks.json / cleaners.json)
 │  └─ update.json           # kho GitHub dùng để tự cập nhật
 └─ tests/Test-LAWindows.ps1   # kiểm thử: trên máy thật chỉ đọc, thao tác xóa chạy trong sandbox
 ```

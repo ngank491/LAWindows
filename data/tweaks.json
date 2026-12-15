@@ -696,5 +696,129 @@
         "default": null
       }
     ]
+  },
+  {
+    "id": "sec.uac",
+    "group": "Bảo mật",
+    "recommended": true,
+    "name": "Bật UAC (hỏi trước khi chạy quyền Administrator)",
+    "desc": "Đưa User Account Control về mức mặc định của Windows: chương trình muốn chạy bằng quyền Administrator phải hỏi bạn trên màn hình bảo mật. Nếu UAC đang tắt, cần khởi động lại máy để có hiệu lực.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "EnableLUA",
+        "type": "DWord",
+        "value": 1,
+        "default": 1
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "ConsentPromptBehaviorAdmin",
+        "type": "DWord",
+        "value": 5,
+        "default": 5
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "PromptOnSecureDesktop",
+        "type": "DWord",
+        "value": 1,
+        "default": 1
+      }
+    ]
+  },
+  {
+    "id": "sec.smartscreen",
+    "group": "Bảo mật",
+    "recommended": true,
+    "name": "Bật SmartScreen cảnh báo file tải về lạ",
+    "desc": "Windows cảnh báo trước khi chạy file tải từ Internet chưa được kiểm chứng (thường là phần mềm crack, file giả mạo).",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+        "name": "SmartScreenEnabled",
+        "type": "String",
+        "value": "Warn",
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "sec.autorun",
+    "group": "Bảo mật",
+    "recommended": true,
+    "name": "Chặn tự chạy (AutoRun) khi cắm USB, đĩa",
+    "desc": "Không tự chạy chương trình trên USB, ổ cứng gắn ngoài, đĩa CD – cách lây virus USB phổ biến ở phòng máy, văn phòng.",
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+        "name": "NoDriveTypeAutoRun",
+        "type": "DWord",
+        "value": 255,
+        "default": null
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+        "name": "NoAutorun",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "sec.remoteassist",
+    "group": "Bảo mật",
+    "recommended": true,
+    "name": "Tắt Remote Assistance (Hỗ trợ từ xa của Windows)",
+    "desc": "Không cho người khác gửi lời mời điều khiển máy qua Remote Assistance. Không ảnh hưởng UltraViewer, TeamViewer, AnyDesk.",
+    "registry": [
+      {
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance",
+        "name": "fAllowToGetHelp",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "sec.rdp",
+    "group": "Bảo mật",
+    "recommended": false,
+    "name": "Tắt Remote Desktop (điều khiển máy qua RDP)",
+    "desc": "Chặn đăng nhập vào máy này bằng Remote Desktop – cổng 3389 hay bị dò mật khẩu. Đừng chọn nếu bạn hoặc bộ phận IT đang điều khiển máy này bằng RDP.",
+    "registry": [
+      {
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "type": "DWord",
+        "value": 1,
+        "default": null
+      }
+    ]
+  },
+  {
+    "id": "sec.smb1",
+    "group": "Bảo mật",
+    "recommended": true,
+    "name": "Tắt giao thức chia sẻ cũ SMBv1",
+    "desc": "SMBv1 là giao thức bị mã độc tống tiền WannaCry lợi dụng. Windows 10/11 mới không còn dùng. Chỉ để lại nếu máy phải vào NAS, máy photocopy đời rất cũ chỉ hỗ trợ SMBv1. Cần khởi động lại máy.",
+    "registry": [
+      {
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "SMB1",
+        "type": "DWord",
+        "value": 0,
+        "default": null
+      }
+    ],
+    "services": [
+      {
+        "name": "mrxsmb10",
+        "start": "disabled",
+        "default": "auto"
+      }
+    ]
   }
 ]

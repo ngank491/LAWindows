@@ -29,6 +29,12 @@ $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 . "$root\lib\PrinterFix.ps1"
 . "$root\lib\Health.ps1"
 . "$root\lib\Projects.ps1"
+. "$root\lib\Dashboard.ps1"
+. "$root\lib\Network.ps1"
+. "$root\lib\PrinterTools.ps1"
+. "$root\lib\Backup.ps1"
+. "$root\lib\Presets.ps1"
+. "$root\lib\Setup.ps1"
 Initialize-TWEnvironment
 
 $script:pass = 0; $script:fail = 0
@@ -522,6 +528,75 @@ Check 'May in: sua va hoan tac registry, danh gia trang thai' {
 Check 'May in: kiem tra may chu khong ton tai tra loi ro rang' {
     $r = Test-TWPrintServer 'lawindows-khong-co-may-nay-xyz'
     -not $r.Address -and -not $r.Smb -and $r.Error -match 'Không tìm thấy'
+}
+
+# ---------- Toi uu tu dong, Dashboard, mang, may in (chi doc) ----------
+Check 'Goi toi uu: moi buoc tro toi tinh chinh / muc don rac co that' {
+    $tw = @(Get-TWTweakDefinitions | ForEach-Object { $_.id }); $cl = @(Get-TWCleanerDefinitions | ForEach-Object { $_.id })
+    $types = 'tweaks', 'clean', 'bloat', 'services', 'power', 'dns', 'trim', 'firewall', 'defender'
+    $bad = @()
+    $ps = @(Get-TWPresets)
+    if ($ps.Count -lt 5) { throw "chi co $($ps.Count) goi" }
+    foreach ($p in $ps) {
+        if (-not $p.id -or -not $p.name -or -not $p.icon -or -not @($p.steps).Count) { $bad += "$($p.id): thieu truong" }
+        [void][Convert]::ToInt32([string]$p.icon, 16)
+        foreach ($st in @($p.steps)) {
+            if ($types -notcontains $st.type) { $bad += "$($p.id): loai '$($st.type)'" }
+            if ($st.type -eq 'tweaks') { foreach ($i in @($st.ids)) { if ($tw -notcontains $i) { $bad += "$($p.id): tinh chinh '$i'" } } }
+            if ($st.type -eq 'clean' -and $st.ids) { foreach ($i in @($st.ids)) { if ($cl -notcontains $i) { $bad += "$($p.id): don rac '$i'" } } }
+        }
+    }
+    if ($bad) { throw ($bad -join '; ') }
+    "$($ps.Count) goi"
+}
+Check 'Tinh chinh bao mat: doc trang thai' {
+    $sec = @(Get-TWTweakDefinitions | Where-Object { $_.group -eq 'Bảo mật' })
+    if ($sec.Count -lt 5) { throw "chi co $($sec.Count)" }
+    (@($sec | ForEach-Object { Get-TWTweakStatus $_ }) -join ', ')
+}
+Check 'Dashboard: doc cau hinh may (chi doc)' {
+    $d = & $script:TWDashCollector
+    if (-not $d.CpuName -or $d.RamTotal -le 0 -or -not $d.OsName) { throw 'thieu CPU / RAM / he dieu hanh' }
+    "$($d.Maker) $($d.Model) · $($d.CpuName) · $(@($d.Disks).Count) o dia · $(@($d.Nets).Count) card mang"
+}
+Check 'Dashboard: % CPU va GPU' {
+    [void](Get-TWCpuLoad); Start-Sleep -Milliseconds 300; $c = Get-TWCpuLoad
+    $g = & $script:TWGpuCollector
+    if ($c -lt 0 -or $c -gt 100) { throw "CPU $c" }
+    ('CPU {0:N0}% · GPU {1}' -f $c, $(if ($g.Util -ge 0) { '{0:N0}%' -f $g.Util } else { 'khong doc duoc' }))
+}
+Check 'Trang tai driver theo hang' {
+    ((Get-TWDriverSupportUrl 'Dell Inc.' 'OptiPlex 3000' 'ABC1234') -like 'https://www.dell.com/support/*ABC1234*') -and
+    ((Get-TWDriverSupportUrl 'LENOVO' 'ThinkPad (20XX)' 'PF12345') -like 'https://pcsupport.lenovo.com/*PF12345') -and
+    ((Get-TWDriverSupportUrl 'HP' 'EliteBook 840' 'Default string') -like 'https://www.google.com/search?q=*support.hp.com*') -and
+    ((Get-TWDriverSupportUrl 'To Be Filled By O.E.M.' 'B660M' '') -like 'https://www.google.com/search?q=*')
+}
+Check 'Mang: bo DNS, tom tat card mang' {
+    $keys = @($script:TWDnsPresets.Keys)
+    if ($keys -notcontains 'auto' -or $keys -notcontains 'google') { throw 'thieu bo DNS' }
+    $t = Get-TWNetSummary; if (-not $t) { throw 'rong' }
+    ($t -split "`n")[0]
+}
+Check 'May in: liet ke may in that (bo may in ao)' { $p = @(Get-TWPhysicalPrinters); "$($p.Count) may in" + $(if (@($p | Where-Object { $_.Name -match 'PDF|XPS|OneNote' })) { throw 'con may in ao' }) }
+Check 'May in: Local Port sai dinh dang bi tu choi' {
+    $bad = 0
+    foreach ($x in 'abc', '\\may', '\\may\', 'may\in') { try { [void](Add-TWLocalPrinterPort $x) } catch { $bad++ } }
+    $bad -eq 4
+}
+
+Check 'Ban quyen: doc Windows / Office, nhan dang key' {
+    $p = @(Get-TWSppProducts); if (-not @($p | Where-Object Kind -eq 'Windows')) { throw 'khong thay Windows' }
+    if (-not (Test-TWProductKey 'abcde-12345-FGHIJ-67890-KLMNO') -or (Test-TWProductKey 'ABCDE-12345')) { throw 'kiem tra key sai' }
+    if ((Get-TWLicenseStatusText 1 0)[0] -ne 'Đã kích hoạt vĩnh viễn' -or (Get-TWLicenseStatusText 5 0)[1] -ne 'Cần sửa') { throw 'trang thai sai' }
+    "$($p.Count) san pham: " + (($p | ForEach-Object { "$($_.Kind)=$($_.Level)" }) -join ', ')
+}
+Check 'Thiet lap: ten may, tai khoan, nguon' {
+    if (-not (Test-TWComputerName 'KETOAN-01') -or (Test-TWComputerName '12345') -or (Test-TWComputerName 'may_tinh') -or (Test-TWComputerName 'ABCDEFGHIJKLMNOP')) { throw 'ten may sai' }
+    if (-not (Test-TWUserName 'Ke toan') -or (Test-TWUserName 'a/b')) { throw 'ten tai khoan sai' }
+    $q = ConvertFrom-TWPowerQuery @('  Current AC Power Setting Index: 0x00000258', '  Current DC Power Setting Index: 0x0000012c')
+    if ($q.AC -ne 600 -or $q.DC -ne 300) { throw 'doc powercfg sai' }
+    $a = @(Get-TWLocalAccounts); if (-not @($a | Where-Object IsMe)) { throw 'khong thay tai khoan hien tai' }
+    "$($a.Count) tai khoan; ngu dong: $((Get-TWPowerOptions).Hibernate)"
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue
