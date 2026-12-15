@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 3.0.8
+
+- **Mặc định tiếng Việt:** bản 3.0.7 tự chuyển sang tiếng Anh trên máy Windows không đặt vùng Việt Nam; nay luôn là tiếng Việt cho đến khi bạn chọn English.
+- **Nút gạt Sáng/Tối và VI/EN ở thanh bên**, ngay dưới ô quyền Administrator: bấm để đổi giao diện hoặc ngôn ngữ (LAWindows hỏi rồi mở lại). Vẫn chọn được ở trang Giới thiệu.
+
 ## 3.0.7
 
 - **Giao diện tiếng Anh (English):** toàn bộ chữ trên giao diện, hộp thoại, thông báo, nhật ký, tên và mô tả mục dọn rác, tinh chỉnh, phần mềm đều có bản tiếng Anh. Chọn ở **Giới thiệu › Ngôn ngữ**: Tự động (mặc định: tiếng Việt nếu Windows dùng tiếng Việt hoặc vùng Việt Nam, còn lại tiếng Anh), Tiếng Việt hoặc English. Đổi ngôn ngữ thì LAWindows mở lại.

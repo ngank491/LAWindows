@@ -697,6 +697,13 @@ Check 'Tieng Anh: bo dich (mau {0}, nhieu dong, hoa thuong) va file en.json' {
     if ($bad) { throw "cho trong khong khop: $($bad[0])" }
     $done = @($m.Values | Where-Object { $_ }).Count
     [LAWindows.I18n]::Clear(); Initialize-TWLanguage 'vi'
+    # Mac dinh tieng Viet (ca khi settings cu ghi 'auto'); chi 'en' moi la tieng Anh
+    $st = Get-TWSettings; $old = $st.lang
+    foreach ($c in @(@('auto', 'vi'), @('', 'vi'), @('en', 'en'), @('vi', 'vi'))) {
+        $st | Add-Member -Force NoteProperty lang $c[0]; Save-TWSettings $st
+        if ((Get-TWLangSetting) -ne $c[1]) { throw "lang '$($c[0])' -> '$(Get-TWLangSetting)'" }
+    }
+    $st | Add-Member -Force NoteProperty lang $old; Save-TWSettings $st
     "en.json: $done/$($m.Count) chuoi da dich"
 }
 

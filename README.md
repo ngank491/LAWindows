@@ -102,7 +102,7 @@ Dòng lệnh chỉ gỡ những ứng dụng gỡ im lặng được; ứng dụ
 
 ## Ngôn ngữ (Tiếng Việt / English)
 
-Chọn ở **Giới thiệu › Ngôn ngữ**. *Tự động* dùng tiếng Việt khi Windows dùng tiếng Việt hoặc đặt vùng Việt Nam, còn lại dùng tiếng Anh.
+Mặc định tiếng Việt. Đổi bằng nút gạt **VI / EN** ở thanh bên (dưới ô quyền Administrator, cạnh nút gạt Sáng / Tối) hoặc ở **Giới thiệu › Ngôn ngữ**; LAWindows mở lại để áp dụng.
 
 Tiếng Việt là ngôn ngữ gốc trong mã. Bản dịch nằm ở `data/lang/en.json` (mỗi dòng `"chuỗi tiếng Việt": "bản tiếng Anh"`, chuỗi có biến dùng `{0}`, `{1}`…) và được dịch lúc hiển thị, nên logic chương trình không đổi. Sau khi thêm hoặc sửa chữ trong mã, chạy:
 

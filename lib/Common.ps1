@@ -28,26 +28,17 @@ Import-TWCore
 
 # ===== Ngon ngu =====
 # Cai dat 'lang': auto (theo ngon ngu Windows) | vi | en. Bien moi truong LAWINDOWS_LANG de kiem thu.
+# Ngon ngu: mac dinh tieng Viet; chi dung tieng Anh khi nguoi dung chon (nut VI/EN o thanh ben hoac trang Gioi thieu)
 function Get-TWLangSetting {
     $f = Join-Path $script:TWDataDir 'settings.json'
     $v = ''
     if (Test-Path -LiteralPath $f) { try { $v = [string]((Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json).lang) } catch {} }
-    if ($v -notin 'vi', 'en') { $v = 'auto' }
+    if ($v -ne 'en') { $v = 'vi' }
     return $v
-}
-# Tu dong: tieng Viet neu Windows tieng Viet, dinh dang vi-VN hoac vung dat la Viet Nam (nhieu nguoi Viet dung
-# Windows tieng Anh); con lai tieng Anh.
-function Resolve-TWAutoLang {
-    if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'vi') { return 'vi' }
-    if ([Globalization.CultureInfo]::CurrentCulture.TwoLetterISOLanguageName -eq 'vi') { return 'vi' }
-    try { if ([string](Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction Stop).Nation -eq '251') { return 'vi' } } catch {}
-    return 'en'
 }
 function Get-TWLang {
     if ($env:LAWINDOWS_LANG -in 'vi', 'en') { return $env:LAWINDOWS_LANG }
-    $v = Get-TWLangSetting
-    if ($v -eq 'auto') { return (Resolve-TWAutoLang) }
-    return $v
+    return (Get-TWLangSetting)
 }
 function Initialize-TWLanguage([string]$Lang = (Get-TWLang)) {
     $script:TWLang = $Lang

@@ -99,6 +99,15 @@ $script:TWInteractive = -not $RenderTo
   <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
     <Setter Property="Background" Value="#1D2129"/><Setter Property="BorderBrush" Value="#2A303B"/><Setter Property="Margin" Value="0,0,8,8"/><Setter Property="Padding" Value="12,9"/>
   </Style>
+  <!-- Nut gat 2 lua chon (Sang/Toi, VI/EN) o thanh ben -->
+  <Style x:Key="SegBtn" TargetType="Button">
+    <Setter Property="Foreground" Value="#8B95A3"/><Setter Property="Background" Value="Transparent"/><Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontSize" Value="11.5"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="MinWidth" Value="40"/><Setter Property="Height" Value="24"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border Background="{TemplateBinding Background}" CornerRadius="11" Padding="10,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    </ControlTemplate></Setter.Value></Setter>
+    <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#2DD4BF"/></Trigger></Style.Triggers>
+  </Style>
   <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
     <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="5,2"/><Setter Property="Margin" Value="6,0,0,0"/>
     <Setter Property="Foreground" Value="#8B95A3"/><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="12"/>
@@ -567,15 +576,27 @@ $script:TWInteractive = -not $RenderTo
         <Border DockPanel.Dock="Top" Height="1" Background="#1A1F27" Margin="18,0,18,12"/>
         <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16">
           <Border Height="1" Background="#1A1F27" Margin="0,0,0,12"/>
-          <DockPanel>
-            <Button Name="ThemeBtn" DockPanel.Dock="Right" Style="{StaticResource IconBtn}" FontSize="15" Margin="8,0,0,0" VerticalAlignment="Center"/>
-            <Border CornerRadius="15" Background="#161A21" BorderBrush="#262C36" BorderThickness="1" Padding="11,6">
-              <StackPanel Orientation="Horizontal">
-                <Ellipse Name="AdminDot" Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center"/>
-                <TextBlock Name="AdminInfo" Margin="8,0,0,0" FontSize="12" Foreground="#AEB5C0" TextTrimming="CharacterEllipsis"/>
-              </StackPanel>
+          <Border CornerRadius="15" Background="#161A21" BorderBrush="#262C36" BorderThickness="1" Padding="11,6">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Name="AdminDot" Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center"/>
+              <TextBlock Name="AdminInfo" Margin="8,0,0,0" FontSize="12" Foreground="#AEB5C0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Border>
+          <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border CornerRadius="13" Background="#161A21" BorderBrush="#262C36" BorderThickness="1" Padding="2">
+              <UniformGrid Columns="2">
+                <Button Name="ThemeLightBtn" Style="{StaticResource SegBtn}" FontFamily="Segoe MDL2 Assets" FontSize="13" Content="&#xE706;" ToolTip="Giao diện Sáng"/>
+                <Button Name="ThemeDarkBtn" Style="{StaticResource SegBtn}" FontFamily="Segoe MDL2 Assets" FontSize="13" Content="&#xE708;" ToolTip="Giao diện Tối"/>
+              </UniformGrid>
             </Border>
-          </DockPanel>
+            <Border Grid.Column="2" CornerRadius="13" Background="#161A21" BorderBrush="#262C36" BorderThickness="1" Padding="2">
+              <UniformGrid Columns="2">
+                <Button Name="LangViBtn" Style="{StaticResource SegBtn}" Content="VI"/>
+                <Button Name="LangEnBtn" Style="{StaticResource SegBtn}" Content="EN"/>
+              </UniformGrid>
+            </Border>
+          </Grid>
           <TextBlock Name="SysInfo" Foreground="#6B7280" FontSize="11" Margin="4,10,0,0" TextWrapping="Wrap"/>
           <TextBlock Foreground="#6B7280" FontSize="11" Margin="4,4,0,0">Phát triển bởi <Hyperlink NavigateUri="https://linhanhdigital.com" ToolTip="linhanhdigital.com">Linh Anh Digital</Hyperlink></TextBlock>
         </StackPanel>
@@ -1779,7 +1800,6 @@ $script:TWInteractive = -not $RenderTo
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                       <TextBlock Text="Ngôn ngữ:" Width="80" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
                       <ComboBox Name="AboutLangCombo" Width="200">
-                        <ComboBoxItem Content="Tự động" Tag="auto" ToolTip="Tiếng Việt nếu Windows dùng tiếng Việt hoặc vùng Việt Nam, còn lại tiếng Anh"/>
                         <ComboBoxItem Content="Tiếng Việt" Tag="vi"/>
                         <ComboBoxItem Content="English" Tag="en"/>
                       </ComboBox>
@@ -4386,11 +4406,17 @@ function Update-ThemeControls {
     $script:ThemeSync = $true
     foreach ($it in $ui.AboutThemeCombo.Items) { if ([string]$it.Tag -eq $script:TWThemeMode) { $ui.AboutThemeCombo.SelectedItem = $it } }
     $script:ThemeSync = $false
-    $ui.ThemeBtn.Content = TT $(if ($script:TWLight) { [string][char]0xE708 } else { [string][char]0xE706 })
-    $ui.ThemeBtn.ToolTip = TT $($(if ($script:TWLight) { 'Chuyển sang giao diện Tối' } else { 'Chuyển sang giao diện Sáng' }) + ' (chọn "Tự động" ở trang Giới thiệu)')
+    Set-SegSelected $ui.ThemeLightBtn $script:TWLight
+    Set-SegSelected $ui.ThemeDarkBtn (-not $script:TWLight)
+}
+# Nut gat o thanh ben: lua chon dang dung to mau nhan
+function Set-SegSelected($Btn, [bool]$On) {
+    if ($On) { $Btn.Background = (TWC '#134E4A'); $Btn.Foreground = (TWC '#F0FDFA') }
+    else { $Btn.ClearValue([System.Windows.Controls.Control]::BackgroundProperty); $Btn.ClearValue([System.Windows.Controls.Control]::ForegroundProperty) }
 }
 Update-ThemeControls
-$ui.ThemeBtn.Add_Click({ Invoke-UI { Set-TWThemeMode $(if ($script:TWLight) { 'dark' } else { 'light' }) } })
+$ui.ThemeLightBtn.Add_Click({ Invoke-UI { Set-TWThemeMode 'light' } })
+$ui.ThemeDarkBtn.Add_Click({ Invoke-UI { Set-TWThemeMode 'dark' } })
 $ui.AboutThemeCombo.Add_SelectionChanged({
     if ($script:ThemeSync -or -not $ui.AboutThemeCombo.SelectedItem) { return }
     $m = [string]$ui.AboutThemeCombo.SelectedItem.Tag
@@ -4398,18 +4424,28 @@ $ui.AboutThemeCombo.Add_SelectionChanged({
 })
 
 # ================= Ngon ngu =================
-$script:ThemeSync = $true
-foreach ($it in $ui.AboutLangCombo.Items) { if ([string]$it.Tag -eq (Get-TWLangSetting)) { $ui.AboutLangCombo.SelectedItem = $it } }
-$script:ThemeSync = $false
-$ui.AboutLangCombo.Add_SelectionChanged({
-    if ($script:ThemeSync -or -not $ui.AboutLangCombo.SelectedItem) { return }
-    $m = [string]$ui.AboutLangCombo.SelectedItem.Tag
-    $st = Get-TWSettings; $st | Add-Member -NotePropertyName lang -NotePropertyValue $m -Force; Save-TWSettings $st
-    $new = if ($m -eq 'auto') { Resolve-TWAutoLang } else { $m }
-    if ($new -eq $script:TWLang) { return }
-    $q = if ($new -eq 'en') { "Switch LAWindows to English? LAWindows will restart.`n`nChuyển LAWindows sang tiếng Anh? LAWindows sẽ mở lại." } else { "Chuyển LAWindows sang tiếng Việt? LAWindows sẽ mở lại.`n`nSwitch LAWindows to Vietnamese? LAWindows will restart." }
+# Doi ngon ngu can mo lai LAWindows (chu trong giao dien duoc dich luc nap)
+function Set-TWLanguage([string]$Lang) {
+    $st = Get-TWSettings; $st | Add-Member -NotePropertyName lang -NotePropertyValue $Lang -Force; Save-TWSettings $st
+    Update-LangControls $Lang
+    if ($Lang -eq $script:TWLang) { return }
+    $q = if ($Lang -eq 'en') { "Switch LAWindows to English? LAWindows will restart.`n`nChuyển LAWindows sang tiếng Anh? LAWindows sẽ mở lại." } else { "Chuyển LAWindows sang tiếng Việt? LAWindows sẽ mở lại.`n`nSwitch LAWindows to Vietnamese? LAWindows will restart." }
     if ($script:Busy) { return }
     if (([System.Windows.MessageBox]::Show($window, $q, 'LAWindows', 'YesNo', 'Question')) -eq 'Yes') { Restart-TWApp }
+}
+function Update-LangControls([string]$Lang) {
+    $script:ThemeSync = $true
+    foreach ($it in $ui.AboutLangCombo.Items) { if ([string]$it.Tag -eq $Lang) { $ui.AboutLangCombo.SelectedItem = $it } }
+    $script:ThemeSync = $false
+    Set-SegSelected $ui.LangViBtn ($Lang -eq 'vi'); Set-SegSelected $ui.LangEnBtn ($Lang -eq 'en')
+}
+$ui.LangViBtn.ToolTip = 'Tiếng Việt'; $ui.LangEnBtn.ToolTip = 'English'
+Update-LangControls $script:TWLang
+$ui.LangViBtn.Add_Click({ Invoke-UI { Set-TWLanguage 'vi' } })
+$ui.LangEnBtn.Add_Click({ Invoke-UI { Set-TWLanguage 'en' } })
+$ui.AboutLangCombo.Add_SelectionChanged({
+    if ($script:ThemeSync -or -not $ui.AboutLangCombo.SelectedItem) { return }
+    Invoke-UI { Set-TWLanguage ([string]$ui.AboutLangCombo.SelectedItem.Tag) }
 })
 
 
