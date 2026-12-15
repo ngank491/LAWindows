@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 3.0.6
+
+- **Sức khỏe ổ đĩa đánh giá đúng hơn:** hiện số lỗi đọc không sửa được; ổ vẫn báo bình thường mà có lỗi đọc thì là "Nên xem" thay vì "Cần xử lý" (một số ổ cơ báo số này không chuẩn). Lời khuyên nói đúng lý do: hao mòn, quá nóng hay lỗi đọc.
+- **Card đồ họa tích hợp** (Intel HD, AMD APU) hiện "Dùng chung … RAM" thay vì "Đang dùng 32 KB VRAM".
+- Trang Bảo trì ghi đúng tần suất tự kiểm tra bản mới (tối đa mỗi giờ một lần khi mở).
+- Email liên hệ đổi thành hotro@linhanhdigital.com.
+
 ## 3.0.5
 
 - **Thống kê ẩn danh số máy đang dùng LAWindows:** mỗi ngày tối đa một lần, gửi mã máy ngẫu nhiên (tạo lần đầu chạy, không lấy từ phần cứng), phiên bản LAWindows, bản Windows, dung lượng RAM, số luồng CPU và ngôn ngữ. Không gửi tên máy, tên người dùng hay dữ liệu cá nhân; nơi nhận không lưu địa chỉ IP. Tắt được ở **Giới thiệu › Gửi thống kê ẩn danh**.
