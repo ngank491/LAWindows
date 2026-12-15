@@ -1,14 +1,15 @@
 <p align="center"><img src="data/logo.png" width="120" alt="LAWindows"></p>
 
 <h1 align="center">LAWindows</h1>
-<p align="center"><b>Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11</b> · giao diện tiếng Việt · chạy tốt trên máy cấu hình yếu</p>
+<p align="center"><b>Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11</b> · giao diện tiếng Việt & tiếng Anh · chạy tốt trên máy cấu hình yếu</p>
 <p align="center"><a href="../../releases/latest"><b>⬇️ Tải LAWindows.exe</b></a> · Phát triển bởi <a href="https://linhanhdigital.com">Linh Anh Digital</a></p>
+<p align="center"><b>Tiếng Việt</b> · <a href="README.en.md">English</a></p>
 
-LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn mở vào một ứng dụng. Giao diện tiếng Việt, chỉ một file `LAWindows.exe`, không cần cài thêm thư viện nào. Phần duyệt và xóa file viết bằng C# chạy nền nên vẫn nhanh và không làm đơ máy cấu hình yếu.
+LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn mở vào một ứng dụng. Giao diện tiếng Việt (có tiếng Anh), chỉ một file `LAWindows.exe`, không cần cài thêm thư viện nào. Phần duyệt và xóa file viết bằng C# chạy nền nên vẫn nhanh và không làm đơ máy cấu hình yếu.
 
 ## Tóm tắt chức năng
 
-- **Giao diện tối hiện đại:** menu bên trái, mỗi trang chia tab con; chạy tốt trên màn hình nhỏ.
+- **Giao diện hiện đại, sáng hoặc tối:** menu bên trái, mỗi trang chia tab con; chạy tốt trên màn hình nhỏ. **Tiếng Việt hoặc tiếng Anh**, đổi bất cứ lúc nào.
 - **Tổng quan:** CPU / RAM / GPU cập nhật trực tiếp, thông tin máy (serial, BIOS, bo mạch), hệ điều hành, card mạng, ổ cứng; **Tìm driver** theo hãng; chấm điểm máy 0–100 và **Tối ưu 1 chạm**.
 - **Dọn dẹp:** 37 mục rác (file tạm, Windows Update, Thùng rác, cache trình duyệt, Zalo, CapCut, Teams, Discord, cache lập trình, phiên bản cũ của ứng dụng), dung lượng thư mục, file trùng & lớn, lối tắt hỏng, driver cũ.
 - **Tối ưu:** 5 gói **tối ưu tự động** (Cơ bản, Văn phòng, Gaming, Bảo mật tối đa, Tốc độ tối đa); 35 tinh chỉnh lọc theo nhóm (giao diện, hiệu năng, bảo mật, riêng tư, Windows Update), mục nào cũng hoàn tác được; khởi động, dịch vụ & nguồn, tiến trình.
