@@ -1,13 +1,20 @@
 ﻿# LAWindows - Dashboard: thong tin phan cung, he dieu hanh, mang, o dia (chi doc) va muc dung CPU / RAM / GPU.
 
-# Doc thong tin tinh (chay o runspace nen: WMI mat 1-3 giay tren may yeu).
+# Doc thong tin tinh (chay o runspace nen). Toi uu cho may yeu:
+# - mot phien CIM dung chung, chi lay cot can (Win32_Processor day du mat ~1 giay vi tinh % tai, chon cot thi ~10 ms);
+# - card mang doc bang .NET thay Get-NetAdapter / Get-NetIPAddress (nap module mat 1-2 giay);
+# - o dia doc thang lop CIM Storage + DriveInfo thay Get-Disk / Get-Partition / Get-Volume (nhanh gap ~5 lan).
 $script:TWDashCollector = {
     $o = [ordered]@{}
-    $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
-    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
-    $bios = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue
-    $bb = Get-CimInstance Win32_BaseBoard -ErrorAction SilentlyContinue
-    $prod = Get-CimInstance Win32_ComputerSystemProduct -ErrorAction SilentlyContinue
+    $cim = $null; try { $cim = New-CimSession -ErrorAction Stop } catch {}
+    function Get-Q([string]$Query, [string]$Ns = 'root/cimv2') {
+        try { if ($cim) { @(Get-CimInstance -CimSession $cim -Namespace $Ns -Query $Query -ErrorAction Stop) } else { @(Get-CimInstance -Namespace $Ns -Query $Query -ErrorAction Stop) } } catch { @() }
+    }
+    $cs = (Get-Q 'SELECT Manufacturer,Model,TotalPhysicalMemory FROM Win32_ComputerSystem') | Select-Object -First 1
+    $os = (Get-Q 'SELECT Caption,OSArchitecture,InstallDate,LastBootUpTime FROM Win32_OperatingSystem') | Select-Object -First 1
+    $bios = (Get-Q 'SELECT SerialNumber,SMBIOSBIOSVersion FROM Win32_BIOS') | Select-Object -First 1
+    $bb = (Get-Q 'SELECT Product FROM Win32_BaseBoard') | Select-Object -First 1
+    $prod = (Get-Q 'SELECT Version FROM Win32_ComputerSystemProduct') | Select-Object -First 1
     $o.PcName = $env:COMPUTERNAME
     $o.User = $env:USERNAME
     $o.Maker = ([string]$cs.Manufacturer).Trim()
@@ -18,12 +25,12 @@ $script:TWDashCollector = {
     $o.Serial = ([string]$bios.SerialNumber).Trim()
     $o.Bios = ([string]$bios.SMBIOSBIOSVersion).Trim()
 
-    $cpu = @(Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue)
+    $cpu = @(Get-Q 'SELECT Name,NumberOfCores,NumberOfLogicalProcessors FROM Win32_Processor')
     $o.CpuName = (([string]($cpu | Select-Object -First 1).Name) -replace '\s+', ' ' -replace '\((R|TM)\)', '').Trim()
     $o.Cores = [int](($cpu | Measure-Object NumberOfCores -Sum).Sum)
     $o.Threads = [int](($cpu | Measure-Object NumberOfLogicalProcessors -Sum).Sum)
 
-    $mods = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue)
+    $mods = @(Get-Q 'SELECT Capacity,SMBIOSMemoryType,ConfiguredClockSpeed,Speed FROM Win32_PhysicalMemory')
     $o.RamTotal = [long]$cs.TotalPhysicalMemory
     $o.RamInstalled = [long](($mods | Measure-Object Capacity -Sum).Sum)
     $o.RamSticks = $mods.Count
@@ -42,7 +49,7 @@ $script:TWDashCollector = {
             if ($m) { $vram[[string]$p.DriverDesc] = [long]$m }
         }
     } catch {}
-    $o.Gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'Microsoft Basic|Remote Display|Virtual|Parsec|Meta Virtual' } | ForEach-Object {
+    $o.Gpus = @(Get-Q 'SELECT Name,DriverVersion,AdapterRAM FROM Win32_VideoController' | Where-Object { $_.Name -notmatch 'Microsoft Basic|Remote Display|Virtual|Parsec|Meta Virtual' } | ForEach-Object {
             $mem = if ($vram.ContainsKey([string]$_.Name)) { $vram[[string]$_.Name] } else { [long][uint32]$_.AdapterRAM }
             [pscustomobject]@{ Name = ([string]$_.Name).Trim(); Driver = [string]$_.DriverVersion; Vram = $mem }
         } | Sort-Object Vram -Descending)
@@ -65,40 +72,60 @@ $script:TWDashCollector = {
     # Mang: moi card dang co (ke ca VPN nhu Tailscale), card dang ket noi len truoc
     $o.Nets = @()
     try {
-        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop)
-        $o.Nets = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -ne 'Not Present' } | ForEach-Object {
-                $idx = $_.ifIndex
-                $ip = @($ips | Where-Object { $_.InterfaceIndex -eq $idx -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $_.IPAddress })
-                if (-not $ip) { $ip = @($ips | Where-Object { $_.InterfaceIndex -eq $idx } | ForEach-Object { $_.IPAddress }) }
-                [pscustomobject]@{ Name = $_.Name; Desc = $_.InterfaceDescription; Up = ($_.Status -eq 'Up'); Status = [string]$_.Status; Ip = ($ip -join ', '); Speed = [string]$_.LinkSpeed; Mac = [string]$_.MacAddress }
+        $o.Nets = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
+                $_.NetworkInterfaceType -notin 'Loopback', 'Tunnel' -and $_.Description -notmatch 'Wi-Fi Direct Virtual|WAN Miniport|Teredo|ISATAP|6to4|Kernel Debug|Pseudo-Interface'
+            } | ForEach-Object {
+                $all = @($_.GetIPProperties().UnicastAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' } | ForEach-Object { $_.Address.ToString() })
+                $ip = @($all | Where-Object { $_ -notlike '169.254.*' }); if (-not $ip) { $ip = $all }
+                $up = ($_.OperationalStatus -eq 'Up')
+                $bps = [double]$_.Speed
+                $speed = if ($bps -ge 1e9) { '{0:0.#} Gbps' -f ($bps / 1e9) } elseif ($bps -ge 1e6) { '{0:0.#} Mbps' -f ($bps / 1e6) } elseif ($bps -gt 0) { '{0:0} Kbps' -f ($bps / 1e3) } else { '' }
+                $mac = (($_.GetPhysicalAddress().GetAddressBytes() | ForEach-Object { $_.ToString('X2') }) -join '-')
+                [pscustomobject]@{ Name = $_.Name; Desc = $_.Description; Up = $up; Status = $(if ($up) { 'Up' } else { 'Disconnected' }); Ip = ($ip -join ', '); Speed = $speed; Mac = $mac }
             } | Sort-Object @{ e = { -not $_.Up } }, Name)
     } catch {}
 
     # O dia: o vat ly kem cac phan vung co ky tu o
     $o.Disks = @()
-    try {
-        $phys = @{}; foreach ($p in @(Get-PhysicalDisk -ErrorAction SilentlyContinue)) { $phys[[string]$p.DeviceId] = [string]$p.MediaType }
-        $parts = @(Get-Partition -ErrorAction Stop | Where-Object { $_.DriveLetter -and [int][char]$_.DriveLetter -gt 0 })
-        $o.Disks = @(Get-Disk -ErrorAction Stop | Sort-Object Number | ForEach-Object {
-                $n = $_.Number
-                $vols = @($parts | Where-Object { $_.DiskNumber -eq $n } | ForEach-Object {
-                        $v = Get-Volume -DriveLetter $_.DriveLetter -ErrorAction SilentlyContinue
-                        if ($v -and $v.Size) { [pscustomobject]@{ Letter = "$($_.DriveLetter):"; Label = [string]$v.FileSystemLabel; Size = [long]$v.Size; Free = [long]$v.SizeRemaining } }
-                    } | Sort-Object Letter)
-                [pscustomobject]@{ Number = $n; Name = ([string]$_.FriendlyName).Trim(); Size = [long]$_.Size; Media = $phys[[string]$n]; Bus = [string]$_.BusType; Volumes = $vols }
-            })
-    } catch {}
+    $st = 'root/Microsoft/Windows/Storage'
+    $mediaName = @{ 3 = 'HDD'; 4 = 'SSD'; 5 = 'SCM' }
+    $busName = @{ 1 = 'SCSI'; 2 = 'ATAPI'; 3 = 'ATA'; 4 = '1394'; 5 = 'SSA'; 6 = 'Fibre Channel'; 7 = 'USB'; 8 = 'RAID'; 9 = 'iSCSI'; 10 = 'SAS'; 11 = 'SATA'; 12 = 'SD'; 13 = 'MMC'; 15 = 'File Backed Virtual'; 16 = 'Storage Spaces'; 17 = 'NVMe' }
+    # Khi module Storage da nap, PowerShell doi MediaType / BusType / DriveLetter sang chu: nhan ca so lan chu
+    $nameOf = { param($v, $map) $t = [string]$v; $n = 0; if ([int]::TryParse($t, [ref]$n)) { [string]$map[$n] } elseif ($t -eq 'Unspecified') { '' } else { $t } }
+    $letterOf = { param($v) if ($null -eq $v) { return '' }; $t = [string]$v; $n = 0; if ([int]::TryParse($t, [ref]$n)) { if ($n -gt 0) { [string][char]$n } else { '' } } else { $t.Trim([char]0).Trim() } }
+    $phys = @{}; foreach ($p in (Get-Q 'SELECT DeviceId,MediaType FROM MSFT_PhysicalDisk' $st)) { $phys[[string]$p.DeviceId] = & $nameOf $p.MediaType $mediaName }
+    $parts = @(Get-Q 'SELECT DiskNumber,DriveLetter FROM MSFT_Partition' $st | Where-Object { & $letterOf $_.DriveLetter })
+    $o.Disks = @(Get-Q 'SELECT Number,FriendlyName,Size,BusType FROM MSFT_Disk' $st | Sort-Object Number | ForEach-Object {
+            $n = [int]$_.Number
+            $vols = @($parts | Where-Object { [int]$_.DiskNumber -eq $n } | ForEach-Object {
+                    $l = & $letterOf $_.DriveLetter
+                    try {
+                        $v = New-Object IO.DriveInfo "$l`:\"
+                        if ($v.IsReady -and $v.TotalSize) { [pscustomobject]@{ Letter = "$l`:"; Label = [string]$v.VolumeLabel; Size = [long]$v.TotalSize; Free = [long]$v.AvailableFreeSpace } }
+                    } catch {}
+                } | Sort-Object Letter)
+            [pscustomobject]@{ Number = $n; Name = ([string]$_.FriendlyName).Trim(); Size = [long]$_.Size; Media = $phys[[string]$n]; Bus = (& $nameOf $_.BusType $busName); Volumes = $vols }
+        })
     if (-not $o.Disks) {
         # Khong doc duoc thong tin o vat ly (thieu quyen): chi liet ke phan vung
-        $vols = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Letter = $_.DeviceID; Label = [string]$_.VolumeName; Size = [long]$_.Size; Free = [long]$_.FreeSpace } })
+        $vols = @(Get-Q 'SELECT DeviceID,VolumeName,Size,FreeSpace FROM Win32_LogicalDisk WHERE DriveType=3' | ForEach-Object { [pscustomobject]@{ Letter = $_.DeviceID; Label = [string]$_.VolumeName; Size = [long]$_.Size; Free = [long]$_.FreeSpace } })
         if ($vols) { $o.Disks = @([pscustomobject]@{ Number = -1; Name = 'Các phân vùng'; Size = [long](($vols | Measure-Object Size -Sum).Sum); Media = ''; Bus = ''; Volumes = $vols }) }
     }
+    if ($cim) { Remove-CimSession $cim -ErrorAction SilentlyContinue }
     [pscustomobject]$o
 }
 
 function Get-TWDashboardInfo {
     return @(Invoke-TWBackground -Script $script:TWDashCollector -Status 'Đang đọc thông tin máy…')[0]
 }
+# Ban luu lan doc truoc: mo trang Tong quan la hien ngay, roi doc lai so lieu moi o nen
+function Get-TWDashCachePath { Join-Path $script:TWDataDir 'dash-cache.xml' }
+function Read-TWDashCache {
+    $p = Get-TWDashCachePath
+    if (-not (Test-Path -LiteralPath $p)) { return $null }
+    try { return (Import-Clixml -LiteralPath $p) } catch { return $null }
+}
+function Save-TWDashCache($Info) { try { $Info | Export-Clixml -LiteralPath (Get-TWDashCachePath) -Depth 4 } catch {} }
 
 # Muc dung GPU: lay tu bo dem hieu nang qua WMI (ten lop khong doi theo ngon ngu Windows). Chay nen, khong chan giao dien.
 $script:TWGpuCollector = {

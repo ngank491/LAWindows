@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 3.0.4
+
+- **Tổng quan đọc thông tin máy nhanh hơn nhiều** (khoảng 5 giây xuống dưới 1 giây trên máy thử): chỉ lấy đúng cột cần từ WMI (thông tin CPU không còn chờ tính % tải), card mạng đọc bằng .NET, ổ cứng đọc thẳng lớp Storage thay vì nạp module. Thông tin lần trước được lưu lại nên mở trang là hiện ngay, rồi cập nhật số mới.
+- **Nút "Có bản mới" dưới số phiên bản cạnh logo:** hiện khi có bản mới, bấm để xem thay đổi và cập nhật; vẫn hiện kể cả khi đã chọn để sau. LAWindows kiểm tra bản mới mỗi lần mở (cách nhau ít nhất 1 giờ, trước đây 20 giờ).
+
 ## 3.0.3
 
 - **% CPU ở Tổng quan khớp với Task Manager:** dùng cùng bộ đếm "% Processor Utility" (tính theo xung nhịp thực tế). Trước đây trên laptop hạ xung (vd 0,8 GHz trên CPU 1,7 GHz) LAWindows báo cao gấp đôi Task Manager.

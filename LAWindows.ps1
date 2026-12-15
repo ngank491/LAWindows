@@ -548,6 +548,19 @@ $script:TWInteractive = -not $RenderTo
           <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="LAWindows" FontSize="20" FontWeight="Bold" Foreground="#2DD4BF"/>
             <TextBlock Name="SubTitle" Foreground="#6B7280" FontSize="11.5"/>
+            <Button Name="SideUpdateBtn" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,5,0,0" Cursor="Hand" ToolTip="Bấm để xem có gì mới và cập nhật">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Name="Bd" Background="#14B8A6" CornerRadius="9" Padding="8,2,9,3">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE896;" FontSize="10" Foreground="White" VerticalAlignment="Center" Margin="0,1,5,0"/>
+                      <ContentPresenter TextElement.Foreground="White" TextElement.FontSize="11" TextElement.FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#0D9488"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
           </StackPanel>
         </StackPanel>
         <Border DockPanel.Dock="Top" Height="1" Background="#1A1F27" Margin="18,0,18,12"/>
@@ -3287,11 +3300,18 @@ function Update-DashUptime {
 }
 function Get-TWOrDash($v) { $t = "$v".Trim(); if ($t) { $t } else { '–' } }
 
+# Mo trang: hien ngay ban luu lan truoc (neu co), roi doc lai o nen va cap nhat
 function Update-Dash {
+    if (-not $script:DashInfo) { $c = Read-TWDashCache; if ($c) { $script:DashInfo = $c; try { Show-DashInfo $c } catch {} } }
     Start-Busy 'Đang đọc cấu hình máy…'
     $d = Get-TWDashboardInfo
     if (-not $d) { Stop-Busy; return }
     $script:DashInfo = $d
+    Show-DashInfo $d
+    Save-TWDashCache $d
+    Stop-Busy
+}
+function Show-DashInfo($d) {
     $ui.DashPcName.Text = Get-TWOrDash $d.PcName
     $ui.DashMaker.Text = Get-TWOrDash $d.Maker
     $ui.DashModel.Text = Get-TWOrDash $d.Model
@@ -3364,7 +3384,6 @@ function Update-Dash {
         [void]$ui.DashDiskPanel.Children.Add($b)
     }
     Update-DashLive
-    Stop-Busy
 }
 
 # Cap nhat CPU / RAM moi 2 giay, GPU moi 4 giay (doc o runspace rieng, khong chan giao dien)
@@ -4208,7 +4227,17 @@ function Show-UpdateBanner($Info) {
     $script:UpdInfoLatest = $Info
     $ui.UpdateBanner.Content = "⬆ Có bản mới v$($Info.Latest)"
     $ui.UpdateBanner.Visibility = 'Visible'
+    Show-SideUpdateBadge $Info.Latest
 }
+# Nut nho duoi so phien ban (canh logo): hien khi biet co ban moi, ke ca khi da bam "De sau" o hop thoai cap nhat
+function Show-SideUpdateBadge([string]$Latest) {
+    if (-not $Latest -or (ConvertTo-TWVersionObj $Latest) -le (ConvertTo-TWVersionObj (Get-TWVersion))) { $ui.SideUpdateBtn.Visibility = 'Collapsed'; return }
+    $ui.SideUpdateBtn.Content = "Có bản mới v$Latest"
+    $ui.SideUpdateBtn.Visibility = 'Visible'
+}
+$ui.SideUpdateBtn.Add_Click({ Invoke-UI { if ($script:UpdInfoLatest) { Invoke-SelfUpdate $script:UpdInfoLatest } else { Invoke-ManualUpdateCheck } } })
+# Ban moi da biet tu lan kiem tra truoc: hien nut ngay khi mo
+try { Show-SideUpdateBadge ([string](Get-TWSettings).latestVersion) } catch {}
 function Invoke-SelfUpdate($Info) {
     $notes = if ($Info.Notes) { $Info.Notes.Trim() } else { '' }
     if ($notes.Length -gt 900) { $notes = $notes.Substring(0, 900) + '…' }
@@ -4230,7 +4259,7 @@ function Start-AutoUpdateCheck {
     if (-not $st.autoCheckUpdate) { return }
     $last = [datetime]::MinValue
     if ($st.lastUpdateCheck) { [void][datetime]::TryParseExact([string]$st.lastUpdateCheck, 'o', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind, [ref]$last) }
-    if (((Get-Date) - $last).TotalHours -lt 20) { return }
+    if (((Get-Date) - $last).TotalHours -lt 1) { return }
     try { $script:AutoUpdJob = Start-TWUpdateCheck } catch { return }
     $script:AutoUpdTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:AutoUpdTimer.Interval = [TimeSpan]::FromMilliseconds(700)
@@ -4240,8 +4269,13 @@ function Start-AutoUpdateCheck {
         if ($script:AutoUpdJob.Error) { return }
         try {
             $info = ConvertFrom-TWReleaseJson $script:AutoUpdJob.Text
-            $st = Get-TWSettings; $st.lastUpdateCheck = (Get-Date).ToString('o'); Save-TWSettings $st
-            if ($info.Newer -and $info.Latest -ne $st.skipVersion) { Show-UpdateBanner $info; Write-TWLog "Có bản mới LAWindows v$($info.Latest)" }
+            $st = Get-TWSettings; $st.lastUpdateCheck = (Get-Date).ToString('o')
+            $st | Add-Member -NotePropertyName latestVersion -NotePropertyValue $info.Latest -Force; Save-TWSettings $st
+            if ($info.Newer) {
+                $script:UpdInfoLatest = $info
+                Show-SideUpdateBadge $info.Latest
+                if ($info.Latest -ne $st.skipVersion) { Show-UpdateBanner $info; Write-TWLog "Có bản mới LAWindows v$($info.Latest)" }
+            }
         } catch {}
     })
     $script:AutoUpdTimer.Start()
@@ -4251,6 +4285,8 @@ function Invoke-ManualUpdateCheck {
     Start-Busy 'Đang kiểm tra…'
     try { $info = Test-TWUpdate } catch { Stop-Busy; [void](Show-Msg ("Không kiểm tra được: " + $_.Exception.Message + "`n(Nếu kho GitHub chưa có bản phát hành nào thì đây là bình thường.)") 'OK' 'Warning'); return }
     Stop-Busy
+    try { $st = Get-TWSettings; $st | Add-Member -NotePropertyName latestVersion -NotePropertyValue $info.Latest -Force; Save-TWSettings $st } catch {}
+    Show-SideUpdateBadge $info.Latest
     if ($info.Newer) { Show-UpdateBanner $info; Invoke-SelfUpdate $info } else { [void](Show-Msg "Bạn đang dùng bản mới nhất (v$($info.Current)).") }
 }
 $cfgRepo = (Get-TWUpdateConfig).repo
