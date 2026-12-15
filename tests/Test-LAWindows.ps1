@@ -35,6 +35,8 @@ $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 . "$root\lib\Backup.ps1"
 . "$root\lib\Presets.ps1"
 . "$root\lib\Setup.ps1"
+. "$root\lib\DirectInstall.ps1"
+. "$root\lib\Prereqs.ps1"
 Initialize-TWEnvironment
 
 $script:pass = 0; $script:fail = 0
@@ -610,6 +612,47 @@ Check 'winget: nhan ra App Installer qua cu / thieu' {
     if (-not (Get-TWWingetProblem)) { throw 'khong bao ly do' }
     Remove-Item Function:\Get-TWAppInstallerPackage; [void](Get-TWWingetPath -Refresh)
     "may nay: $real"
+}
+
+Check 'Cai truc tiep: doc manifest winget, chon bo cai' {
+    $y = @"
+PackageIdentifier: A.B
+PackageVersion: "1.2"
+InstallerType: nullsoft
+MinimumOSVersion: 10.0.0.0
+InstallerSwitches:
+  Silent: /S /x
+Installers:
+- Architecture: x86
+  InstallerUrl: https://a/x86.exe
+  InstallerSha256: aa
+- Architecture: x64
+  InstallerUrl: https://a/x64.exe
+  InstallerSha256: bb
+  InstallerSuccessCodes:
+  - 1
+- Architecture: x64
+  InstallerType: msi
+  InstallerUrl: https://a/new.msi
+  InstallerSha256: cc
+  MinimumOSVersion: 10.0.99999.0
+"@
+    $m = ConvertFrom-TWSimpleYaml $y
+    if ($m.PackageVersion -ne '1.2' -or @($m.Installers).Count -ne 3 -or $m.InstallerSwitches.Silent -ne '/S /x') { throw 'doc YAML sai' }
+    $sel = Select-TWInstaller $m ([version]'10.0.14393.0')
+    if ([Environment]::Is64BitOperatingSystem -and ($sel.Url -ne 'https://a/x64.exe' -or $sel.Sha256 -ne 'BB' -or $sel.SuccessCodes -notcontains 1)) { throw "chon sai: $($sel.Url)" }
+    if ((Get-TWSilentArgs 'msi' @{} 'C:\a.msi').Exe -notmatch 'msiexec') { throw 'msi sai' }
+    if ((Get-TWSilentArgs 'inno' @{} 'C:\a.exe').Args -notmatch 'VERYSILENT') { throw 'inno sai' }
+    $v = @('9.0', '10.1', '10.0.2', '1.15') | Sort-Object { Compare-TWVersionKey $_ } -Descending
+    if ($v[0] -ne '10.1' -or $v[-1] -ne '1.15') { throw "sap xep phien ban sai: $v" }
+    if ((Get-TWManifestPath 'Notepad++.Notepad++') -ne 'manifests/n/Notepad%2B%2B/Notepad%2B%2B') { throw 'duong dan manifest sai' }
+    'ok'
+}
+Check 'Thanh phan Windows: kiem tra thieu / du' {
+    $p = @(Get-TWPrereqStatus)
+    if ($p.Count -lt 8 -or @($p | Where-Object { -not $_.State }).Count) { throw 'thieu trang thai' }
+    $m = @(Get-TWMissingEssentials)
+    "$($p.Count) thanh phan, thieu: " + (@($p | Where-Object State -eq 'Thiếu' | ForEach-Object Key) -join ',') + " | can thiet thieu: $($m.Count)"
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

@@ -41,6 +41,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 . "$here\lib\Backup.ps1"
 . "$here\lib\Presets.ps1"
 . "$here\lib\Setup.ps1"
+. "$here\lib\DirectInstall.ps1"
+. "$here\lib\Prereqs.ps1"
 Initialize-TWEnvironment
 $script:TWInteractive = -not $RenderTo
 
@@ -1195,6 +1197,30 @@ $script:TWInteractive = -not $RenderTo
               </DockPanel>
             </TabItem>
 
+            <TabItem Name="TabPrereq" Header="Thành phần Windows" Tag="&#xE74C;">
+              <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                  <Button Name="PrqMissingBtn" Content="Chọn mục còn thiếu"/>
+                  <Button Name="PrqInstallBtn" Content="Cài mục đã chọn" Style="{StaticResource Primary}"/>
+                  <Button Name="PrqRefreshBtn" Content="Kiểm tra lại"/>
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Top" Name="PrqSummary" Style="{StaticResource Summary}" Margin="2,0,0,10"/>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Thư viện bổ trợ nhiều phần mềm cần mới chạy được (lỗi thiếu file .dll, phần mềm không mở). LAWindows tải trực tiếp từ Microsoft, chỉ cài file có chữ ký số hợp lệ của Microsoft, chạy được cả trên Windows 10 cũ không cập nhật."/>
+                <DataGrid Name="PrqGrid">
+                  <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="" Width="36" CellTemplate="{StaticResource CheckCell}"/>
+                    <DataGridTextColumn Header="Thành phần" Binding="{Binding Name}" Width="230"/>
+                    <DataGridTextColumn Header="Nhóm" Binding="{Binding Group}" Width="100"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status}" Width="130"/>
+                    <DataGridTextColumn Header="Phiên bản" Binding="{Binding Version}" Width="120"/>
+                    <DataGridTemplateColumn Header="Dùng cho" Width="*">
+                      <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Description}" Foreground="#9CA3AF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </DockPanel>
+            </TabItem>
+
             <TabItem Name="TabUpdates" Header="Cập nhật phần mềm" Tag="&#xE895;">
               <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
@@ -1728,7 +1754,16 @@ $script:TWInteractive = -not $RenderTo
                       <Button Name="AboutChangesBtn" Content="Có gì mới"/>
                     </WrapPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                      <TextBlock Text="Giao diện:" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
+                      <TextBlock Text="Chế độ nhẹ:" Width="80" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
+                      <ComboBox Name="AboutLiteCombo" Width="200">
+                        <ComboBoxItem Content="Tự động (máy yếu)" Tag="auto"/>
+                        <ComboBoxItem Content="Bật" Tag="on"/>
+                        <ComboBoxItem Content="Tắt" Tag="off"/>
+                      </ComboBox>
+                      <TextBlock Name="AboutLiteInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="420"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                      <TextBlock Text="Giao diện:" Width="80" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
                       <ComboBox Name="AboutThemeCombo" Width="200">
                         <ComboBoxItem Content="Theo Windows (mặc định)" Tag="auto"/>
                         <ComboBoxItem Content="Sáng" Tag="light"/>
@@ -1765,7 +1800,7 @@ $script:TWInteractive = -not $RenderTo
               </Border>
 
               <TextBlock Text="Lưu ý" Style="{StaticResource H2}" HorizontalAlignment="Left" Margin="2,4,0,8"/>
-              <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" LineHeight="19" Margin="2,0,0,12">LAWindows thay đổi cài đặt hệ thống nên hãy tạo điểm khôi phục (trang Bảo trì &amp; sao lưu) trước khi tinh chỉnh hay xóa driver. File bị xóa được chuyển vào Thùng rác và registry được sao lưu thành file .reg trước khi xóa. Mọi dữ liệu nằm trên máy này; LAWindows chỉ kết nối GitHub để kiểm tra bản mới và winget khi bạn cài hoặc cập nhật phần mềm.</TextBlock>
+              <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" LineHeight="19" Margin="2,0,0,12">LAWindows thay đổi cài đặt hệ thống nên hãy tạo điểm khôi phục (trang Bảo trì &amp; sao lưu) trước khi tinh chỉnh hay xóa driver. File bị xóa được chuyển vào Thùng rác và registry được sao lưu thành file .reg trước khi xóa. Mọi dữ liệu nằm trên máy này; LAWindows chỉ kết nối GitHub để kiểm tra bản mới, và tải từ winget / GitHub / Microsoft khi bạn cài phần mềm hoặc thành phần Windows.</TextBlock>
               <TextBlock Foreground="#8B95A3" FontSize="12" Margin="2,0,0,0">© 2026 LAWindows · Ý tưởng &amp; phát triển bởi <Hyperlink NavigateUri="https://linhanhdigital.com">Linh Anh Digital</Hyperlink> · Mã nguồn theo giấy phép MIT</TextBlock>
             </StackPanel>
           </ScrollViewer>
@@ -2507,13 +2542,12 @@ foreach ($k in $script:InstCats.Keys) {
     [void]$ui.InstCats.Children.Add((New-TWChip "$k ($($script:InstCats[$k]))" 'instcat' $k ($k -eq 'Tất cả') { param($s, $e) $script:InstCat = [string]$s.Tag; $script:InstView.Refresh() }))
 }
 function Update-InstInfo { $ui.InstInfo.Text = if (Get-TWWingetPath) { "Cài bằng winget, chế độ im lặng – $($script:InstRows.Count) phần mềm" } else { Get-TWWingetProblem } }
-Update-InstInfo
 # Chua co winget (Windows 10 cu, LTSC, may khong co Store): hoi roi tu cai tu GitHub cua Microsoft. Tra ve $true neu dung duoc winget.
-function Confirm-TWWinget {
+function Confirm-TWWinget([switch]$NoAsk) {
     if (Get-TWWingetPath -Refresh) { return $true }
     $why = Get-TWWingetProblem
     if ([Environment]::OSVersion.Version.Build -lt 17763) { [void](Show-Msg $why 'OK' 'Warning'); return $false }
-    if (-not (Confirm-Action "$why`n`nLAWindows cài winget từ bản phát hành chính thức của Microsoft trên GitHub (không cần Microsoft Store), kiểm tra mã SHA-256 trước khi cài. Tải khoảng 320 MB. Tiếp tục?")) { return $false }
+    if (-not $NoAsk -and -not (Confirm-Action "$why`n`nLAWindows cài winget từ bản phát hành chính thức của Microsoft trên GitHub (không cần Microsoft Store), kiểm tra mã SHA-256 trước khi cài. Tải khoảng 320 MB. Tiếp tục?")) { return $false }
     Start-Busy 'Đang cài winget…'
     try { [void](Install-TWWinget); Stop-Busy 'Đã cài winget'; Update-InstInfo; return $true }
     catch { Stop-Busy 'Không cài được winget'; Write-TWLog "Cài winget: $($_.Exception.Message)" 'ERROR'; [void](Show-Msg "Không cài được winget:`n$($_.Exception.Message)" 'OK' 'Warning'); Update-InstInfo; return $false }
@@ -2525,25 +2559,39 @@ function Update-InstallRows {
         $r.Status = if (Test-TWCatalogInstalled $r.Tag $script:AllApps) { 'Đã cài' } else { 'Chưa cài' }
     }
 }
+# Cai phan mem: dung winget neu co; Windows 10 cu (truoc 1809) hoac khi khong muon cai winget thi tai bo cai goc
+# tu link trong kho winget (kiem tra SHA-256). Thanh phan bo tro con thieu (Visual C++, WebView2, .NET) duoc cai truoc.
 function Install-InstRows($Rows, [switch]$Force) {
-    if (-not (Confirm-TWWinget)) { return }
+    $useWinget = [bool](Get-TWWingetPath -Refresh)
+    if (-not $useWinget -and [Environment]::OSVersion.Version.Build -ge 17763) {
+        $a = Show-Msg ("$(Get-TWWingetProblem)`n`nCó: cài winget trước (tải khoảng 320 MB một lần; sau đó cài và cập nhật phần mềm hàng loạt nhanh hơn).`nKhông: cài trực tiếp từng phần mềm từ bộ cài gốc.") 'YesNoCancel' 'Question'
+        if ([string]$a -eq 'Cancel') { return }
+        if ([string]$a -eq 'Yes') { $useWinget = Confirm-TWWinget -NoAsk }
+    }
+    if (-not $useWinget -and (Test-NeedAdmin)) { return }
+    $miss = @()
+    if (Test-TWAdmin) { try { $miss = @(Get-TWPrereqStatus | Where-Object { $_.Group -eq 'Cần thiết' -and $_.State -in 'Thiếu', 'Cũ' -and $_.Key -ne 'winget' }) } catch {} }
     $verb = if ($Force) { 'Cài lại' } else { 'Cài' }
-    $msg = "$verb $(@($Rows).Count) phần mềm bằng winget (chế độ im lặng):`n" + (Format-List @($Rows | ForEach-Object { $_.Name }) 15)
+    $how = if ($useWinget) { 'bằng winget' } else { 'từ bộ cài gốc (tải trực tiếp, kiểm tra mã SHA-256)' }
+    $msg = "$verb $(@($Rows).Count) phần mềm $how, chế độ im lặng:`n" + (Format-List @($Rows | ForEach-Object { $_.Name }) 15)
+    if ($miss) { $msg += "`n`nCài thêm thành phần Windows còn thiếu (nhiều phần mềm cần):`n" + (Format-List @($miss | ForEach-Object { $_.Name }) 10) }
     $msg += "`n`nLAWindows sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
     if (-not (Confirm-Action $msg)) { return }
     Start-Busy "Đang $($verb.ToLower()) phần mềm…"
+    $script:PrqNeedReboot = $false
+    if ($miss) { [void](Install-TWPrereqList $miss) }
     $ok = 0; $i = 0; $n = @($Rows).Count
     foreach ($r in $Rows) {
         $i++
         if ($script:TWCancel) { break }
         Set-TWProgress "Đang cài ($i/$n): $($r.Name) – tải về có thể mất vài phút" ($i / $n * 100)
         $r.Status = 'Đang cài…'
-        $res = Install-TWWingetPackage -Id $r.Tag.id -Force:$Force
+        $res = if ($useWinget) { Install-TWWingetPackage -Id $r.Tag.id -Force:$Force } else { Install-TWDirectPackage $r.Tag.id $r.Name }
         $r.Status = if ($res.Success) { 'Đã cài' } else { $res.Message }
         if ($res.Success) { $ok++; $r.Selected = $false }
     }
     Stop-Busy "Đã cài $ok/$n phần mềm"
-    [void](Show-Msg "Đã cài xong $ok/$n phần mềm. Xem cột Trạng thái và trang Nhật ký để biết chi tiết.")
+    [void](Show-Msg ("Đã cài xong $ok/$n phần mềm. Xem cột Trạng thái và trang Nhật ký để biết chi tiết." + $(if ($script:PrqNeedReboot) { "`n`nMột số thành phần Windows cần khởi động lại máy." } else { '' })))
 }
 $ui.InstNoneBtn.Add_Click({ foreach ($r in $script:InstRows) { $r.Selected = $false } })
 $ui.InstRefreshBtn.Add_Click({ Invoke-UI { Update-AppList } })
@@ -2797,6 +2845,9 @@ $ui.ImportBtn.Add_Click({ Invoke-UI {
 $script:UpdRows = New-Collection
 $ui.UpdGrid.ItemsSource = $script:UpdRows
 function Invoke-UpdScan {
+    if (-not (Get-TWWingetPath) -and [Environment]::OSVersion.Version.Build -lt 17763) {
+        $ui.UpdInfo.Text = 'Windows này không dùng được winget nên không quét bản mới hàng loạt được. Để lên bản mới: vào Thư viện phần mềm, bấm "Cài lại" ở phần mềm cần cập nhật.'; return
+    }
     if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = (Get-TWWingetProblem) + ' Bấm Kiểm tra lại để cài winget.'; if ($script:UpdAskWinget) { if (-not (Confirm-TWWinget)) { return } } else { $script:UpdAskWinget = $true; return } }
     Start-Busy 'Đang kiểm tra bản cập nhật…'
     $list = Get-TWWingetUpgrades
@@ -3317,7 +3368,7 @@ function Update-DashLive {
     $j = $script:GpuJob
     if ($j -and $j.Handle.IsCompleted) {
         $r = $null
-        try { $r = @($j.PS.EndInvoke($j.Handle))[0] } catch {} finally { $j.PS.Dispose() }
+        try { $r = @($j.PS.EndInvoke($j.Handle))[0]; $j.PS.Streams.ClearStreams() } catch { $j.PS.Dispose(); $script:GpuPS = $null }
         $script:GpuJob = $null
         if ($r -and $r.Util -ge 0) {
             $script:GpuOk = $true
@@ -3327,14 +3378,15 @@ function Update-DashLive {
         } elseif (-not $script:GpuOk) { $ui.DashGpuPct.Text = 'N/A' }
     }
     $script:DashTick++
-    if (-not $script:GpuJob -and ($script:DashTick % 2 -eq 1)) {
-        $ps = [powershell]::Create(); [void]$ps.AddScript($script:TWGpuCollector.ToString())
-        $script:GpuJob = @{ PS = $ps; Handle = $ps.BeginInvoke() }
+    if (-not $script:GpuJob -and ($script:DashTick % $(if ($script:TWLite) { 5 } else { 2 }) -eq 1)) {
+        # Dung lai mot runspace: tao moi moi lan rat ton CPU tren may yeu
+        if (-not $script:GpuPS) { $script:GpuPS = [powershell]::Create(); [void]$script:GpuPS.AddScript($script:TWGpuCollector.ToString()) }
+        $script:GpuJob = @{ PS = $script:GpuPS; Handle = $script:GpuPS.BeginInvoke() }
     }
 }
 $script:DashTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:DashTimer.Interval = [TimeSpan]::FromSeconds(2)
-$script:DashTimer.Add_Tick({ if ((Get-ActiveLeaf) -eq 'TabDash' -and $window.IsVisible -and $script:TabLoaded['TabDash']) { try { Update-DashLive } catch {} } })
+$script:DashTimer.Add_Tick({ if ((Get-ActiveLeaf) -eq 'TabDash' -and $window.IsVisible -and $window.WindowState -ne 'Minimized' -and $script:TabLoaded['TabDash']) { try { Update-DashLive } catch {} } })
 
 # Nut chep (Model / Bo mach / Serial) va Tim driver
 $ui.DashPcCard.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler] {
@@ -4046,6 +4098,53 @@ $ui.LicCleanBtn.Add_Click({ Invoke-UI {
     foreach ($n in 'LicClrUpk', 'LicClrKms', 'LicClrRearm') { $ui[$n].IsChecked = $false }
 } })
 
+# ================= Thanh phan Windows (thu vien bo tro) =================
+$script:PrqRows = New-Collection
+$ui.PrqGrid.ItemsSource = $script:PrqRows
+function Update-PrqList {
+    Start-Busy 'Đang kiểm tra thành phần Windows…'
+    $items = @(Get-TWPrereqStatus)
+    $script:PrqRows.Clear()
+    foreach ($p in $items) {
+        $r = New-Row; $r.Name = $p.Name; $r.Group = $p.Group; $r.Version = $p.Version; $r.Description = $p.Desc; $r.Tag = $p
+        $r.Status = switch ($p.State) { 'Cũ' { 'Bản cũ – nên cập nhật' } 'Không hỗ trợ' { 'Windows quá cũ' } default { $p.State } }
+        $script:PrqRows.Add($r)
+    }
+    $miss = @($items | Where-Object { $_.State -in 'Thiếu', 'Cũ' })
+    $need = @($miss | Where-Object Group -eq 'Cần thiết')
+    $ui.PrqSummary.Text = if ($miss) { "Còn thiếu $($miss.Count) thành phần ($($need.Count) cần thiết)" } else { 'Máy đã đủ thành phần bổ trợ' }
+    Stop-Busy $ui.PrqSummary.Text
+}
+# Cai danh sach thanh phan (doi tuong tu Get-TWPrereqStatus); tra ve so muc thanh cong
+function Install-TWPrereqList($Items) {
+    $ok = 0; $i = 0; $n = @($Items).Count; $reboot = $false
+    foreach ($p in $Items) {
+        $i++; if ($script:TWCancel) { break }
+        Set-TWProgress "Đang cài thành phần ($i/$n): $($p.Name)" ($i / $n * 100)
+        $row = $script:PrqRows | Where-Object { $_.Tag.Key -eq $p.Key } | Select-Object -First 1
+        if ($row) { $row.Status = 'Đang cài…' }
+        $res = Install-TWPrereq $p
+        if ($row) { $row.Status = $res.Message }
+        if ($res.Success) { $ok++; if ($res.Message -match 'khởi động lại') { $reboot = $true } }
+    }
+    $script:PrqNeedReboot = $script:PrqNeedReboot -or $reboot
+    return $ok
+}
+$ui.PrqRefreshBtn.Add_Click({ Invoke-UI { Update-PrqList } })
+$ui.PrqMissingBtn.Add_Click({ foreach ($r in $script:PrqRows) { $r.Selected = ($r.Tag.State -in 'Thiếu', 'Cũ') } })
+$ui.PrqInstallBtn.Add_Click({ Invoke-UI {
+    $sel = @(Get-Checked $script:PrqRows | Where-Object { $_.Tag.State -ne 'Không hỗ trợ' } | ForEach-Object { $_.Tag })
+    if (-not $sel) { [void](Show-Msg 'Hãy tick chọn thành phần cần cài (bấm "Chọn mục còn thiếu").'); return }
+    if (Test-NeedAdmin) { return }
+    if (-not (Confirm-Action ("Tải từ Microsoft và cài:`n" + (Format-List @($sel | ForEach-Object { $_.Name }) 20) + "`n`nCó thể mất vài phút, máy cần Internet. Tiếp tục?"))) { return }
+    Start-Busy 'Đang cài thành phần Windows…'
+    $script:PrqNeedReboot = $false
+    $ok = Install-TWPrereqList $sel
+    Stop-Busy "Đã cài $ok/$($sel.Count) thành phần"
+    Update-PrqList
+    [void](Show-Msg ("Đã cài $ok/$($sel.Count) thành phần. Xem cột Trạng thái và trang Nhật ký." + $(if ($script:PrqNeedReboot) { "`n`nCần khởi động lại máy để hoàn tất." } else { '' })))
+} })
+
 $script:TabLoaders = @{
     TabPrint   = {
         if (-not $ui.PrnRoleHost.IsChecked -and -not $ui.PrnRoleClient.IsChecked) {
@@ -4057,7 +4156,8 @@ $script:TabLoaders = @{
         Update-PrnList
     }
     TabApps    = { Update-AppList }
-    TabInstall = { if (-not $script:TabLoaded['TabApps']) { $script:TabLoaded['TabApps'] = $true; Update-AppList } else { Update-InstallRows } }
+    TabInstall = { Update-InstInfo; if (-not $script:TabLoaded['TabApps']) { $script:TabLoaded['TabApps'] = $true; Update-AppList } else { Update-InstallRows } }
+    TabPrereq  = { Update-PrqList }
     TabUpdates = { Invoke-UpdScan }
     TabStartup = { Update-StartupList }
     TabTweaks  = { Update-TweakStatus }
@@ -4198,6 +4298,32 @@ $ui.AboutThemeCombo.Add_SelectionChanged({
     if ($script:ThemeSync -or -not $ui.AboutThemeCombo.SelectedItem) { return }
     $m = [string]$ui.AboutThemeCombo.SelectedItem.Tag
     Invoke-UI { Set-TWThemeMode $m }
+})
+
+
+# ================= Che do nhe cho may cau hinh yeu =================
+# Tu dong bat khi may <= 2 luong CPU hoac <= 4 GB RAM: cap nhat so lieu thua hon, do GPU it hon.
+$script:TWLiteMode = [string](Get-TWSettings).lite
+if ($script:TWLiteMode -notin 'on', 'off') { $script:TWLiteMode = 'auto' }
+function Test-TWLowEndPc {
+    $ram = 8GB; try { $ram = (Get-TWMemoryStatus).Total } catch {}
+    return ([Environment]::ProcessorCount -le 2 -or $ram -le 4.3GB)
+}
+function Set-TWLiteEffective {
+    $script:TWLite = if ($script:TWLiteMode -eq 'auto') { [bool](Test-TWLowEndPc) } else { $script:TWLiteMode -eq 'on' }
+    $script:DashTimer.Interval = [TimeSpan]::FromSeconds($(if ($script:TWLite) { 4 } else { 2 }))
+    $script:ProcTimer.Interval = [TimeSpan]::FromSeconds($(if ($script:TWLite) { 10 } else { 5 }))
+    $script:ThemeSync = $true
+    foreach ($it in $ui.AboutLiteCombo.Items) { if ([string]$it.Tag -eq $script:TWLiteMode) { $ui.AboutLiteCombo.SelectedItem = $it } }
+    $script:ThemeSync = $false
+    $ui.AboutLiteInfo.Text = if ($script:TWLite) { 'Đang bật: số liệu Tổng quan cập nhật mỗi 4 giây, đo GPU 20 giây/lần, danh sách tiến trình 10 giây/lần.' } elseif ($script:TWLiteMode -eq 'auto') { 'Đang tắt – máy đủ mạnh.' } else { 'Đang tắt.' }
+}
+Set-TWLiteEffective
+$ui.AboutLiteCombo.Add_SelectionChanged({
+    if ($script:ThemeSync -or -not $ui.AboutLiteCombo.SelectedItem) { return }
+    $m = [string]$ui.AboutLiteCombo.SelectedItem.Tag
+    $st = Get-TWSettings; $st | Add-Member -NotePropertyName lite -NotePropertyValue $m -Force; Save-TWSettings $st
+    $script:TWLiteMode = $m; Set-TWLiteEffective
 })
 
 # ================= Nhat ky =================

@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 3.0.2
+
+- **Cài phần mềm trên Windows 10 cũ (trước bản 1809), không cần winget:** LAWindows lấy link bộ cài gốc, mã SHA-256 và tham số cài im lặng từ kho manifest chính thức của winget trên GitHub, tải về, kiểm tra rồi cài. Bản mới nhất đòi Windows mới hơn thì tự lùi về bản cũ hơn chạy được. Phần mềm portable (UniKey, EVKey…) được chép vào Program Files, tạo lối tắt và gỡ được như phần mềm thường. Máy Windows 10 1809+ chưa có winget được hỏi: cài winget hay cài trực tiếp.
+- **Mới – Thư viện phần mềm › Thành phần Windows:** kiểm tra và cài thư viện bổ trợ còn thiếu: Visual C++ 2015–2022, 2013, 2012, 2010, 2008 (x64/x86), .NET Framework 4.8, WebView2 Runtime, DirectX 9.0c, .NET Desktop Runtime 8, winget. Tải thẳng từ Microsoft, chỉ cài file có chữ ký số hợp lệ của Microsoft. Khi cài phần mềm, thành phần cần thiết còn thiếu được cài luôn. Trang Sức khỏe máy báo thành phần còn thiếu.
+- **Chế độ nhẹ cho máy yếu** (Giới thiệu › Chế độ nhẹ, mặc định tự bật khi máy ≤ 2 luồng CPU hoặc ≤ 4 GB RAM): số liệu Tổng quan cập nhật thưa hơn, đo GPU ít hơn; luôn dừng cập nhật khi cửa sổ thu nhỏ. Đo GPU dùng lại một luồng nền thay vì tạo mới mỗi lần; khởi động nhanh hơn (không đọc gói App Installer lúc mở).
+- **Cập nhật phần mềm** trên Windows không dùng được winget: hướng dẫn dùng nút "Cài lại" ở Thư viện để lên bản mới.
+
 ## 3.0.1
 
 - **Sửa:** trên Windows 10 bản cũ (hoặc máy không có Microsoft Store), bấm Cài trong Thư viện phần mềm mở Microsoft Store đòi cài "App Installer". LAWindows giờ nhận ra winget thiếu hoặc quá cũ và tự cài winget từ bản phát hành chính thức của Microsoft trên GitHub (kiểm tra SHA-256, không cần Store). Windows 10 cũ hơn bản 1809 được báo rõ cần cập nhật Windows.

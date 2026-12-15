@@ -12,6 +12,7 @@ function Get-TWHealthFacts {
     try { $ssd = Test-TWPathOnSsd $env:SystemDrive; $f.SystemHdd = $(if ($null -eq $ssd) { $null } else { -not $ssd }) } catch { $f.SystemHdd = $null }
     try { $f.Schedule = [bool](Get-TWCleanSchedule) } catch { $f.Schedule = $false }
     try { $f.UpdatePausedUntil = Get-TWUpdatePause } catch { $f.UpdatePausedUntil = $null }
+    try { $f.MissingPrereqs = @(Get-TWMissingEssentials) } catch { $f.MissingPrereqs = $null }
     return $f
 }
 
@@ -55,6 +56,11 @@ function Get-TWHealthScore([hashtable]$Facts) {
         $fs = if ($Facts.FastStartup -and $d -ge 1) { ' Máy bật Fast Startup nên Tắt máy rồi bật lại không tính là khởi động lại – hãy chọn Restart.' } else { '' }
         if ($Facts.UptimeDays -ge 7) { $items.Add((New-TWHealthItem 'Khởi động lại' $txt 'Nên xem' ('Khởi động lại (Restart) để Windows dọn bộ nhớ và hoàn tất cập nhật.' + $fs) '' 5)) }
         else { $items.Add((New-TWHealthItem 'Khởi động lại' $txt 'Tốt' $fs.Trim() '' 0)) }
+    }
+    if ($null -ne $Facts.MissingPrereqs) {
+        $mp = @($Facts.MissingPrereqs)
+        if ($mp.Count) { $items.Add((New-TWHealthItem 'Thành phần Windows' "Thiếu $($mp -join ', ')" 'Nên xem' 'Nhiều phần mềm cần các thư viện này mới chạy được. Cài ở Thư viện phần mềm › Thành phần Windows.' 'TabPrereq' 5)) }
+        else { $items.Add((New-TWHealthItem 'Thành phần Windows' 'Đủ thư viện cần thiết' 'Tốt' '' 'TabPrereq' 0)) }
     }
     if ($Facts.Schedule) { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Đã đặt lịch' 'Tốt' '' 'TabClean' 0)) }
     else { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Chưa đặt lịch' 'Thông tin' 'Đặt lịch ở tab Dọn rác để máy luôn gọn.' 'TabClean' 0)) }

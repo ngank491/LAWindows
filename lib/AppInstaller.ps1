@@ -30,10 +30,10 @@ function Get-TWWingetPath([switch]$Refresh) {
 function Get-TWWingetProblem {
     if (Get-TWWingetPath) { return '' }
     $build = [Environment]::OSVersion.Version.Build
-    if ($build -lt 17763) { return "Windows 10 bản quá cũ (build $build) – winget cần Windows 10 1809 (build 17763) trở lên. Hãy cập nhật Windows." }
+    if ($build -lt 17763) { return "Windows này (build $build) không dùng được winget – LAWindows cài trực tiếp từ bộ cài gốc của từng phần mềm (kiểm tra mã SHA-256)." }
     $pkg = Get-TWAppInstallerPackage
-    if ($pkg -and $pkg -isnot [string]) { return "App Installer trên máy quá cũ ($($pkg.Version)) – LAWindows sẽ cài bản mới." }
-    return 'Máy chưa có winget – LAWindows sẽ tự cài (khoảng 320 MB, từ GitHub của Microsoft).'
+    if ($pkg -and $pkg -isnot [string]) { return "App Installer trên máy quá cũ ($($pkg.Version)) – khi cài, LAWindows hỏi cập nhật winget hoặc cài trực tiếp từ bộ cài gốc." }
+    return 'Máy chưa có winget – khi cài, LAWindows hỏi cài winget hoặc cài trực tiếp từ bộ cài gốc.'
 }
 # Cai / cap nhat winget tu ban phat hanh chinh thuc tren GitHub (khong can Microsoft Store). Can Windows 10 1809+.
 function Install-TWWinget {
