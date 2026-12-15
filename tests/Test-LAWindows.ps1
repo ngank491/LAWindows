@@ -37,6 +37,7 @@ $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
 . "$root\lib\Setup.ps1"
 . "$root\lib\DirectInstall.ps1"
 . "$root\lib\Prereqs.ps1"
+. "$root\lib\Stats.ps1"
 Initialize-TWEnvironment
 
 $script:pass = 0; $script:fail = 0
@@ -653,6 +654,29 @@ Check 'Thanh phan Windows: kiem tra thieu / du' {
     if ($p.Count -lt 8 -or @($p | Where-Object { -not $_.State }).Count) { throw 'thieu trang thai' }
     $m = @(Get-TWMissingEssentials)
     "$($p.Count) thanh phan, thieu: " + (@($p | Where-Object State -eq 'Thiếu' | ForEach-Object Key) -join ',') + " | can thiet thieu: $($m.Count)"
+}
+
+Check 'Thong ke an danh: noi dung gui, ma may, POST' {
+    $j = Get-TWStatsPayload | ConvertFrom-Json
+    if ($j.id -notmatch '^[0-9a-f]{32}$' -or $j.v -ne (Get-TWVersion) -or -not $j.build) { throw 'thieu truong' }
+    if ((Get-TWInstallId) -ne $j.id) { throw 'ma may doi giua hai lan' }
+    $raw = Get-TWStatsPayload
+    foreach ($bad in $env:COMPUTERNAME, $env:USERNAME) { if ($bad -and $raw -match [regex]::Escape($bad)) { throw "lo thong tin: $bad" } }
+    function Get-TWUpdateConfig { [pscustomobject]@{ repo = 'x/y'; statsUrl = '' } }
+    if (Start-TWStatsPing) { throw 'khong co URL ma van gui' }
+    # Gui that toi may chu thu tren may nay
+    $port = Get-Random -Minimum 20000 -Maximum 60000
+    $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Start()
+    try {
+        $job = New-Object LAWindows.HttpJob; $job.Url = "http://localhost:$port/"; $job.Body = $raw; $job.Accept = '*/*'; [void]$job.Start()
+        $ctx = $l.GetContextAsync(); if (-not $ctx.Wait(10000)) { throw 'khong nhan duoc' }
+        $c = $ctx.Result; $body = (New-Object IO.StreamReader $c.Request.InputStream).ReadToEnd()
+        $b = [Text.Encoding]::UTF8.GetBytes('ok'); $c.Response.OutputStream.Write($b, 0, 2); $c.Response.Close()
+        [void]$job.Wait(10000)
+        if ($c.Request.HttpMethod -ne 'POST' -or $body -ne $raw -or $job.Text -ne 'ok' -or $job.Error) { throw "POST sai: $($c.Request.HttpMethod) $($job.Error)" }
+        if (-not (Complete-TWStatsPing $job) -or (Get-TWSettings).lastStatsPing -ne (Get-Date).ToString('yyyy-MM-dd')) { throw 'khong ghi ngay gui' }
+    } finally { $l.Stop() }
+    $raw
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

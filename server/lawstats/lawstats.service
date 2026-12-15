@@ -1,0 +1,20 @@
+[Unit]
+Description=LAWindows - nhan thong ke an danh so may dang dung (/opt/lawstats)
+After=network.target
+
+[Service]
+User=lawstats
+Group=lawstats
+ExecStart=/usr/bin/python3 -I /opt/lawstats/lawstats.py
+Environment=LAWSTATS_HOST=127.0.0.1 LAWSTATS_PORT=8791 LAWSTATS_DB=/var/lib/lawstats/stats.db
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=full
+ProtectHome=yes
+MemoryLimit=80M
+
+[Install]
+WantedBy=multi-user.target

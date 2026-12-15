@@ -43,6 +43,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 . "$here\lib\Setup.ps1"
 . "$here\lib\DirectInstall.ps1"
 . "$here\lib\Prereqs.ps1"
+. "$here\lib\Stats.ps1"
 Initialize-TWEnvironment
 $script:TWInteractive = -not $RenderTo
 
@@ -1783,6 +1784,8 @@ $script:TWInteractive = -not $RenderTo
                         <ComboBoxItem Content="Tối" Tag="dark"/>
                       </ComboBox>
                     </StackPanel>
+                    <CheckBox Name="AboutStatsChk" Margin="0,12,0,0" Content="Gửi thống kê ẩn danh để đếm số máy đang dùng LAWindows"/>
+                    <TextBlock Name="AboutStatsInfo" Style="{StaticResource Hint}" Margin="26,3,0,0" TextWrapping="Wrap" MaxWidth="640" Text="Mỗi ngày tối đa một lần: mã máy ngẫu nhiên (không lấy từ phần cứng), phiên bản LAWindows, bản Windows, dung lượng RAM, số luồng CPU, ngôn ngữ. Không gửi tên máy, tên người dùng hay dữ liệu cá nhân."/>
                   </StackPanel>
                 </DockPanel>
               </Border>
@@ -1813,7 +1816,7 @@ $script:TWInteractive = -not $RenderTo
               </Border>
 
               <TextBlock Text="Lưu ý" Style="{StaticResource H2}" HorizontalAlignment="Left" Margin="2,4,0,8"/>
-              <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" LineHeight="19" Margin="2,0,0,12">LAWindows thay đổi cài đặt hệ thống nên hãy tạo điểm khôi phục (trang Bảo trì &amp; sao lưu) trước khi tinh chỉnh hay xóa driver. File bị xóa được chuyển vào Thùng rác và registry được sao lưu thành file .reg trước khi xóa. Mọi dữ liệu nằm trên máy này; LAWindows chỉ kết nối GitHub để kiểm tra bản mới, và tải từ winget / GitHub / Microsoft khi bạn cài phần mềm hoặc thành phần Windows.</TextBlock>
+              <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" LineHeight="19" Margin="2,0,0,12">LAWindows thay đổi cài đặt hệ thống nên hãy tạo điểm khôi phục (trang Bảo trì &amp; sao lưu) trước khi tinh chỉnh hay xóa driver. File bị xóa được chuyển vào Thùng rác và registry được sao lưu thành file .reg trước khi xóa. Mọi dữ liệu nằm trên máy này; LAWindows chỉ kết nối GitHub để kiểm tra bản mới, tải từ winget / GitHub / Microsoft khi bạn cài phần mềm hoặc thành phần Windows, và gửi thống kê ẩn danh mỗi ngày một lần (tắt được ở mục trên).</TextBlock>
               <TextBlock Foreground="#8B95A3" FontSize="12" Margin="2,0,0,0">© 2026 LAWindows · Ý tưởng &amp; phát triển bởi <Hyperlink NavigateUri="https://linhanhdigital.com">Linh Anh Digital</Hyperlink> · Mã nguồn theo giấy phép MIT</TextBlock>
             </StackPanel>
           </ScrollViewer>
@@ -4373,6 +4376,30 @@ $ui.AboutLiteCombo.Add_SelectionChanged({
     $script:TWLiteMode = $m; Set-TWLiteEffective
 })
 
+# ================= Thong ke an danh =================
+$script:ThemeSync = $true
+$ui.AboutStatsChk.IsChecked = Test-TWStatsEnabled
+$script:ThemeSync = $false
+if (-not (Get-TWStatsUrl)) { $ui.AboutStatsChk.IsEnabled = $false; $ui.AboutStatsInfo.Text = 'Bản này chưa cấu hình nơi nhận thống kê nên không gửi gì.' }
+$onStats = {
+    if ($script:ThemeSync) { return }
+    $st = Get-TWSettings; $st | Add-Member -NotePropertyName stats -NotePropertyValue ([bool]$ui.AboutStatsChk.IsChecked) -Force; Save-TWSettings $st
+    Write-TWLog $(if ($ui.AboutStatsChk.IsChecked) { 'Bật gửi thống kê ẩn danh' } else { 'Tắt gửi thống kê ẩn danh' })
+}
+$ui.AboutStatsChk.Add_Checked($onStats); $ui.AboutStatsChk.Add_Unchecked($onStats)
+function Start-StatsPingAsync {
+    try { $script:StatsJob = Start-TWStatsPing } catch { return }
+    if (-not $script:StatsJob) { return }
+    $script:StatsTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:StatsTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:StatsTimer.Add_Tick({
+        if (-not $script:StatsJob.Done) { return }
+        $script:StatsTimer.Stop()
+        try { [void](Complete-TWStatsPing $script:StatsJob) } catch {}
+    })
+    $script:StatsTimer.Start()
+}
+
 # ================= Nhat ky =================
 $ui.LogOpenBtn.Add_Click({ Start-Process explorer.exe "`"$script:TWDataDir`"" })
 $ui.LogClearBtn.Add_Click({ $ui.LogBox.Clear() })
@@ -4387,7 +4414,7 @@ $window.Add_ContentRendered({
         if (-not $RenderTo) { try { [void](Repair-TWBackgroundAppsPolicy) } catch {} }
         if (-not $RenderTo) { try { Invoke-TWLegacyCleanup } catch { Write-TWLog "Chuyển dữ liệu TidyWin cũ: $($_.Exception.Message)" 'WARN' } }
         Update-ScheduleInfo
-        if (-not $RenderTo) { Start-AutoUpdateCheck }
+        if (-not $RenderTo) { Start-AutoUpdateCheck; Start-StatsPingAsync }
         if (-not $RenderTo) { [void]$window.Dispatcher.BeginInvoke([Action] { Invoke-UI { Use-TabData 'TabDash' } }, [System.Windows.Threading.DispatcherPriority]::Background) }
     }
 })

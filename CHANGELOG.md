@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 3.0.5
+
+- **Thống kê ẩn danh số máy đang dùng LAWindows:** mỗi ngày tối đa một lần, gửi mã máy ngẫu nhiên (tạo lần đầu chạy, không lấy từ phần cứng), phiên bản LAWindows, bản Windows, dung lượng RAM, số luồng CPU và ngôn ngữ. Không gửi tên máy, tên người dùng hay dữ liệu cá nhân; nơi nhận không lưu địa chỉ IP. Tắt được ở **Giới thiệu › Gửi thống kê ẩn danh**.
+
 ## 3.0.4
 
 - **Tổng quan đọc thông tin máy nhanh hơn nhiều** (khoảng 5 giây xuống dưới 1 giây trên máy thử): chỉ lấy đúng cột cần từ WMI (thông tin CPU không còn chờ tính % tải), card mạng đọc bằng .NET, ổ cứng đọc thẳng lớp Storage thay vì nạp module. Thông tin lần trước được lưu lại nên mở trang là hiện ngay, rồi cập nhật số mới.

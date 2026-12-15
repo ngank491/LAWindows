@@ -187,6 +187,7 @@ LAWindows/
 │  ├─ Setup.ps1             # trang Thiết lập: bản quyền, định danh, tài khoản, cá nhân hóa, pin & nguồn
 │  ├─ DirectInstall.ps1     # cài phần mềm không cần winget (đọc manifest winget-pkgs)
 │  ├─ Prereqs.ps1           # thành phần Windows: Visual C++, .NET, WebView2, DirectX
+│  ├─ Stats.ps1             # thống kê ẩn danh số máy đang dùng (tắt được ở Giới thiệu)
 │  ├─ Backup.ps1            # sao lưu driver, hồ sơ Wi-Fi
 │  ├─ Projects.ps1          # thư mục build của dự án lập trình cũ
 │  └─ Updater.ps1           # tự cập nhật từ GitHub Releases
@@ -199,6 +200,7 @@ LAWindows/
 │  ├─ printfix.json         # mục sửa lỗi máy in và bảng mã lỗi → cách sửa
 │  ├─ presets.json          # các gói tối ưu tự động (bước tham chiếu id trong tweaks.json / cleaners.json)
 │  └─ update.json           # kho GitHub dùng để tự cập nhật
+├─ server/lawstats/        # nơi nhận thống kê ẩn danh (Python + SQLite, chạy trên server Oracle sau Caddy)
 └─ tests/Test-LAWindows.ps1   # kiểm thử: trên máy thật chỉ đọc, thao tác xóa chạy trong sandbox
 ```
 

@@ -578,6 +578,7 @@ namespace LAWindows {
     public class HttpJob : Job {
         public string Url; public string OutFile; public string Text; public int TimeoutMs = 30000;
         public string Accept = "application/vnd.github+json";
+        public string Body; public string ContentType = "application/json"; // Body khac null: gui POST
         protected override void Run() {
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
             var req = (HttpWebRequest)WebRequest.Create(Url);
@@ -585,6 +586,11 @@ namespace LAWindows {
             req.Accept = Accept;
             req.Timeout = TimeoutMs; req.ReadWriteTimeout = TimeoutMs;
             req.AllowAutoRedirect = true;
+            if (Body != null) {
+                var data = Encoding.UTF8.GetBytes(Body);
+                req.Method = "POST"; req.ContentType = ContentType; req.ContentLength = data.Length;
+                using (var rs = req.GetRequestStream()) rs.Write(data, 0, data.Length);
+            }
             using (var resp = (HttpWebResponse)req.GetResponse())
             using (var s = resp.GetResponseStream()) {
                 Total = resp.ContentLength > 0 ? resp.ContentLength : 0;
