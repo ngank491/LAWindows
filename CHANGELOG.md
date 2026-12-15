@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 3.0.3
+
+- **% CPU ở Tổng quan khớp với Task Manager:** dùng cùng bộ đếm "% Processor Utility" (tính theo xung nhịp thực tế). Trước đây trên laptop hạ xung (vd 0,8 GHz trên CPU 1,7 GHz) LAWindows báo cao gấp đôi Task Manager.
+- **Biểu tượng LAWindows trên thanh tác vụ** thay cho biểu tượng PowerShell; ghim vào thanh tác vụ thì mở lại bằng LAWindows.
+
 ## 3.0.2
 
 - **Cài phần mềm trên Windows 10 cũ (trước bản 1809), không cần winget:** LAWindows lấy link bộ cài gốc, mã SHA-256 và tham số cài im lặng từ kho manifest chính thức của winget trên GitHub, tải về, kiểm tra rồi cài. Bản mới nhất đòi Windows mới hơn thì tự lùi về bản cũ hơn chạy được. Phần mềm portable (UniKey, EVKey…) được chép vào Program Files, tạo lối tắt và gỡ được như phần mềm thường. Máy Windows 10 1809+ chưa có winget được hỏi: cài winget hay cài trực tiếp.

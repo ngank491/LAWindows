@@ -1972,6 +1972,17 @@ Set-TWDarkTitle $window
 $wa = [System.Windows.SystemParameters]::WorkArea
 $window.Width = [Math]::Min($window.Width, $wa.Width - 16); $window.Height = [Math]::Min($window.Height, $wa.Height - 16)
 $window.MinWidth = [Math]::Min($window.MinWidth, $wa.Width - 16); $window.MinHeight = [Math]::Min($window.MinHeight, $wa.Height - 16)
+# Thanh tac vu: hien bieu tuong LAWindows thay cho powershell.exe; ghim vao thanh tac vu thi mo bang LAWindows.exe
+$script:TWAppId = 'LinhAnhDigital.LAWindows'
+try { [LAWindows.Native]::SetProcessAppId($script:TWAppId) } catch {}
+$window.Add_SourceInitialized({
+    try {
+        $exe = Join-Path $here 'LAWindows.exe'
+        $cmd = if (Test-Path -LiteralPath $exe) { '"' + $exe + '"' } else { '' }
+        $icon = if ($cmd) { "$exe,0" } else { '' }
+        [LAWindows.Native]::SetWindowAppId((New-Object System.Windows.Interop.WindowInteropHelper $window).Handle, $script:TWAppId, $cmd, $icon, 'LAWindows')
+    } catch {}
+})
 # Bieu tuong: doc het vao bo nho de khong giu file mo (giu file thi tu cap nhat khong ghi de duoc)
 $icoPath = Join-Path $here 'data\LAWindows.ico'
 if (Test-Path -LiteralPath $icoPath) {

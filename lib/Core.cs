@@ -44,6 +44,42 @@ namespace LAWindows {
     }
 
     public static class Native {
+        // Thanh tac vu: dat ma ung dung rieng de Windows hien bieu tuong LAWindows (khong phai bieu tuong powershell.exe)
+        // va ghim vao thanh tac vu thi mo lai bang LAWindows.exe.
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PROPERTYKEY { public Guid fmtid; public uint pid; }
+        [StructLayout(LayoutKind.Sequential)] struct PROPVARIANT { public ushort vt, r1, r2, r3; public IntPtr p; public IntPtr p2; }
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IPropertyStore {
+            [PreserveSig] int GetCount(out uint count);
+            [PreserveSig] int GetAt(uint i, out PROPERTYKEY key);
+            [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+            [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT pv);
+            [PreserveSig] int Commit();
+        }
+        [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, out IPropertyStore store);
+        static readonly Guid AumFmt = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+        static void SetProp(IPropertyStore st, uint pid, string value) {
+            var key = new PROPERTYKEY { fmtid = AumFmt, pid = pid };
+            var pv = new PROPVARIANT { vt = 31, p = Marshal.StringToCoTaskMemUni(value) }; // VT_LPWSTR
+            try { st.SetValue(ref key, ref pv); } finally { Marshal.FreeCoTaskMem(pv.p); }
+        }
+        public static void SetProcessAppId(string id) { try { SetCurrentProcessExplicitAppUserModelID(id); } catch { } }
+        public static void SetWindowAppId(IntPtr hwnd, string id, string relaunchCommand, string iconPath, string displayName) {
+            try {
+                Guid iid = typeof(IPropertyStore).GUID; IPropertyStore st;
+                if (SHGetPropertyStoreForWindow(hwnd, ref iid, out st) != 0 || st == null) return;
+                try {
+                    if (!String.IsNullOrEmpty(relaunchCommand)) {
+                        SetProp(st, 2, relaunchCommand);                 // RelaunchCommand
+                        SetProp(st, 3, iconPath);                        // RelaunchIconResource
+                        SetProp(st, 4, displayName);                     // RelaunchDisplayNameResource
+                    }
+                    SetProp(st, 5, id);                                  // ID
+                    st.Commit();
+                } finally { Marshal.ReleaseComObject(st); }
+            } catch { }
+        }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct SHFILEOPSTRUCT {
             public IntPtr hwnd; public uint wFunc;
@@ -587,6 +623,34 @@ namespace LAWindows {
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX m);
         const uint QUERY_LIMITED = 0x1000, SET_QUOTA = 0x0100;
         static readonly Dictionary<string, string> descCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // % CPU giong Task Manager (Windows 8+): bo dem "% Processor Utility" tinh ca xung nhip thuc te.
+        // Chi so thoi gian ban (GetSystemTimes) cao hon nhieu khi CPU ha xung (vd 0.8 GHz tren CPU 1.7 GHz).
+        // Dung ten tieng Anh (PdhAddEnglishCounter) nen chay dung tren Windows moi ngon ngu.
+        [StructLayout(LayoutKind.Sequential)] struct PDH_FMT_COUNTERVALUE { public uint CStatus; public double doubleValue; }
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern uint PdhOpenQuery(string src, IntPtr user, out IntPtr query);
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern uint PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
+        [DllImport("pdh.dll")] static extern uint PdhCollectQueryData(IntPtr query);
+        [DllImport("pdh.dll")] static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint fmt, IntPtr type, out PDH_FMT_COUNTERVALUE value);
+        static IntPtr cpuQuery, cpuCounter; static bool cpuInit, cpuFailed;
+        // Tra ve % CPU (0-100) tu lan goi truoc; -1 neu chua co so lieu hoac Windows khong co bo dem nay
+        public static double CpuUtility() {
+            lock (descCache) {
+                if (cpuFailed) return -1;
+                if (!cpuInit) {
+                    cpuInit = true;
+                    if (PdhOpenQuery(null, IntPtr.Zero, out cpuQuery) != 0 ||
+                        PdhAddEnglishCounter(cpuQuery, @"\Processor Information(_Total)\% Processor Utility", IntPtr.Zero, out cpuCounter) != 0 ||
+                        PdhCollectQueryData(cpuQuery) != 0) { cpuFailed = true; }
+                    return -1;
+                }
+                if (PdhCollectQueryData(cpuQuery) != 0) return -1;
+                PDH_FMT_COUNTERVALUE v;
+                // PDH_FMT_DOUBLE | PDH_FMT_NOCAP100: bo dem co the > 100 khi CPU tang toc (turbo), Task Manager cat o 100
+                if (PdhGetFormattedCounterValue(cpuCounter, 0x00000200 | 0x00008000, IntPtr.Zero, out v) != 0) return -1;
+                return Math.Max(0.0, Math.Min(100.0, v.doubleValue));
+            }
+        }
 
         [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         // [idle, kernel (gom ca idle), user] - lay hai lan roi tinh % CPU tu do chenh (khong phu thuoc ten bo dem hieu nang theo ngon ngu)

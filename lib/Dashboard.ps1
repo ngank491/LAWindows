@@ -118,8 +118,11 @@ $script:TWGpuCollector = {
     $res
 }
 
-# % CPU tu hai lan doc GetSystemTimes
+# % CPU giong Task Manager (bo dem Processor Utility, tinh theo xung nhip thuc te);
+# Windows khong co bo dem nay thi tinh tu hai lan doc GetSystemTimes.
 function Get-TWCpuLoad {
+    $u = [LAWindows.Procs]::CpuUtility()
+    if ($u -ge 0) { $script:TWCpuPrev = $null; return $u }
     $now = [LAWindows.Procs]::SystemTimes()
     $prev = $script:TWCpuPrev
     $script:TWCpuPrev = $now
