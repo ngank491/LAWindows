@@ -7,6 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $sandbox = Join-Path ([IO.Path]::GetTempPath()) ('LAWindowsTest_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $sandbox | Out-Null
 $env:LAWINDOWS_DATADIR = Join-Path $sandbox 'data'
+$env:LAWINDOWS_LANG = 'vi'   # kiem thu tren giao dien tieng Viet (bo dich co kiem thu rieng)
 
 . "$root\lib\Common.ps1"
 . "$root\lib\Cleaner.ps1"
@@ -677,6 +678,26 @@ Check 'Thong ke an danh: noi dung gui, ma may, POST' {
         if (-not (Complete-TWStatsPing $job) -or (Get-TWSettings).lastStatsPing -ne (Get-Date).ToString('yyyy-MM-dd')) { throw 'khong ghi ngay gui' }
     } finally { $l.Stop() }
     $raw
+}
+
+Check 'Tieng Anh: bo dich (mau {0}, nhieu dong, hoa thuong) va file en.json' {
+    $wasOn = [LAWindows.I18n]::On
+    [LAWindows.I18n]::Clear(); [LAWindows.I18n]::On = $true
+    [LAWindows.I18n]::Add('Đã cài {0}/{1} phần mềm', 'Installed {0}/{1} apps'); [LAWindows.I18n]::Add('Sáng', 'Light')
+    [LAWindows.I18n]::Add('Giao diện {0} sẽ áp dụng', 'The {0} theme will apply'); [LAWindows.I18n]::Add('Tiếp tục?', 'Continue?')
+    [LAWindows.I18n]::Add('Bật', 'On'); [LAWindows.I18n]::Add('bật', 'on')
+    $cases = @{ 'Đã cài 3/5 phần mềm' = 'Installed 3/5 apps'; 'Giao diện Sáng sẽ áp dụng' = 'The Light theme will apply'; "Đã cài 1/2 phần mềm`n`nTiếp tục?" = "Installed 1/2 apps`n`nContinue?"; '  • Tiếp tục?' = '  • Continue?'; 'Không có' = 'Không có' }
+    foreach ($k in $cases.Keys) { $r = [LAWindows.I18n]::T($k); if ($r -cne $cases[$k]) { throw "'$k' -> '$r'" } }
+    if ([LAWindows.I18n]::T('Bật') -cne 'On' -or [LAWindows.I18n]::T('bật') -cne 'on') { throw 'phan biet hoa thuong sai' }
+    # File dich: doc duoc, cho trong {..} va so dong khop
+    $m = [LAWindows.I18n]::ReadMap((Join-Path $root 'data\lang\en.json'))
+    $ph = [regex]'\{\{|\}\}|\{\d+(?:[,:][^}]*)?\}'
+    $bad = @(foreach ($k in $m.Keys) { $v = $m[$k]; if (-not $v) { continue }
+            if ((@($ph.Matches($k) | ForEach-Object Value | Sort-Object) -join ',') -ne (@($ph.Matches($v) | ForEach-Object Value | Sort-Object) -join ',')) { $k } })
+    if ($bad) { throw "cho trong khong khop: $($bad[0])" }
+    $done = @($m.Values | Where-Object { $_ }).Count
+    [LAWindows.I18n]::Clear(); Initialize-TWLanguage 'vi'
+    "en.json: $done/$($m.Count) chuoi da dich"
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

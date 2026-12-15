@@ -45,7 +45,9 @@ $core = Join-Path $root 'lib\Core.cs'
 $sha = [Security.Cryptography.SHA256]::Create()
 $hash = ([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($core))) -replace '-', '').Substring(0, 12)
 New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
-Invoke-Csc @('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\LAWindows.Core.$hash.dll", $core)
+# Tham chieu WPF (bo chuyen doi dich chuoi trong giao dien)
+$wpf = @(foreach ($n in 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml') { '/reference:' + ([Reflection.Assembly]::LoadWithPartialName($n)).Location })
+Invoke-Csc (@('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\LAWindows.Core.$hash.dll") + $wpf + @($core))
 Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong

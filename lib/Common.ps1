@@ -19,10 +19,54 @@ function Import-TWCore {
     $script:TWCoreHash = $hash
     $dll = Join-Path $script:TWRoot "bin\LAWindows.Core.$hash.dll"
     if (Test-Path -LiteralPath $dll) { Add-Type -Path $dll; $script:TWCoreMode = 'dll'; return }
-    Add-Type -TypeDefinition ([IO.File]::ReadAllText($src)) -ReferencedAssemblies System, System.Core
+    Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
+    $wpf = @(foreach ($n in 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml') { ([Reflection.Assembly]::LoadWithPartialName($n)).Location })
+    Add-Type -TypeDefinition ([IO.File]::ReadAllText($src)) -ReferencedAssemblies (@('System', 'System.Core', 'System.Xml') + $wpf)
     $script:TWCoreMode = 'compiled'
 }
 Import-TWCore
+
+# ===== Ngon ngu =====
+# Cai dat 'lang': auto (theo ngon ngu Windows) | vi | en. Bien moi truong LAWINDOWS_LANG de kiem thu.
+function Get-TWLangSetting {
+    $f = Join-Path $script:TWDataDir 'settings.json'
+    $v = ''
+    if (Test-Path -LiteralPath $f) { try { $v = [string]((Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json).lang) } catch {} }
+    if ($v -notin 'vi', 'en') { $v = 'auto' }
+    return $v
+}
+# Tu dong: tieng Viet neu Windows tieng Viet, dinh dang vi-VN hoac vung dat la Viet Nam (nhieu nguoi Viet dung
+# Windows tieng Anh); con lai tieng Anh.
+function Resolve-TWAutoLang {
+    if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'vi') { return 'vi' }
+    if ([Globalization.CultureInfo]::CurrentCulture.TwoLetterISOLanguageName -eq 'vi') { return 'vi' }
+    try { if ([string](Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction Stop).Nation -eq '251') { return 'vi' } } catch {}
+    return 'en'
+}
+function Get-TWLang {
+    if ($env:LAWINDOWS_LANG -in 'vi', 'en') { return $env:LAWINDOWS_LANG }
+    $v = Get-TWLangSetting
+    if ($v -eq 'auto') { return (Resolve-TWAutoLang) }
+    return $v
+}
+function Initialize-TWLanguage([string]$Lang = (Get-TWLang)) {
+    $script:TWLang = $Lang
+    [LAWindows.I18n]::Clear()
+    [LAWindows.I18n]::On = $false
+    if ($Lang -ne 'en') { return }
+    $file = Join-Path $script:TWRoot "data\lang\$Lang.json"
+    if (-not (Test-Path -LiteralPath $file)) { return }
+    try {
+        if ([LAWindows.I18n]::LoadFile($file) -gt 0) { [LAWindows.I18n]::On = $true }
+        if ($env:LAWINDOWS_I18N_QA) { [LAWindows.I18n]::Track = $true }
+    } catch {}
+}
+# Dich chuoi hien thi (giu nguyen neu khong phai chuoi hoac dang dung tieng Viet)
+function TT($Value) {
+    if ($Value -is [string] -and [LAWindows.I18n]::On) { return [LAWindows.I18n]::T($Value) }
+    return $Value
+}
+Initialize-TWLanguage
 
 function Initialize-TWEnvironment {
     # Doi ten TidyWin -> LAWindows: chep du lieu cu (sao luu .reg, nhat ky, cai dat) sang thu muc moi mot lan.
@@ -40,7 +84,7 @@ function Initialize-TWEnvironment {
 
 function Write-TWLog {
     param([string]$Message, [ValidateSet('INFO', 'WARN', 'ERROR', 'OK')][string]$Level = 'INFO')
-    $line = '{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}' -f (Get-Date), $Level, $Message
+    $line = '{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}' -f (Get-Date), $Level, (TT $Message)
     if ($script:TWLogFile) { try { Add-Content -LiteralPath $script:TWLogFile -Value $line -Encoding UTF8 } catch {} }
     if ($script:TWLogHandler) { try { & $script:TWLogHandler $line $Level } catch {} }
 }
@@ -49,7 +93,7 @@ function Invoke-TWPump { if ($script:TWPumpHandler) { try { & $script:TWPumpHand
 
 function Set-TWProgress {
     param([string]$Text, [double]$Percent = -1)
-    if ($script:TWProgressHandler) { try { & $script:TWProgressHandler $Text $Percent } catch {} }
+    if ($script:TWProgressHandler) { try { & $script:TWProgressHandler (TT $Text) $Percent } catch {} }
     Invoke-TWPump
 }
 

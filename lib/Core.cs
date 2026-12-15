@@ -1,4 +1,4 @@
-// LAWindows Core - phan loi chay nhanh (duyet file, xoa, tinh dung luong, tim file trung, tai ve).
+﻿// LAWindows Core - phan loi chay nhanh (duyet file, xoa, tinh dung luong, tim file trung, tai ve).
 // Viet theo cu phap C# 5 de bien dich duoc bang csc co san trong Windows (.NET Framework 4.x).
 // Moi tac vu nang chay tren luong nen (do uu tien thap hon binh thuong) de giao dien khong bi do va may yeu van dung duoc.
 using System;
@@ -13,6 +13,195 @@ using System.Text;
 using System.Threading;
 
 namespace LAWindows {
+    // ===== Da ngon ngu =====
+    // Van ban goc trong ma nguon la tieng Viet. Khi chon tieng Anh, moi chuoi hien len man hinh di qua I18n.T:
+    // tim nguyen cau; neu khong co thi tim theo mau co cho trong {0} {1}... (vd "Da cai {0}/{1} phan mem");
+    // khong co nua thi dich tung dong. Logic ben trong (so sanh trang thai...) van dung chuoi tieng Viet.
+    public static class I18n {
+        public static bool On;
+        public static bool Track;                       // ghi lai chuoi tieng Viet chua dich (kiem thu)
+        public static readonly HashSet<string> Misses = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<string, string> exact = new Dictionary<string, string>(StringComparer.Ordinal);
+        class Tpl { public System.Text.RegularExpressions.Regex Re; public string Out; public int Lit; public string Anchor; }
+        static readonly List<Tpl> mid = new List<Tpl>();   // mau co cho trong o ca hai dau: loc bang doan chu dai nhat
+        static readonly Dictionary<string, List<Tpl>> byPrefix = new Dictionary<string, List<Tpl>>(StringComparer.Ordinal);
+        static readonly Dictionary<string, List<Tpl>> bySuffix = new Dictionary<string, List<Tpl>>(StringComparer.Ordinal);
+        static readonly Dictionary<string, string> cache = new Dictionary<string, string>(StringComparer.Ordinal);
+        static readonly object gate = new object();
+        static readonly System.Text.RegularExpressions.Regex ph = new System.Text.RegularExpressions.Regex(@"\{\{|\}\}|\{(\d+)(?:[,:][^}]*)?\}");
+        const int Key = 3;
+
+        public static int Count { get { return exact.Count; } }
+        public static void Clear() { lock (gate) { exact.Clear(); byPrefix.Clear(); bySuffix.Clear(); mid.Clear(); cache.Clear(); Misses.Clear(); } }
+
+        const string Edge = " \t:.,;–-·…";
+        public static void Add(string key, string value) {
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(value)) return;
+            AddOne(key, value);
+            // Ban rut gon (bo dau cau / dau noi o hai dau) de khop manh ghep: ", du lieu moi" -> "du lieu moi"
+            string k2 = key.Trim(Edge.ToCharArray()), v2 = value.Trim(Edge.ToCharArray());
+            if (k2.Length >= 2 && k2 != key && v2.Length > 0 && key.IndexOf('{') < 0) lock (gate) { if (!exact.ContainsKey(k2)) AddOne(k2, v2); }
+        }
+        static void AddOne(string key, string value) {
+            lock (gate) {
+                exact[key] = value;
+                if (!ph.IsMatch(key) || key.IndexOf('{') < 0) return;
+                // Mau: phan chu thuong -> khop nguyen van, cho trong -> (.*?)
+                var re = new StringBuilder("^"); int last = 0, lit = 0, holes = 0; string prefix = null, suffix = "", anchor = "";
+                foreach (System.Text.RegularExpressions.Match m in ph.Matches(key)) {
+                    string t = key.Substring(last, m.Index - last);
+                    re.Append(System.Text.RegularExpressions.Regex.Escape(t)); lit += t.Length; if (t.Length > anchor.Length) anchor = t;
+                    if (m.Value == "{{" || m.Value == "}}") { re.Append(System.Text.RegularExpressions.Regex.Escape(m.Value.Substring(1))); lit++; }
+                    else { if (prefix == null) prefix = key.Substring(0, m.Index).Replace("{{", "{"); re.Append("(?<g" + m.Groups[1].Value + ">.*?)"); holes++; }
+                    last = m.Index + m.Length;
+                }
+                suffix = key.Substring(last); if (suffix.Length > anchor.Length) anchor = suffix; re.Append(System.Text.RegularExpressions.Regex.Escape(suffix)).Append("$"); lit += suffix.Length;
+                if (holes == 0) return;
+                if (anchor.Trim().Length < 2) return;   // mau qua chung ("{0} ({1})") de khop nham
+                var tpl = new Tpl { Re = new System.Text.RegularExpressions.Regex(re.ToString(), System.Text.RegularExpressions.RegexOptions.Singleline), Out = value, Lit = lit, Anchor = anchor };
+                if (prefix != null && prefix.Length >= Key) Put(byPrefix, prefix.Substring(0, Key), tpl);
+                else if (suffix.Length >= Key) Put(bySuffix, suffix.Substring(suffix.Length - Key), tpl);
+                else mid.Add(tpl);
+            }
+        }
+        static void Put(Dictionary<string, List<Tpl>> d, string k, Tpl t) { List<Tpl> l; if (!d.TryGetValue(k, out l)) d[k] = l = new List<Tpl>(); l.Add(t); }
+
+        static bool HasVi(string s) {
+            foreach (char c in s) {
+                if (c == 'đ' || c == 'Đ') return true;
+                if (c >= 'À' && c <= 'ỹ' && "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĨĩŨũƠơƯư".IndexOf(c) >= 0) return true;
+                if (c >= 'Ạ' && c <= 'ỹ') return true;
+            }
+            return false;
+        }
+
+        public static string T(string s) { return T(s, 0); }
+        static string T(string s, int depth) { return T(s, depth, false); }
+        static string T(string s, int depth, bool quiet) {
+            if (!On || string.IsNullOrEmpty(s)) return s;
+            string r;
+            if (!HasVi(s)) { lock (gate) { return exact.TryGetValue(s, out r) ? r : s; } }   // tu khong dau ("Cao"): chi tra tu dien
+            lock (gate) { if (cache.TryGetValue(s, out r)) return r; }
+            r = Lookup(s, depth);
+            if (r == null) {
+                // Giu khoang trang / ky hieu dau dong / dau cuoi cau, dich phan giua (thu bo dau, bo cuoi, ca hai)
+                int a = 0, b = s.Length;
+                while (a < b && (char.IsWhiteSpace(s[a]) || "•-–*·⚠✓✔⬆→★".IndexOf(s[a]) >= 0)) a++;
+                while (b > a && (char.IsWhiteSpace(s[b - 1]) || ":.…★⚠".IndexOf(s[b - 1]) >= 0)) b--;
+                if (a > 0 && a < s.Length) { string m1 = Lookup(s.Substring(a), depth); if (m1 != null) r = s.Substring(0, a) + m1; }
+                if (r == null && b < s.Length && b > 0) { string m2 = Lookup(s.Substring(0, b), depth); if (m2 != null) r = m2 + s.Substring(b); }
+                if (r == null && (a > 0 || b < s.Length) && b > a) { string m3 = Lookup(s.Substring(a, b - a), depth); if (m3 != null) r = s.Substring(0, a) + m3 + s.Substring(b); }
+            }
+            if (r == null && s.IndexOf('\n') >= 0 && depth < 6) {
+                var parts = s.Split('\n'); bool any = false;
+                for (int i = 0; i < parts.Length; i++) { string cr = parts[i].EndsWith("\r") ? "\r" : ""; string line = cr.Length > 0 ? parts[i].Substring(0, parts[i].Length - 1) : parts[i]; string t = T(line, depth + 1); if (t != line) any = true; parts[i] = t + cr; }
+                if (any) r = string.Join("\n", parts);
+            }
+            if (r == null && depth < 6 && !quiet) r = Split(s, depth);   // trong cho trong cua mau: khong ghep tung manh
+            if (r == null) { if (Track && depth == 0 && !quiet) lock (gate) Misses.Add(s); r = s; }
+            lock (gate) { if (cache.Count > 20000) cache.Clear(); cache[s] = r; }
+            return r;
+        }
+        // Chuoi ghep luc chay ("Ten (12)", "Nhan: gia tri", "a · b", "a; b"): dich tung manh
+        static readonly string[] seps = { " · ", "; ", ": ", " – ", " = ", " (", ", ", " / " };
+        static string Split(string s, int depth) {
+            foreach (string sep in seps) {
+                int i = s.IndexOf(sep, StringComparison.Ordinal);
+                if (i <= 0) continue;
+                int cut = sep == " (" ? i + 1 : i + sep.Length;
+                string left = s.Substring(0, i), mids = s.Substring(i, cut - i), right = s.Substring(cut);
+                string tl = T(left, depth + 1), tr = T(right, depth + 1);
+                if (tl != left || tr != right) return tl + mids + tr;
+            }
+            return null;
+        }
+        static bool Ok(string src, string res) { return res != src || !HasVi(src); }
+        static string Lookup(string s, int depth) {
+            string r;
+            lock (gate) { if (exact.TryGetValue(s, out r)) return r; }
+            if (s.Length < Key) return null;
+            Tpl best = null; System.Text.RegularExpressions.Match bm = null;
+            List<Tpl> l1 = null, l2 = null;
+            lock (gate) { byPrefix.TryGetValue(s.Substring(0, Key), out l1); bySuffix.TryGetValue(s.Substring(s.Length - Key), out l2); }
+            var cands = new List<KeyValuePair<Tpl, System.Text.RegularExpressions.Match>>();
+            lock (gate) {
+                foreach (var l in new[] { l1, l2, mid }) {
+                    if (l == null) continue;
+                    foreach (var t in l) {
+                        if (l == mid && s.IndexOf(t.Anchor, StringComparison.Ordinal) < 0) continue;
+                        var m = t.Re.Match(s);
+                        if (m.Success) cands.Add(new KeyValuePair<Tpl, System.Text.RegularExpressions.Match>(t, m));
+                    }
+                }
+            }
+            cands.Sort((x, y) => y.Key.Lit.CompareTo(x.Key.Lit));
+            if (depth > 8) return null;
+            // Mau dai nhat thang; bo mau neu manh tieng Viet trong cho trong khong dich duoc ("{0} phut" khong nuot ca cau)
+            foreach (var c in cands) {
+                var mm = c.Value; bool bad = false;
+                string res = ph.Replace(c.Key.Out, delegate (System.Text.RegularExpressions.Match m) {
+                    if (m.Value == "{{") return "{"; if (m.Value == "}}") return "}";
+                    var g = mm.Groups["g" + m.Groups[1].Value];
+                    if (!g.Success) return m.Value;
+                    string tv = T(g.Value, depth + 1, true);
+                    if (!Ok(g.Value, tv)) bad = true;
+                    return tv;
+                });
+                if (!bad) return res;
+            }
+            return null;
+        }
+        // Doc file dich dang {"khoa": "gia tri", ...} (phan biet hoa thuong; ConvertFrom-Json cua PowerShell thi khong)
+        public static Dictionary<string, string> ReadMap(string path) {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal);
+            string t = File.ReadAllText(path, Encoding.UTF8); int i = 0;
+            Ws(t, ref i); if (i >= t.Length || t[i] != '{') throw new FormatException("JSON: thieu {");
+            i++; Ws(t, ref i);
+            if (i < t.Length && t[i] == '}') return d;
+            while (true) {
+                string k = Str(t, ref i); Ws(t, ref i);
+                if (i >= t.Length || t[i] != ':') throw new FormatException("JSON: thieu : o vi tri " + i);
+                i++; Ws(t, ref i);
+                string v = Str(t, ref i); d[k] = v; Ws(t, ref i);
+                if (i < t.Length && t[i] == ',') { i++; Ws(t, ref i); continue; }
+                if (i < t.Length && t[i] == '}') return d;
+                throw new FormatException("JSON: loi o vi tri " + i);
+            }
+        }
+        public static int LoadFile(string path) {
+            var d = ReadMap(path); int n = 0;
+            foreach (var kv in d) if (!string.IsNullOrEmpty(kv.Value)) { Add(kv.Key, kv.Value); n++; }
+            return n;
+        }
+        static void Ws(string t, ref int i) { while (i < t.Length && char.IsWhiteSpace(t[i])) i++; }
+        static string Str(string t, ref int i) {
+            if (i >= t.Length || t[i] != '"') throw new FormatException("JSON: can chuoi o vi tri " + i);
+            var sb = new StringBuilder(); i++;
+            while (i < t.Length && t[i] != '"') {
+                char c = t[i++];
+                if (c != '\\') { sb.Append(c); continue; }
+                char e = t[i++];
+                switch (e) {
+                    case 'n': sb.Append('\n'); break; case 'r': sb.Append('\r'); break; case 't': sb.Append('\t'); break;
+                    case 'b': sb.Append('\b'); break; case 'f': sb.Append('\f'); break;
+                    case 'u': sb.Append((char)System.Convert.ToInt32(t.Substring(i, 4), 16)); i += 4; break;
+                    default: sb.Append(e); break;
+                }
+            }
+            i++; return sb.ToString();
+        }
+        public static string[] GetMisses() { lock (gate) { var a = new string[Misses.Count]; Misses.CopyTo(a); return a; } }
+    }
+
+    // Dich chuoi hien thi qua Binding trong giao dien (vd cot Trang thai cua bang)
+    public class TrConverter : System.Windows.Data.IValueConverter {
+        public static readonly TrConverter Instance = new TrConverter();
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) {
+            var s = value as string; return s != null ? I18n.T(s) : value;
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) { return value; }
+    }
+
     public class TWRow : INotifyPropertyChanged {
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPC(string name) { var h = PropertyChanged; if (h != null) h(this, new PropertyChangedEventArgs(name)); }

@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 3.0.7
+
+- **Giao diện tiếng Anh (English):** toàn bộ chữ trên giao diện, hộp thoại, thông báo, nhật ký, tên và mô tả mục dọn rác, tinh chỉnh, phần mềm đều có bản tiếng Anh. Chọn ở **Giới thiệu › Ngôn ngữ**: Tự động (mặc định: tiếng Việt nếu Windows dùng tiếng Việt hoặc vùng Việt Nam, còn lại tiếng Anh), Tiếng Việt hoặc English. Đổi ngôn ngữ thì LAWindows mở lại.
+
 ## 3.0.6
 
 - **Sức khỏe ổ đĩa đánh giá đúng hơn:** hiện số lỗi đọc không sửa được; ổ vẫn báo bình thường mà có lỗi đọc thì là "Nên xem" thay vì "Cần xử lý" (một số ổ cơ báo số này không chuẩn). Lời khuyên nói đúng lý do: hao mòn, quá nóng hay lỗi đọc.

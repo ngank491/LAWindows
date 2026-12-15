@@ -710,7 +710,7 @@ $script:TWInteractive = -not $RenderTo
                           <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                           <TextBlock Style="{StaticResource Lbl}" Text="Phiên bản"/><TextBlock Name="DashOsVer" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
                           <TextBlock Grid.Row="1" Style="{StaticResource Lbl}" Text="Ngày cài"/><TextBlock Name="DashOsInstall" Grid.Row="1" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
-                          <TextBlock Grid.Row="2" Style="{StaticResource Lbl}" Text="Đã bật"/><TextBlock Name="DashUptime" Grid.Row="2" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
+                          <TextBlock Grid.Row="2" Style="{StaticResource Lbl}" Text="Thời gian bật"/><TextBlock Name="DashUptime" Grid.Row="2" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
                           <TextBlock Grid.Row="3" Style="{StaticResource Lbl}" Text="Kiến trúc"/><TextBlock Name="DashOsArch" Grid.Row="3" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
                           <TextBlock Grid.Row="4" Style="{StaticResource Lbl}" Text="Người dùng"/><TextBlock Name="DashUser" Grid.Row="4" Grid.Column="1" Style="{StaticResource Val}" Text="–"/>
                         </Grid>
@@ -1777,6 +1777,14 @@ $script:TWInteractive = -not $RenderTo
                       <TextBlock Name="AboutLiteInfo" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="420"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                      <TextBlock Text="Ngôn ngữ:" Width="80" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
+                      <ComboBox Name="AboutLangCombo" Width="200">
+                        <ComboBoxItem Content="Tự động" Tag="auto" ToolTip="Tiếng Việt nếu Windows dùng tiếng Việt hoặc vùng Việt Nam, còn lại tiếng Anh"/>
+                        <ComboBoxItem Content="Tiếng Việt" Tag="vi"/>
+                        <ComboBoxItem Content="English" Tag="en"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                       <TextBlock Text="Giao diện:" Width="80" VerticalAlignment="Center" Foreground="#8B95A3" Margin="0,0,10,0"/>
                       <ComboBox Name="AboutThemeCombo" Width="200">
                         <ComboBoxItem Content="Theo Windows (mặc định)" Tag="auto"/>
@@ -1967,6 +1975,43 @@ if ($script:TWLight) {
     }
 }
 
+# Ngon ngu: dich chu trong XAML luc nap (thuoc tinh Text / Content / Header / ToolTip / Title va noi dung chu),
+# chuoi lay qua Binding thi dich luc hien thi bang TrConverter (gia tri goc tieng Viet giu nguyen cho logic).
+function Convert-TWXamlLanguage([xml]$Doc) {
+    $attrs = @('Text', 'Content', 'Header', 'ToolTip', 'Title', 'Tag.Text')
+    $asm = [LAWindows.TrConverter].Assembly.GetName().Name
+    $conv = '{x:Static tw:TrConverter.Instance}'
+    $used = $false
+    foreach ($el in $Doc.SelectNodes('//*')) {
+        foreach ($a in @($el.Attributes)) {
+            $bindAttr = ($a.Name -in $attrs) -or ($a.Name -eq 'Binding' -and $el.LocalName -eq 'DataGridTextColumn')
+            if (-not $bindAttr) { continue }
+            $v = $a.Value
+            if ($v -match '^\{Binding(\s+[^,}]+)?\}$') {
+                $a.Value = $v.Substring(0, $v.Length - 1) + $(if ($v -eq '{Binding}') { ' ' } else { ', ' }) + "Converter=$conv}"
+                $a.Value = $a.Value -replace '^\{Binding ,', '{Binding '
+                $used = $true
+            } elseif ($a.Name -ne 'Binding' -and -not $v.StartsWith('{')) {
+                $a.Value = [LAWindows.I18n]::T($v)
+            }
+        }
+        # <Setter Property="Content" Value="Cai"/>: chu hien thi (khong dong vao DataTrigger Value: so sanh du lieu goc)
+        if ($el.LocalName -eq 'Setter' -and $el.GetAttribute('Property') -in 'Content', 'Text', 'ToolTip', 'Header') {
+            $v = $el.GetAttribute('Value'); if ($v -and -not $v.StartsWith('{')) { $el.SetAttribute('Value', [LAWindows.I18n]::T($v)) }
+        }
+        foreach ($n in @($el.ChildNodes)) { if ($n.NodeType -eq 'Text') { $n.Value = [LAWindows.I18n]::T($n.Value) } }
+    }
+    if ($used) {
+        $Doc.DocumentElement.SetAttribute('xmlns:tw', "clr-namespace:LAWindows;assembly=$asm")
+        if (-not $Doc.DocumentElement.HasAttribute('xmlns:x')) { $Doc.DocumentElement.SetAttribute('xmlns:x', 'http://schemas.microsoft.com/winfx/2006/xaml') }
+    }
+}
+if ([LAWindows.I18n]::On) {
+    foreach ($v in 'themeXaml', 'xaml', 'leftoverXaml', 'scheduleXaml', 'credXaml', 'accXaml') {
+        Convert-TWXamlLanguage (Get-Variable -Name $v -ValueOnly)   # sua tai cho (khong gan lai: PowerShell trai XmlDocument thanh cac nut con)
+    }
+}
+
 try {
     # Theme dung chung cho cua so chinh va moi hop thoai: nap vao tai nguyen cua Application
     if (-not [System.Windows.Application]::Current) { [void](New-Object System.Windows.Application) }
@@ -2007,8 +2052,8 @@ if (Test-Path -LiteralPath $icoPath) {
         $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create($ms, 'None', 'OnLoad')
     } catch {}
 }
-$ui.SubTitle.Text = "Phiên bản $(Get-TWVersion)"
-$ui.AboutVersion.Text = "Phiên bản $(Get-TWVersion) · Windows 10/11 · Phát triển bởi Linh Anh Digital"
+$ui.SubTitle.Text = TT $("Phiên bản $(Get-TWVersion)")
+$ui.AboutVersion.Text = TT $("Phiên bản $(Get-TWVersion) · Windows 10/11 · Phát triển bởi Linh Anh Digital")
 # Logo: doc vao bo nho (OnLoad) de khong khoa file khi tu cap nhat thay thu muc data
 $logoPath = Join-Path $here 'data\logo.png'
 if (Test-Path -LiteralPath $logoPath) {
@@ -2047,7 +2092,7 @@ $script:TWLogHandler = {
 }
 $script:TWProgressHandler = {
     param($text, $percent)
-    if ($text) { $ui.StatusText.Text = $text }
+    if ($text) { $ui.StatusText.Text = TT $($text) }
     if ($percent -ge 0) { $ui.Progress.IsIndeterminate = $false; $ui.Progress.Value = [Math]::Min(100, $percent) } else { $ui.Progress.IsIndeterminate = $true }
 }
 
@@ -2055,17 +2100,17 @@ function Start-Busy([string]$Text) {
     $script:Busy = $true; $script:TWCancel = $false
     $ui.Tabs.IsEnabled = $false; $ui.NavList.IsEnabled = $false; $ui.CancelButton.IsEnabled = $true
     $ui.Progress.Visibility = 'Visible'; $ui.Progress.IsIndeterminate = $true
-    $ui.StatusText.Text = $Text
+    $ui.StatusText.Text = TT $Text
     $script:PumpWatch.Restart(); & $script:TWPumpHandler
 }
 function Stop-Busy([string]$Text = 'Sẵn sàng') {
     $script:Busy = $false
     $ui.Tabs.IsEnabled = $true; $ui.NavList.IsEnabled = $true; $ui.CancelButton.IsEnabled = $false
     $ui.Progress.Visibility = 'Collapsed'
-    $ui.StatusText.Text = $Text
+    $ui.StatusText.Text = TT $Text
 }
 function Show-Msg([string]$Text, [string]$Buttons = 'OK', [string]$Icon = 'Information', $Owner = $window) {
-    return [System.Windows.MessageBox]::Show($Owner, $Text, 'LAWindows', $Buttons, $Icon)
+    return [System.Windows.MessageBox]::Show($Owner, (TT $Text), 'LAWindows', $Buttons, $Icon)
 }
 if ($RenderTo) {
     # Che do kiem thu: khong mo hop thoai (se chan tien trinh), chi ghi nhat ky va tra loi 'No'.
@@ -2095,17 +2140,17 @@ function Get-Targets($Grid, $Collection) {
 }
 
 function Format-List([object[]]$Names, [int]$Max = 12) {
-    $lines = @($Names | Select-Object -First $Max | ForEach-Object { '  • ' + $_ })
+    $lines = @($Names | Select-Object -First $Max | ForEach-Object { '  • ' + (TT ([string]$_)) })
     if ($Names.Count -gt $Max) { $lines += "  … và $($Names.Count - $Max) mục khác" }
     return ($lines -join "`n")
 }
 
-$ui.CancelButton.Add_Click({ $script:TWCancel = $true; $ui.StatusText.Text = 'Đang dừng…' })
-$window.Add_Closing({ param($s, $e) if ($script:Busy) { $e.Cancel = $true; $script:TWCancel = $true; $ui.StatusText.Text = 'Đang dừng thao tác, vui lòng chờ rồi đóng lại.' } })
+$ui.CancelButton.Add_Click({ $script:TWCancel = $true; $ui.StatusText.Text = TT $('Đang dừng…') })
+$window.Add_Closing({ param($s, $e) if ($script:Busy) { $e.Cancel = $true; $script:TWCancel = $true; $ui.StatusText.Text = TT $('Đang dừng thao tác, vui lòng chờ rồi đóng lại.') } })
 
-$ui.SysInfo.Text = Get-TWWindowsCaption
-if (Test-TWAdmin) { $ui.AdminInfo.Text = 'Quyền Administrator'; $ui.AdminDot.Fill = (TWC '#22C55E') }
-else { $ui.AdminInfo.Text = 'Không có quyền Admin'; $ui.AdminDot.Fill = (TWC '#F59E0B'); $ui.AdminInfo.ToolTip = 'Một số chức năng bị khóa. Mở lại LAWindows bằng Run as administrator.' }
+$ui.SysInfo.Text = TT $(Get-TWWindowsCaption)
+if (Test-TWAdmin) { $ui.AdminInfo.Text = TT $('Quyền Administrator'); $ui.AdminDot.Fill = (TWC '#22C55E') }
+else { $ui.AdminInfo.Text = TT $('Không có quyền Admin'); $ui.AdminDot.Fill = (TWC '#F59E0B'); $ui.AdminInfo.ToolTip = TT $('Một số chức năng bị khóa. Mở lại LAWindows bằng Run as administrator.') }
 
 # ================= Dieu huong: menu ben trai -> trang -> tab con =================
 $script:SubOf = [ordered]@{ PageDash = 'SubDash'; PageClean = 'SubClean'; PageOpt = 'SubOpt'; PageApps = 'SubApps'; PageFix = 'SubFix'; PageMaint = 'SubMaint'; PageSetup = 'SubSetup' }
@@ -2151,13 +2196,13 @@ $ui.NavList.Add_SelectionChanged({
     $p = [string]$it.Tag
     $ui.Tabs.SelectedItem = $ui[$p]
     $info = $script:PageInfo[$p]
-    if ($info) { $ui.PageTitle.Text = $info[0]; $ui.PageSub.Text = $info[1] }
+    if ($info) { $ui.PageTitle.Text = TT $($info[0]); $ui.PageSub.Text = TT $($info[1]) }
 })
 
 # Nut "chip" (RadioButton kieu vien tron) dung cho bo loc
 function New-TWChip([string]$Text, [string]$GroupName, $Tag, [bool]$Checked, [scriptblock]$OnChecked) {
     $rb = New-Object System.Windows.Controls.RadioButton
-    $rb.Style = $window.FindResource('Chip'); $rb.GroupName = $GroupName; $rb.Content = $Text; $rb.Tag = $Tag; $rb.IsChecked = $Checked
+    $rb.Style = $window.FindResource('Chip'); $rb.GroupName = $GroupName; $rb.Content = TT $($Text); $rb.Tag = $Tag; $rb.IsChecked = $Checked
     $rb.Add_Checked($OnChecked)
     return $rb
 }
@@ -2200,7 +2245,7 @@ $ui.CleanScanBtn.Add_Click({ Invoke-UI {
     if (-not $rows) { [void](Show-Msg 'Hãy tick chọn ít nhất một mục.'); return }
     Start-Busy 'Đang quét…'
     $total = Invoke-CleanerScanRows $rows
-    $ui.CleanSummary.Text = "Có thể giải phóng khoảng $(Format-TWSize $total)"
+    $ui.CleanSummary.Text = TT $("Có thể giải phóng khoảng $(Format-TWSize $total)")
     Write-TWLog "Quét xong: có thể giải phóng $(Format-TWSize $total)"
 } })
 
@@ -2223,7 +2268,7 @@ $ui.CleanRunBtn.Add_Click({ Invoke-UI {
         $r.Status = if ($res.Skipped) { $res.Note } else { "Đã dọn $(Format-TWSize $res.Freed)" + $(if ($res.Note) { " – $($res.Note)" } else { '' }) }
         $r.Tag2 = $null; $r.Size = [Math]::Max(0, $r.Size - $res.Freed)
     }
-    $ui.CleanSummary.Text = "Đã giải phóng $(Format-TWSize $freed)"
+    $ui.CleanSummary.Text = TT $("Đã giải phóng $(Format-TWSize $freed)")
     Write-TWLog "Dọn rác xong: giải phóng $(Format-TWSize $freed)" 'OK'
     Stop-Busy "Đã giải phóng $(Format-TWSize $freed)"
 } })
@@ -2243,7 +2288,7 @@ $script:AppView.Filter = [Predicate[object]] {
     return ($row.Name -like "*$q*" -or $row.Publisher -like "*$q*")
 }
 $ui.AppGrid.ItemsSource = $script:AppView
-$ui.AppSearch.Add_TextChanged({ $script:AppView.Refresh(); $ui.AppCount.Text = "$($ui.AppGrid.Items.Count) / $($script:AppRows.Count) ứng dụng" })
+$ui.AppSearch.Add_TextChanged({ $script:AppView.Refresh(); $ui.AppCount.Text = TT $("$($ui.AppGrid.Items.Count) / $($script:AppRows.Count) ứng dụng") })
 
 function Update-AppList {
     Start-Busy 'Đang đọc danh sách ứng dụng…'
@@ -2260,7 +2305,7 @@ function Update-AppList {
         $r.Tag = $a
         $script:AppRows.Add($r)
     }
-    $ui.AppCount.Text = "$($ui.AppGrid.Items.Count) / $($script:AppRows.Count) ứng dụng"
+    $ui.AppCount.Text = TT $("$($ui.AppGrid.Items.Count) / $($script:AppRows.Count) ứng dụng")
     if (Get-Command Update-InstallRows -ErrorAction SilentlyContinue) { Update-InstallRows }
     Stop-Busy
 }
@@ -2278,7 +2323,7 @@ function Show-LeftoverDialog($Items) {
         $rows.Add($r)
     }
     $grid.ItemsSource = $rows
-    $summary.Text = "$($rows.Count) mục tìm thấy"
+    $summary.Text = TT $("$($rows.Count) mục tìm thấy")
     $dlg.FindName('LoClose').Add_Click({ $dlg.Close() })
     $dlg.FindName('LoSelectHigh').Add_Click({ foreach ($r in $rows) { $r.Selected = ($r.Group -eq 'Cao') } })
     $dlg.FindName('LoDelete').Add_Click({
@@ -2293,7 +2338,7 @@ function Show-LeftoverDialog($Items) {
             Invoke-TWPump
             if (Remove-TWLeftover $r.Tag) { $r.Status = 'Đã xóa'; $r.Selected = $false; $ok++ } else { $r.Status = 'Lỗi' }
         }
-        $summary.Text = "Đã xóa $ok / $($sel.Count) mục"
+        $summary.Text = TT $("Đã xóa $ok / $($sel.Count) mục")
     })
     [void]$dlg.ShowDialog()
 }
@@ -2507,11 +2552,11 @@ $ui.DiskGrid.Add_MouseDoubleClick({ $r = $ui.DiskGrid.SelectedItem; if ($r -and 
 function Add-MaintCard([string]$Title, [string]$Desc, [object[]]$Buttons, $Panel = $ui.MaintPanel) {
     $card = New-Object System.Windows.Controls.Border; $card.Style = $window.FindResource('Card')
     $sp = New-Object System.Windows.Controls.StackPanel
-    $t = New-Object System.Windows.Controls.TextBlock; $t.Text = $Title; $t.FontWeight = 'SemiBold'; $t.FontSize = 14; $t.Foreground = (TWC '#F3F4F6'); $t.TextWrapping = 'Wrap'
-    $d = New-Object System.Windows.Controls.TextBlock; $d.Text = $Desc; $d.Style = $window.FindResource('Hint'); $d.Margin = '0,6,0,12'
+    $t = New-Object System.Windows.Controls.TextBlock; $t.Text = TT $Title; $t.FontWeight = 'SemiBold'; $t.FontSize = 14; $t.Foreground = (TWC '#F3F4F6'); $t.TextWrapping = 'Wrap'
+    $d = New-Object System.Windows.Controls.TextBlock; $d.Text = TT $Desc; $d.Style = $window.FindResource('Hint'); $d.Margin = '0,6,0,12'
     $bp = New-Object System.Windows.Controls.WrapPanel
     foreach ($b in $Buttons) {
-        $btn = New-Object System.Windows.Controls.Button; $btn.Content = $b[0]; $btn.Margin = '0,0,8,4'
+        $btn = New-Object System.Windows.Controls.Button; $btn.Content = TT $b[0]; $btn.Margin = '0,0,8,4'
         $btn.Tag = $b[1]
         $btn.Add_Click({ param($s, $e) $act = $s.Tag; Invoke-UI $act })
         [void]$bp.Children.Add($btn)
@@ -2554,8 +2599,8 @@ $ui.InstGrid.ItemsSource = $script:InstView
 $ui.InstSearch.Add_TextChanged({ $script:InstView.Refresh() })
 function Update-InstSel {
     $n = @(Get-Checked $script:InstRows).Count
-    $ui.InstSelInfo.Text = if ($n) { "Đã chọn: $n" } else { '' }
-    $ui.InstRunBtn.Content = "Cài đặt ($n)"
+    $ui.InstSelInfo.Text = TT $(if ($n) { "Đã chọn: $n" } else { '' })
+    $ui.InstRunBtn.Content = TT $("Cài đặt ($n)")
 }
 $script:InstCats = [ordered]@{ 'Tất cả' = 0 }
 foreach ($e in (Get-TWAppCatalog)) {
@@ -2568,7 +2613,7 @@ foreach ($e in (Get-TWAppCatalog)) {
 foreach ($k in $script:InstCats.Keys) {
     [void]$ui.InstCats.Children.Add((New-TWChip "$k ($($script:InstCats[$k]))" 'instcat' $k ($k -eq 'Tất cả') { param($s, $e) $script:InstCat = [string]$s.Tag; $script:InstView.Refresh() }))
 }
-function Update-InstInfo { $ui.InstInfo.Text = if (Get-TWWingetPath) { "Cài bằng winget, chế độ im lặng – $($script:InstRows.Count) phần mềm" } else { Get-TWWingetProblem } }
+function Update-InstInfo { $ui.InstInfo.Text = TT $(if (Get-TWWingetPath) { "Cài bằng winget, chế độ im lặng – $($script:InstRows.Count) phần mềm" } else { Get-TWWingetProblem }) }
 # Chua co winget (Windows 10 cu, LTSC, may khong co Store): hoi roi tu cai tu GitHub cua Microsoft. Tra ve $true neu dung duoc winget.
 function Confirm-TWWinget([switch]$NoAsk) {
     if (Get-TWWingetPath -Refresh) { return $true }
@@ -2646,9 +2691,9 @@ $script:DupRows = New-Collection
 $ui.DupGrid.ItemsSource = $script:DupRows
 $ui.DupPath.Text = $env:USERPROFILE
 $script:DupAutoText = 'Tự chọn bản thừa (giữ bản cũ nhất)'
-$ui.DupModeLarge.Add_Checked({ $ui.DupMinMB.Text = '100'; $ui.DupAutoBtn.IsEnabled = $false; $ui.DupAutoBtn.Content = $script:DupAutoText })
-$ui.DupModeDup.Add_Checked({ $ui.DupMinMB.Text = '1'; $ui.DupAutoBtn.IsEnabled = $true; $ui.DupAutoBtn.Content = $script:DupAutoText })
-$ui.DupModeProj.Add_Checked({ $ui.DupMinMB.Text = '10'; $ui.DupAutoBtn.IsEnabled = $true; $ui.DupAutoBtn.Content = "Tự chọn dự án ≥ $($script:TWStaleProjectDays) ngày không sửa" })
+$ui.DupModeLarge.Add_Checked({ $ui.DupMinMB.Text = '100'; $ui.DupAutoBtn.IsEnabled = $false; $ui.DupAutoBtn.Content = TT $($script:DupAutoText) })
+$ui.DupModeDup.Add_Checked({ $ui.DupMinMB.Text = '1'; $ui.DupAutoBtn.IsEnabled = $true; $ui.DupAutoBtn.Content = TT $($script:DupAutoText) })
+$ui.DupModeProj.Add_Checked({ $ui.DupMinMB.Text = '10'; $ui.DupAutoBtn.IsEnabled = $true; $ui.DupAutoBtn.Content = TT $("Tự chọn dự án ≥ $($script:TWStaleProjectDays) ngày không sửa") })
 function Select-StaleProjects { foreach ($r in $script:DupRows) { $r.Selected = ($r.Tag.Stale -and $r.Status -ne 'Đã xóa') } }
 
 # File chuong trinh / thu muc he thong khong bao gio tu chon: cac ung dung khac nhau hay di kem cung mot DLL.
@@ -2681,7 +2726,7 @@ function Invoke-DupScan {
     $min = [long]($mb * 1MB)
     $skip = @()
     if ($ui.DupSkipSys.IsChecked) { $skip = @(Get-TWDefaultSkipPaths | Where-Object { -not (Test-TWUnder $root $_) }) }
-    $script:DupRows.Clear(); $ui.DupSummary.Text = ''
+    $script:DupRows.Clear(); $ui.DupSummary.Text = TT $('')
     if ($ui.DupModeDup.IsChecked) {
         Start-Busy "Đang tìm file trùng trong $root…"
         $groups = Find-TWDuplicates -Roots @($root) -MinBytes $min -SkipPaths $skip
@@ -2696,7 +2741,7 @@ function Invoke-DupScan {
             }
         }
         Select-DupExtras
-        $ui.DupSummary.Text = if ($gi) { "$gi nhóm trùng, $extra bản thừa – có thể giải phóng $(Format-TWSize $waste)" } else { 'Không tìm thấy file trùng.' }
+        $ui.DupSummary.Text = TT $(if ($gi) { "$gi nhóm trùng, $extra bản thừa – có thể giải phóng $(Format-TWSize $waste)" } else { 'Không tìm thấy file trùng.' })
         Stop-Busy $(if ($script:TWCancel) { 'Đã dừng – kết quả chưa đầy đủ' } else { $ui.DupSummary.Text })
     } elseif ($ui.DupModeProj.IsChecked) {
         Start-Busy "Đang tìm dự án lập trình trong $root…"
@@ -2710,7 +2755,7 @@ function Invoke-DupScan {
             $script:DupRows.Add($r)
         }
         Select-StaleProjects
-        $ui.DupSummary.Text = if ($hits.Count) { "$($hits.Count) thư mục build ($(Format-TWSize $total)); $stale dự án ≥ $($script:TWStaleProjectDays) ngày không sửa – có thể giải phóng $(Format-TWSize $staleBytes)" } else { 'Không tìm thấy thư mục build nào.' }
+        $ui.DupSummary.Text = TT $(if ($hits.Count) { "$($hits.Count) thư mục build ($(Format-TWSize $total)); $stale dự án ≥ $($script:TWStaleProjectDays) ngày không sửa – có thể giải phóng $(Format-TWSize $staleBytes)" } else { 'Không tìm thấy thư mục build nào.' })
         Stop-Busy $(if ($script:TWCancel) { 'Đã dừng – kết quả chưa đầy đủ' } else { $ui.DupSummary.Text })
     } else {
         Start-Busy "Đang tìm file lớn trong $root…"
@@ -2722,7 +2767,7 @@ function Invoke-DupScan {
             $r.Extra = $f.LastWriteTime.ToString('dd/MM/yyyy HH:mm'); $r.Tag = $f
             $script:DupRows.Add($r)
         }
-        $ui.DupSummary.Text = if ($n) { "$n file lớn, tổng $(Format-TWSize $total)" } else { 'Không có file nào vượt ngưỡng.' }
+        $ui.DupSummary.Text = TT $(if ($n) { "$n file lớn, tổng $(Format-TWSize $total)" } else { 'Không có file nào vượt ngưỡng.' })
         Stop-Busy $ui.DupSummary.Text
     }
 }
@@ -2775,10 +2820,10 @@ function Format-ScheduleText($s) {
 }
 function Update-ScheduleInfo {
     $s = $null; try { $s = Get-TWCleanSchedule } catch {}
-    $ui.ScheduleInfo.Text = if ($s) {
+    $ui.ScheduleInfo.Text = TT $(if ($s) {
         $next = if ($s.NextRun) { ([datetime]$s.NextRun).ToString('dd/MM/yyyy HH:mm') } else { '—' }
         "⏰ Dọn tự động: $(Format-ScheduleText $s) • $($s.Clean.Count) mục • lần chạy tới: $next"
-    } else { '⏰ Chưa đặt lịch dọn rác tự động.' }
+    } else { '⏰ Chưa đặt lịch dọn rác tự động.' })
 }
 
 $ui.ScheduleBtn.Add_Click({ Invoke-UI {
@@ -2792,14 +2837,14 @@ $ui.ScheduleBtn.Add_Click({ Invoke-UI {
     if ($cur) {
         $keys = @($script:FreqNames.Keys); $ix = [array]::IndexOf($keys, [string]$cur.Frequency); if ($ix -ge 0) { $c.SchFreq.SelectedIndex = $ix }
         if ($cur.Day) { $c.SchDay.SelectedIndex = [int][DayOfWeek]$cur.Day }
-        if ($cur.At) { $c.SchTime.Text = $cur.At }
-        $c.SchStatus.Text = "Đang có lịch: $(Format-ScheduleText $cur) – $($cur.Clean.Count) mục. Lưu lại sẽ thay bằng lựa chọn bên dưới."
-    } else { $c.SchStatus.Text = 'Chưa có lịch. Chọn thời gian rồi bấm Lưu lịch.'; $c.SchRunNow.IsEnabled = $false; $c.SchDelete.IsEnabled = $false }
+        if ($cur.At) { $c.SchTime.Text = TT $($cur.At) }
+        $c.SchStatus.Text = TT $("Đang có lịch: $(Format-ScheduleText $cur) – $($cur.Clean.Count) mục. Lưu lại sẽ thay bằng lựa chọn bên dưới.")
+    } else { $c.SchStatus.Text = TT $('Chưa có lịch. Chọn thời gian rồi bấm Lưu lịch.'); $c.SchRunNow.IsEnabled = $false; $c.SchDelete.IsEnabled = $false }
     $c.SchFreq.Add_SelectionChanged({ $c.SchDay.IsEnabled = ($c.SchFreq.SelectedIndex -ne 0) })
     $c.SchDay.IsEnabled = ($c.SchFreq.SelectedIndex -ne 0)
     $checked = Get-Checked $script:CleanerRows
-    $c.SchItems.Text = "Sẽ dọn $($checked.Count) mục đang tick: " + (($checked | ForEach-Object { $_.Name }) -join '; ')
-    if (-not $checked) { $c.SchItems.Text = 'Chưa tick mục nào ở tab Dọn rác.'; $c.SchSave.IsEnabled = $false }
+    $c.SchItems.Text = TT $("Sẽ dọn $($checked.Count) mục đang tick: " + (($checked | ForEach-Object { $_.Name }) -join '; '))
+    if (-not $checked) { $c.SchItems.Text = TT $('Chưa tick mục nào ở tab Dọn rác.'); $c.SchSave.IsEnabled = $false }
 
     $c.SchClose.Add_Click({ $dlg.Close() })
     $c.SchSave.Add_Click({
@@ -2873,9 +2918,9 @@ $script:UpdRows = New-Collection
 $ui.UpdGrid.ItemsSource = $script:UpdRows
 function Invoke-UpdScan {
     if (-not (Get-TWWingetPath) -and [Environment]::OSVersion.Version.Build -lt 17763) {
-        $ui.UpdInfo.Text = 'Windows này không dùng được winget nên không quét bản mới hàng loạt được. Để lên bản mới: vào Thư viện phần mềm, bấm "Cài lại" ở phần mềm cần cập nhật.'; return
+        $ui.UpdInfo.Text = TT $('Windows này không dùng được winget nên không quét bản mới hàng loạt được. Để lên bản mới: vào Thư viện phần mềm, bấm "Cài lại" ở phần mềm cần cập nhật.'); return
     }
-    if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = (Get-TWWingetProblem) + ' Bấm Kiểm tra lại để cài winget.'; if ($script:UpdAskWinget) { if (-not (Confirm-TWWinget)) { return } } else { $script:UpdAskWinget = $true; return } }
+    if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = TT $((Get-TWWingetProblem) + ' Bấm Kiểm tra lại để cài winget.'); if ($script:UpdAskWinget) { if (-not (Confirm-TWWinget)) { return } } else { $script:UpdAskWinget = $true; return } }
     Start-Busy 'Đang kiểm tra bản cập nhật…'
     $list = Get-TWWingetUpgrades
     $script:UpdRows.Clear()
@@ -2883,7 +2928,7 @@ function Invoke-UpdScan {
         $r = New-Row; $r.Name = $u.Name; $r.Path = $u.Id; $r.Version = $u.Version; $r.Extra = $u.Available; $r.Tag = $u; $r.Status = 'Có bản mới'
         $script:UpdRows.Add($r)
     }
-    $ui.UpdInfo.Text = if ($list.Count) { "$($list.Count) phần mềm có bản mới" } else { 'Mọi phần mềm đều đã là bản mới nhất.' }
+    $ui.UpdInfo.Text = TT $(if ($list.Count) { "$($list.Count) phần mềm có bản mới" } else { 'Mọi phần mềm đều đã là bản mới nhất.' })
     Stop-Busy $ui.UpdInfo.Text
 }
 $ui.UpdRefreshBtn.Add_Click({ Invoke-UI { Invoke-UpdScan } })
@@ -2923,7 +2968,7 @@ function Invoke-BrokenScan {
         $r.Selected = ($it.Type -ne 'Mục gỡ cài đặt')
         $script:BrkRows.Add($r)
     }
-    $ui.BrkSummary.Text = if ($items.Count) { "Tìm thấy $($items.Count) mục hỏng" } else { 'Không có lối tắt hay mục hỏng nào.' }
+    $ui.BrkSummary.Text = TT $(if ($items.Count) { "Tìm thấy $($items.Count) mục hỏng" } else { 'Không có lối tắt hay mục hỏng nào.' })
     Stop-Busy $ui.BrkSummary.Text
 }
 $ui.BrkScanBtn.Add_Click({ Invoke-UI { Invoke-BrokenScan } })
@@ -2962,7 +3007,7 @@ function Show-DriverRows {
         $script:DrvRows.Add($r)
     }
     $old = @($script:DrvAll | Where-Object { $_.Old }); $sum = [long]0; foreach ($d in $old) { $sum += $d.Size }
-    $ui.DrvSummary.Text = if ($old.Count) { "$($old.Count) driver cũ, khoảng $(Format-TWSize $sum)" } else { 'Không có driver cũ cần dọn.' }
+    $ui.DrvSummary.Text = TT $(if ($old.Count) { "$($old.Count) driver cũ, khoảng $(Format-TWSize $sum)" } else { 'Không có driver cũ cần dọn.' })
 }
 $ui.DrvShowAll.Add_Click({ Show-DriverRows })
 $ui.DrvScanBtn.Add_Click({ Invoke-UI {
@@ -3016,9 +3061,9 @@ function Update-SysInfo {
         $script:SysRows.Add($r)
     }
     $adv = @($script:SysItems | Where-Object { $_.Advice } | Sort-Object { if ($_.Level -eq 'Cần xử lý') { 0 } else { 1 } } | ForEach-Object { '• ' + $_.Advice } | Select-Object -Unique)
-    $ui.SysAdvice.Text = if ($adv) { $adv -join "`n" } else { 'Máy đang ở trạng thái tốt. Hãy dọn rác định kỳ (có thể đặt lịch ở tab Dọn rác).' }
+    $ui.SysAdvice.Text = TT $(if ($adv) { $adv -join "`n" } else { 'Máy đang ở trạng thái tốt. Hãy dọn rác định kỳ (có thể đặt lịch ở tab Dọn rác).' })
     $bad = @($script:SysItems | Where-Object { $_.Level -eq 'Cần xử lý' }).Count; $warn = @($script:SysItems | Where-Object { $_.Level -eq 'Nên xem' }).Count
-    $ui.SysSummary.Text = "$bad mục cần xử lý, $warn mục nên xem"
+    $ui.SysSummary.Text = TT $("$bad mục cần xử lý, $warn mục nên xem")
     Stop-Busy
 }
 $ui.SysRefreshBtn.Add_Click({ Invoke-UI { Update-SysInfo } })
@@ -3048,12 +3093,12 @@ function Update-Home {
         $r = New-Row; $r.Name = $it.Title; $r.Description = $it.Value; $r.Status = $it.Level; $r.Extra = $it.Advice; $r.Path = $it.Tab
         $script:HomeRows.Add($r)
     }
-    $ui.HomeScore.Text = [string]$h.Score
+    $ui.HomeScore.Text = TT $([string]$h.Score)
     $color = switch ($h.Level) { 'Tốt' { (TWC '#22C55E') } 'Khá' { (TWC '#F59E0B') } default { (TWC '#EF4444') } }
     $ui.HomeRing.Stroke = $color
-    $ui.HomeLevel.Text = "Máy đang ở mức: $($h.Level)"
+    $ui.HomeLevel.Text = TT $("Máy đang ở mức: $($h.Level)")
     $todo = @($h.Items | Where-Object { $_.Level -in 'Cần xử lý', 'Nên xem' }).Count
-    $ui.HomeSummary.Text = if ($todo) { "$todo việc nên làm (bấm Xem chi tiết). Có thể dọn khoảng $(Format-TWSize $junk) file rác." } else { 'Mọi thứ đều ổn. Hãy dọn rác định kỳ để máy luôn gọn.' }
+    $ui.HomeSummary.Text = TT $(if ($todo) { "$todo việc nên làm (bấm Xem chi tiết). Có thể dọn khoảng $(Format-TWSize $junk) file rác." } else { 'Mọi thứ đều ổn. Hãy dọn rác định kỳ để máy luôn gọn.' })
     Stop-Busy
 }
 $ui.HomeRefreshBtn.Add_Click({ Invoke-UI { Update-Dash; Update-Home } })
@@ -3114,7 +3159,7 @@ function Update-ProcList([switch]$Quiet) {
         $m = Get-TWMemoryStatus
         $ui.ProcRamBar.Value = $m.Load
         $ui.ProcRamBar.Foreground = if ($m.Load -ge 90) { (TWC '#EF4444') } elseif ($m.Load -ge 80) { (TWC '#F59E0B') } else { (TWC '#14B8A6') }
-        $ui.ProcRamText.Text = "RAM: đang dùng $(Format-TWSize $m.Used) / $(Format-TWSize $m.Total) ($($m.Load) %) – còn trống $(Format-TWSize $m.Available) · $($snap.Count) tiến trình"
+        $ui.ProcRamText.Text = TT $("RAM: đang dùng $(Format-TWSize $m.Used) / $(Format-TWSize $m.Total) ($($m.Load) %) – còn trống $(Format-TWSize $m.Available) · $($snap.Count) tiến trình")
     } finally {
         $script:ProcRefreshing = $false
         if (-not $Quiet) { Stop-Busy }
@@ -3161,15 +3206,15 @@ function Update-PowerInfo {
     $plans = @(Get-TWPowerPlans)
     $ui.PwrCombo.Items.Clear()
     foreach ($p in $plans) {
-        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $p.Name; $it.Tag = $p.Guid; $it.ToolTip = $p.Guid
+        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = TT $($p.Name); $it.Tag = $p.Guid; $it.ToolTip = TT $($p.Guid)
         [void]$ui.PwrCombo.Items.Add($it)
         if ($p.Active) { $ui.PwrCombo.SelectedItem = $it }
     }
     $act = $plans | Where-Object Active | Select-Object -First 1
     $bat = Test-TWHasBattery
-    $ui.PwrInfo.Text = "Đang dùng: $(if ($act) { $act.Name } else { '?' }). " + $(if ($bat) { 'Máy có pin: chế độ hiệu năng cao làm hao pin và nóng hơn, chỉ nên dùng khi cắm sạc.' } else { 'Máy bàn: nên chọn High performance / Hiệu suất tối đa để CPU luôn sẵn sàng.' })
+    $ui.PwrInfo.Text = (TT "Đang dùng: $(if ($act) { $act.Name } else { '?' }).") + ' ' + (TT $(if ($bat) { 'Máy có pin: chế độ hiệu năng cao làm hao pin và nóng hơn, chỉ nên dùng khi cắm sạc.' } else { 'Máy bàn: nên chọn High performance / Hiệu suất tối đa để CPU luôn sẵn sàng.' }))
     $p = Get-TWUpdatePause
-    $ui.WuInfo.Text = if ($p) { "Đang tạm dừng đến $($p.ToString('dd/MM/yyyy HH:mm')). Nhớ cho chạy lại để nhận bản vá bảo mật." } else { 'Windows Update đang chạy bình thường. Tạm dừng khi cần máy ổn định (thi, làm việc gấp) hoặc mạng yếu; tối đa 5 tuần.' }
+    $ui.WuInfo.Text = TT $(if ($p) { "Đang tạm dừng đến $($p.ToString('dd/MM/yyyy HH:mm')). Nhớ cho chạy lại để nhận bản vá bảo mật." } else { 'Windows Update đang chạy bình thường. Tạm dừng khi cần máy ổn định (thi, làm việc gấp) hoặc mạng yếu; tối đa 5 tuần.' })
 }
 function Update-SvcList {
     Start-Busy 'Đang đọc dịch vụ…'
@@ -3184,7 +3229,7 @@ function Update-SvcList {
         $script:SvcRows.Add($r)
     }
     $off = @($items | Where-Object { $_.Mode -eq 'disabled' }).Count
-    $ui.SvcSummary.Text = "$($items.Count) dịch vụ, $off đã tắt"
+    $ui.SvcSummary.Text = TT $("$($items.Count) dịch vụ, $off đã tắt")
     Update-PowerInfo
     Stop-Busy
 }
@@ -3234,7 +3279,7 @@ $ui.WuResumeBtn.Add_Click({ Invoke-UI {
 # ================= Sua loi nhanh =================
 foreach ($fx in (Get-TWQuickFixes)) {
     if ($fx.Id -eq 'print') { continue }   # nam o Sua loi > May in > Tien ich
-    $desc = $fx.Desc + $(if ($fx.Admin) { ' (Cần quyền Administrator.)' } else { '' }) + $(if ($fx.Reboot) { ' Cần khởi động lại máy sau khi sửa.' } else { '' })
+    $desc = (TT $fx.Desc) + $(if ($fx.Admin) { ' ' + (TT '(Cần quyền Administrator.)') } else { '' }) + $(if ($fx.Reboot) { ' ' + (TT 'Cần khởi động lại máy sau khi sửa.') } else { '' })
     $act = [scriptblock]::Create("Invoke-QuickFixCard '$($fx.Id)'")
     $panel = if ($fx.Id -eq 'net') { $ui.NetFixPanel } else { $ui.FixPanel }
     Add-MaintCard $fx.Name $desc @(, @('Sửa ngay', $act)) $panel
@@ -3279,7 +3324,7 @@ function Get-UsageBrush([double]$Pct) { if ($Pct -ge 90) { (TWC '#EF4444') } els
 function Set-DashBar($Bar, [double]$Pct) { $Bar.Value = $Pct; $Bar.Foreground = Get-UsageBrush $Pct }
 function New-TB([string]$Text, [double]$Size = 13, [string]$Color = '', [string]$Weight = 'Normal') {
     $t = New-Object System.Windows.Controls.TextBlock
-    $t.Text = $Text; $t.FontSize = $Size; $t.FontWeight = $Weight; $t.TextTrimming = 'CharacterEllipsis'
+    $t.Text = TT $Text; $t.FontSize = $Size; $t.FontWeight = $Weight; $t.TextTrimming = 'CharacterEllipsis'
     if ($Color) { $t.Foreground = $Color }
     return $t
 }
@@ -3293,13 +3338,13 @@ function Format-TWUptime($Boot) {
 function Update-DashUptime {
     $d = $script:DashInfo
     $on = if ($d.Wake -and $d.Wake -gt $d.Boot) { $d.Wake } else { $d.Boot }
-    $ui.DashUptime.Text = Format-TWUptime $on
+    $ui.DashUptime.Text = TT $(Format-TWUptime $on)
     $tip = if ($on) { "Bật / mở lại lúc $($on.ToString('HH:mm dd/MM/yyyy'))" } else { '' }
     if ($d.Boot -and $on -ne $d.Boot) {
         $tip += "`nKhởi động lại (Restart) gần nhất: $($d.Boot.ToString('HH:mm dd/MM/yyyy'))"
         if ($d.FastStartup) { $tip += "`nMáy bật Fast Startup: Tắt máy rồi bật lại không làm mới Windows như Restart." }
     }
-    $ui.DashUptime.ToolTip = $tip
+    $ui.DashUptime.ToolTip = TT $($tip)
 }
 function Get-TWOrDash($v) { $t = "$v".Trim(); if ($t) { $t } else { '–' } }
 
@@ -3315,31 +3360,31 @@ function Update-Dash {
     Stop-Busy
 }
 function Show-DashInfo($d) {
-    $ui.DashPcName.Text = Get-TWOrDash $d.PcName
-    $ui.DashMaker.Text = Get-TWOrDash $d.Maker
-    $ui.DashModel.Text = Get-TWOrDash $d.Model
-    $ui.DashBoard.Text = Get-TWOrDash $d.Board
-    $ui.DashSerial.Text = Get-TWOrDash $d.Serial
-    $ui.DashBios.Text = Get-TWOrDash $d.Bios
+    $ui.DashPcName.Text = TT $(Get-TWOrDash $d.PcName)
+    $ui.DashMaker.Text = TT $(Get-TWOrDash $d.Maker)
+    $ui.DashModel.Text = TT $(Get-TWOrDash $d.Model)
+    $ui.DashBoard.Text = TT $(Get-TWOrDash $d.Board)
+    $ui.DashSerial.Text = TT $(Get-TWOrDash $d.Serial)
+    $ui.DashBios.Text = TT $(Get-TWOrDash $d.Bios)
     foreach ($n in 'DashModel', 'DashBoard', 'DashSerial', 'DashPcName') { $ui[$n].ToolTip = $ui[$n].Text }
 
-    $ui.DashCpuName.Text = Get-TWOrDash $d.CpuName; $ui.DashCpuName.ToolTip = $d.CpuName
-    $ui.DashCpuDetail.Text = "$($d.Cores) nhân · $($d.Threads) luồng"
+    $ui.DashCpuName.Text = TT $(Get-TWOrDash $d.CpuName); $ui.DashCpuName.ToolTip = TT $($d.CpuName)
+    $ui.DashCpuDetail.Text = TT $("$($d.Cores) nhân · $($d.Threads) luồng")
     $ram = if ($d.RamInstalled -gt 0) { $d.RamInstalled } else { $d.RamTotal }
-    $ui.DashRamName.Text = (@((Format-TWSize $ram), $d.RamType, $(if ($d.RamSpeed) { "$($d.RamSpeed) MHz" }), $(if ($d.RamSticks) { "$($d.RamSticks) thanh" })) | Where-Object { $_ }) -join ' · '
+    $ui.DashRamName.Text = TT $((@((Format-TWSize $ram), $d.RamType, $(if ($d.RamSpeed) { "$($d.RamSpeed) MHz" }), $(if ($d.RamSticks) { TT "$($d.RamSticks) thanh nhớ" })) | Where-Object { $_ }) -join ' · ')
     $g = @($d.Gpus)
     if ($g) {
-        $ui.DashGpuName.Text = $g[0].Name + $(if ($g.Count -gt 1) { " (+$($g.Count - 1))" } else { '' })
-        $ui.DashGpuName.ToolTip = (@($g | ForEach-Object { "$($_.Name) – VRAM $(Format-TWSize $_.Vram) – driver $($_.Driver)" }) -join "`n")
-        if (-not $script:GpuOk) { $ui.DashGpuDetail.Text = "VRAM $(Format-TWSize $g[0].Vram)" }
+        $ui.DashGpuName.Text = TT $($g[0].Name + $(if ($g.Count -gt 1) { " (+$($g.Count - 1))" } else { '' }))
+        $ui.DashGpuName.ToolTip = TT $((@($g | ForEach-Object { "$($_.Name) – VRAM $(Format-TWSize $_.Vram) – driver $($_.Driver)" }) -join "`n"))
+        if (-not $script:GpuOk) { $ui.DashGpuDetail.Text = TT $("VRAM $(Format-TWSize $g[0].Vram)") }
     }
 
-    $ui.DashOsName.Text = Get-TWOrDash $d.OsName
-    $ui.DashOsVer.Text = "$($d.OsVersion) (build $($d.OsBuild))"
-    $ui.DashOsInstall.Text = if ($d.InstallDate) { $d.InstallDate.ToString('dd/MM/yyyy') } else { '–' }
+    $ui.DashOsName.Text = TT $(Get-TWOrDash $d.OsName)
+    $ui.DashOsVer.Text = TT $("$($d.OsVersion) (build $($d.OsBuild))")
+    $ui.DashOsInstall.Text = TT $(if ($d.InstallDate) { $d.InstallDate.ToString('dd/MM/yyyy') } else { '–' })
     Update-DashUptime
-    $ui.DashOsArch.Text = Get-TWOrDash $d.OsArch
-    $ui.DashUser.Text = Get-TWOrDash $d.User
+    $ui.DashOsArch.Text = TT $(Get-TWOrDash $d.OsArch)
+    $ui.DashUser.Text = TT $(Get-TWOrDash $d.User)
 
     # Mang
     $ui.DashNetPanel.Children.Clear()
@@ -3353,7 +3398,7 @@ function Show-DashInfo($d) {
         [System.Windows.Controls.DockPanel]::SetDock($badge, 'Right'); [void]$top.Children.Add($badge)
         [void]$top.Children.Add((New-TB $n.Name 13 (TWC '#F3F4F6') 'SemiBold'))
         [void]$sp.Children.Add($top)
-        $desc = New-TB $n.Desc 11.5 (TWC '#6B7280'); $desc.Margin = '0,2,0,0'; $desc.ToolTip = "$($n.Desc)`nMAC: $($n.Mac)"; [void]$sp.Children.Add($desc)
+        $desc = New-TB $n.Desc 11.5 (TWC '#6B7280'); $desc.Margin = '0,2,0,0'; $desc.ToolTip = TT $("$($n.Desc)`nMAC: $($n.Mac)"); [void]$sp.Children.Add($desc)
         if ($n.Ip) { $ip = New-TB ("IP: $($n.Ip)" + $(if ($n.Up -and $n.Speed) { "  ·  $($n.Speed)" } else { '' })) 12 (TWC '#C4CAD3'); $ip.Margin = '0,3,0,0'; [void]$sp.Children.Add($ip) }
         $b.Child = $sp
         [void]$ui.DashNetPanel.Children.Add($b)
@@ -3393,10 +3438,10 @@ function Show-DashInfo($d) {
 $script:GpuJob = $null; $script:GpuOk = $false; $script:DashTick = 0
 function Update-DashLive {
     $c = Get-TWCpuLoad
-    if ($c -ge 0) { Set-DashBar $ui.DashCpuBar $c; $ui.DashCpuPct.Text = ('{0:N0}%' -f $c) }
+    if ($c -ge 0) { Set-DashBar $ui.DashCpuBar $c; $ui.DashCpuPct.Text = TT $(('{0:N0}%' -f $c)) }
     $m = Get-TWMemoryStatus
-    Set-DashBar $ui.DashRamBar $m.Load; $ui.DashRamPct.Text = "$($m.Load)%"
-    $ui.DashRamDetail.Text = "$(Format-TWSize $m.Used) / $(Format-TWSize $m.Total)"
+    Set-DashBar $ui.DashRamBar $m.Load; $ui.DashRamPct.Text = TT $("$($m.Load)%")
+    $ui.DashRamDetail.Text = TT $("$(Format-TWSize $m.Used) / $(Format-TWSize $m.Total)")
     if ($script:DashInfo) { Update-DashUptime }
     $j = $script:GpuJob
     if ($j -and $j.Handle.IsCompleted) {
@@ -3407,9 +3452,9 @@ function Update-DashLive {
             $script:GpuOk = $true
             Set-DashBar $ui.DashGpuBar $r.Util; $ui.DashGpuPct.Text = ('{0:N0}%' -f $r.Util)
             # Card tich hop (Intel HD, AMD APU) gan nhu khong co VRAM rieng, dung chung RAM: hien so dung chung thay vi vai KB VRAM
-            if ($r.Dedicated -ge 64MB -and $r.Dedicated -ge $r.Shared) { $ui.DashGpuDetail.Text = "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
-            elseif ($r.Shared -gt 0) { $ui.DashGpuDetail.Text = "Dùng chung $(Format-TWSize $r.Shared) RAM" }
-            elseif ($r.Dedicated -gt 0) { $ui.DashGpuDetail.Text = "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
+            if ($r.Dedicated -ge 64MB -and $r.Dedicated -ge $r.Shared) { $ui.DashGpuDetail.Text = TT "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
+            elseif ($r.Shared -gt 0) { $ui.DashGpuDetail.Text = TT "Dùng chung $(Format-TWSize $r.Shared) RAM" }
+            elseif ($r.Dedicated -gt 0) { $ui.DashGpuDetail.Text = TT "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
         } elseif (-not $script:GpuOk) { $ui.DashGpuPct.Text = 'N/A' }
     }
     $script:DashTick++
@@ -3430,7 +3475,7 @@ $ui.DashPcCard.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::Click
     $n = [string]$b.Tag
     if (-not $n -or -not $ui[$n]) { return }
     $t = $ui[$n].Text
-    if ($t -and $t -ne '–') { try { [System.Windows.Clipboard]::SetText($t); $ui.StatusText.Text = "Đã chép: $t" } catch {} }
+    if ($t -and $t -ne '–') { try { [System.Windows.Clipboard]::SetText($t); $ui.StatusText.Text = TT $("Đã chép: $t") } catch {} }
     $e.Handled = $true
 })
 $ui.DashDriverBtn.Add_Click({ Invoke-UI {
@@ -3440,7 +3485,7 @@ $ui.DashDriverBtn.Add_Click({ Invoke-UI {
     $url = Get-TWDriverSupportUrl $d.Maker $d.Model $d.Serial
     if ($d.Serial) { try { [System.Windows.Clipboard]::SetText($d.Serial) } catch {} }
     Write-TWLog "Mở trang driver: $url"
-    $ui.StatusText.Text = 'Đã chép số serial – dán vào trang hỗ trợ nếu được hỏi'
+    $ui.StatusText.Text = TT $('Đã chép số serial – dán vào trang hỗ trợ nếu được hỏi')
     Start-Process $url
 } })
 
@@ -3456,13 +3501,13 @@ $script:AutoStepRows = New-Collection
 $ui.AutoSteps.ItemsSource = $script:AutoStepRows
 function Show-Preset($Row) {
     $p = $Row.Tag
-    $ui.AutoIcon.Text = $Row.Kind; $ui.AutoTitle.Text = $p.name; $ui.AutoDesc.Text = $p.desc; $ui.AutoMeta.Text = "Gồm $($Row.Extra)"
+    $ui.AutoIcon.Text = TT $($Row.Kind); $ui.AutoTitle.Text = TT $($p.name); $ui.AutoDesc.Text = TT $($p.desc); $ui.AutoMeta.Text = TT $("Gồm $($Row.Extra)")
     $script:AutoStepRows.Clear()
     foreach ($st in @($p.steps)) {
         $r = New-Row; $r.Selected = $true; $r.Status = '○'; $r.Kind = (TWC '#6B7280'); $r.Name = $st.name; $r.Group = $st.cat; $r.Tag = $st
         $script:AutoStepRows.Add($r)
     }
-    $ui.AutoSummary.Text = ''
+    $ui.AutoSummary.Text = TT $('')
 }
 $ui.PresetList.Add_SelectionChanged({ if ($ui.PresetList.SelectedItem -and -not $script:Busy) { Show-Preset $ui.PresetList.SelectedItem } })
 $ui.PresetList.SelectedIndex = 0
@@ -3499,7 +3544,7 @@ $ui.AutoRunBtn.Add_Click({ Invoke-UI {
         if ($res.Ok) { $ok++ }
         if ($res.NeedExplorer) { $explorer = $true }
     }
-    $ui.AutoSummary.Text = "Xong $ok/$($steps.Count) bước"
+    $ui.AutoSummary.Text = TT $("Xong $ok/$($steps.Count) bước")
     Stop-Busy "Gói $($p.Name): xong $ok/$($steps.Count) bước"
     if ($script:TabLoaded['TabTweaks']) { Update-TweakStatus }
     $script:TabLoaded['TabSvc'] = $false; $script:TabLoaded['TabApps'] = $false
@@ -3510,24 +3555,24 @@ $ui.AutoRunBtn.Add_Click({ Invoke-UI {
 function Update-NetTab {
     Start-Busy 'Đang đọc cấu hình mạng…'
     $sum = @(Invoke-TWBackground -Script { Get-TWNetSummary } -Functions @('Get-TWNetSummary', 'Get-TWNetAdaptersForDns') -Status 'Đang đọc cấu hình mạng…') -join "`n"
-    $ui.NetStatusText.Text = if ($sum) { $sum } else { 'Không đọc được cấu hình mạng.' }
+    $ui.NetStatusText.Text = TT $(if ($sum) { $sum } else { 'Không đọc được cấu hình mạng.' })
     $cur = Get-TWCurrentDnsPreset
     $ui.NetDnsCombo.Items.Clear()
     foreach ($k in $script:TWDnsPresets.Keys) {
-        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $script:TWDnsPresets[$k].Name; $it.Tag = $k
+        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = TT $($script:TWDnsPresets[$k].Name); $it.Tag = $k
         [void]$ui.NetDnsCombo.Items.Add($it)
         if ($k -eq $cur) { $ui.NetDnsCombo.SelectedItem = $it }
     }
     if (-not $ui.NetDnsCombo.SelectedItem) { $ui.NetDnsCombo.SelectedIndex = 0 }
-    $ui.NetDnsInfo.Text = if ($cur) { 'Đang dùng: ' + ($script:TWDnsPresets[$cur].Name -split ' – ')[0] } else { 'Đang dùng DNS của nhà mạng / tự đặt' }
+    $ui.NetDnsInfo.Text = TT $(if ($cur) { 'Đang dùng: ' + ($script:TWDnsPresets[$cur].Name -split ' – ')[0] } else { 'Đang dùng DNS của nhà mạng / tự đặt' })
     Stop-Busy
 }
 $ui.NetRefreshBtn.Add_Click({ Invoke-UI { Update-NetTab } })
 $ui.NetTestBtn.Add_Click({ Invoke-UI {
     Start-Busy 'Đang kiểm tra Internet…'
-    $ui.NetTestInfo.Text = 'Đang kiểm tra…'
+    $ui.NetTestInfo.Text = TT $('Đang kiểm tra…')
     $r = @(Invoke-TWBackground -Script $script:TWInternetTest -Status 'Đang kiểm tra kết nối Internet…') | Select-Object -Last 1
-    $ui.NetTestInfo.Text = if ($r) { Format-TWInternetTest $r } else { '' }
+    $ui.NetTestInfo.Text = TT $(if ($r) { Format-TWInternetTest $r } else { '' })
     Stop-Busy 'Đã kiểm tra Internet'
 } })
 $ui.NetDnsBtn.Add_Click({ Invoke-UI {
@@ -3594,7 +3639,7 @@ function Update-PrnList {
         foreach ($e in $script:PrnData.Errors) { [void]$ui.PrnErrCombo.Items.Add("$($e.code) – $($e.title)") }
     }
     $role = Get-PrnRole
-    $ui.PrnRoleHint.Text = if ($role -eq 'host') { 'Máy in cắm trực tiếp vào máy này và chia sẻ cho máy khác.' } else { 'Máy này in qua máy in được chia sẻ từ máy khác.' }
+    $ui.PrnRoleHint.Text = TT $(if ($role -eq 'host') { 'Máy in cắm trực tiếp vào máy này và chia sẻ cho máy khác.' } else { 'Máy này in qua máy in được chia sẻ từ máy khác.' })
     Start-Busy 'Đang kiểm tra máy in và mạng LAN…'
     $keep = @{}; foreach ($r in $script:PrnRows) { if ($r.Selected) { $keep[$r.Tag.id] = $true } }
     $script:PrnRows.Clear()
@@ -3609,16 +3654,16 @@ function Update-PrnList {
         $r.Extra = (@($f.codes) | Where-Object { $_ -like '0x*' }) -join ', '
         $r.Path = $st.Text
         $r.Status = if ($st.Ok -and $st.ByUs) { 'Đã sửa (hoàn tác được)' } elseif ($st.Ok) { 'Đã ổn' } elseif ($f.risk -or $f.optional) { 'Chỉ sửa khi gặp lỗi' } else { 'Cần sửa' }
-        $r.Description = $f.desc + $(if ($f.risk) { "`n⚠ " + $f.risk } else { '' }) + $(if ($f.reboot) { ' Cần khởi động lại máy sau khi sửa.' } else { '' })
+        $r.Description = (TT $f.desc) + $(if ($f.risk) { "`n⚠ " + (TT $f.risk) } else { '' }) + $(if ($f.reboot) { ' ' + (TT 'Cần khởi động lại máy sau khi sửa.') } else { '' })
         if (-not $st.Ok -and -not $f.risk -and -not $f.optional) { $need++ }
         $r.Selected = $keep.ContainsKey($f.id) -or (-not $st.Ok -and -not $f.risk -and -not $f.optional)
         $script:PrnRows.Add($r)
     }
-    $ui.PrnSummary.Text = if ($need) { "$need mục cần sửa" } else { 'Các mục cơ bản đã ổn' }
-    $ui.PrnCntFixed.Text = [string]@($script:PrnRows | Where-Object { $_.Status -like 'Đã sửa*' }).Count
-    $ui.PrnCntOk.Text = [string]@($script:PrnRows | Where-Object { $_.Status -eq 'Đã ổn' }).Count
-    $ui.PrnCntWarn.Text = [string]@($script:PrnRows | Where-Object { $_.Status -eq 'Chỉ sửa khi gặp lỗi' }).Count
-    $ui.PrnCntErr.Text = [string]@($script:PrnRows | Where-Object { $_.Status -eq 'Cần sửa' }).Count
+    $ui.PrnSummary.Text = TT $(if ($need) { "$need mục cần sửa" } else { 'Các mục cơ bản đã ổn' })
+    $ui.PrnCntFixed.Text = TT $([string]@($script:PrnRows | Where-Object { $_.Status -like 'Đã sửa*' }).Count)
+    $ui.PrnCntOk.Text = TT $([string]@($script:PrnRows | Where-Object { $_.Status -eq 'Đã ổn' }).Count)
+    $ui.PrnCntWarn.Text = TT $([string]@($script:PrnRows | Where-Object { $_.Status -eq 'Chỉ sửa khi gặp lỗi' }).Count)
+    $ui.PrnCntErr.Text = TT $([string]@($script:PrnRows | Where-Object { $_.Status -eq 'Cần sửa' }).Count)
     Stop-Busy $ui.PrnSummary.Text
 }
 $ui.PrnRoleHost.Add_Checked({ if (-not $script:PrnLoading) { Invoke-UI { Update-PrnList } } })
@@ -3643,7 +3688,7 @@ $ui.PrnErrBtn.Add_Click({ Invoke-UI {
     $txt = [string]$ui.PrnErrCombo.Text
     $code = ($txt -split '[\s–-]+' | Where-Object { $_ } | Select-Object -First 1)
     $e = Find-TWPrintError $code $script:PrnData
-    if (-not $e) { $ui.PrnErrInfo.Text = "Chưa có hướng dẫn cho mã '$code'. Thử bấm Quét & Sửa ở tab Quét & sửa tự động, hoặc Xóa hàng đợi in ở tab Tiện ích."; return }
+    if (-not $e) { $ui.PrnErrInfo.Text = TT $("Chưa có hướng dẫn cho mã '$code'. Thử bấm Quét & Sửa ở tab Quét & sửa tự động, hoặc Xóa hàng đợi in ở tab Tiện ích."); return }
     $here = @(); $other = @()
     foreach ($r in $script:PrnRows) { $r.Selected = $false }
     foreach ($id in @($e.fixes)) {
@@ -3655,7 +3700,7 @@ $ui.PrnErrBtn.Add_Click({ Invoke-UI {
     $msg = "$($e.title): $($e.advice)"
     if ($here) { $msg += "`nĐã chọn sẵn trên máy này (tab Quét & sửa tự động): " + ($here -join '; ') + '. Bấm Sửa ngay các mục đã chọn.' } else { $msg += "`nTrên máy này các mục liên quan đều đã ổn." }
     if ($other) { $msg += "`nCần làm thêm trên máy kia: " + ($other -join '; ') + '.' }
-    $ui.PrnErrInfo.Text = $msg
+    $ui.PrnErrInfo.Text = TT $($msg)
 } })
 
 $ui.PrnFixBtn.Add_Click({ Invoke-UI {
@@ -3737,7 +3782,7 @@ $ui.PrnCredAddBtn.Add_Click({ Invoke-UI {
     $dlg = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $credXaml))
     $dlg.Owner = $window; Set-TWDarkTitle $dlg
     $c = @{}; foreach ($n in 'CrTarget', 'CrUser', 'CrPass', 'CrSave', 'CrClose') { $c[$n] = $dlg.FindName($n) }
-    $c.CrTarget.Text = $ui.PrnServer.Text.Trim().TrimStart('\').Split('\')[0]
+    $c.CrTarget.Text = TT $($ui.PrnServer.Text.Trim().TrimStart('\').Split('\')[0])
     $c.CrClose.Add_Click({ $dlg.Close() })
     $c.CrSave.Add_Click({
         try {
@@ -3764,10 +3809,10 @@ $ui.PrnTestBtn.Add_Click({ Invoke-UI {
     $ui.PrnShareCombo.Items.Clear()
     if (-not $res) { Stop-Busy 'Đã dừng'; return }
     $lines = @("Địa chỉ: $(if ($res.Address) { $res.Address } else { 'không tìm thấy' }) · Ping: $(if ($res.Ping) { 'được' } else { 'không (có thể do tường lửa chặn ping)' }) · Cổng chia sẻ 445: $(if ($res.Smb) { 'mở' } else { 'đóng' }) · Cổng RPC 135: $(if ($res.Rpc) { 'mở' } else { 'đóng' })")
-    foreach ($p in @($res.Printers)) { $ci = New-Object System.Windows.Controls.ComboBoxItem; $ci.Content = $p.ShareName; $ci.Tag = "\\$($res.Server)\$($p.ShareName)"; [void]$ui.PrnShareCombo.Items.Add($ci) }
+    foreach ($p in @($res.Printers)) { $ci = New-Object System.Windows.Controls.ComboBoxItem; $ci.Content = TT $($p.ShareName); $ci.Tag = "\\$($res.Server)\$($p.ShareName)"; [void]$ui.PrnShareCombo.Items.Add($ci) }
     if ($ui.PrnShareCombo.Items.Count) { $ui.PrnShareCombo.SelectedIndex = 0; $lines += "Tìm thấy $($ui.PrnShareCombo.Items.Count) máy in chia sẻ. Chọn máy in rồi bấm Thêm máy in." }
     if ($res.Error) { $lines += $res.Error }
-    $ui.PrnTestInfo.Text = $lines -join "`n"
+    $ui.PrnTestInfo.Text = TT $($lines -join "`n")
     Stop-Busy "Kiểm tra $srv xong"
 } })
 
@@ -3779,10 +3824,10 @@ $ui.PrnAddBtn.Add_Click({ Invoke-UI {
     $res = @(Invoke-TWBackground -Script { param($c) Add-TWSharedPrinter $c } -Arguments @($conn) -Functions @('Add-TWSharedPrinter', 'Get-TWPrintErrorCode', 'ConvertTo-TWErrorCode') -Status "Đang thêm máy in $conn…") | Select-Object -Last 1
     Stop-Busy
     if ($res -and $res.Ok) { Write-TWLog "Đã thêm máy in $conn" 'OK' } else { Write-TWLog "Không thêm được máy in $($conn): $(if ($res) { $res.Message } else { 'đã dừng' })" 'ERROR' }
-    if ($res -and $res.Ok) { $ui.PrnTestInfo.Text = "Đã thêm máy in $conn. Vào Cài đặt → Máy in để in thử."; [void](Show-Msg "Đã thêm máy in $conn."); return }
+    if ($res -and $res.Ok) { $ui.PrnTestInfo.Text = TT $("Đã thêm máy in $conn. Vào Cài đặt → Máy in để in thử."); [void](Show-Msg "Đã thêm máy in $conn."); return }
     $code = if ($res) { $res.Code } else { $null }
     $e = if ($code) { Find-TWPrintError $code $script:PrnData } else { $null }
-    $ui.PrnTestInfo.Text = "Không thêm được máy in: $(if ($res) { $res.Message } else { 'đã dừng' })"
+    $ui.PrnTestInfo.Text = TT $("Không thêm được máy in: $(if ($res) { $res.Message } else { 'đã dừng' })")
     if ($e) {
         $ui.PrnErrCombo.Text = "$($e.code) – $($e.title)"
         $ui.PrnErrBtn.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent)))
@@ -3796,7 +3841,7 @@ function Set-ComboByTag($Combo, $Value) {
     foreach ($it in $Combo.Items) { if ([string]$it.Tag -eq [string]$Value) { $Combo.SelectedItem = $it; return } }
     # Gia tri le (vd 25 phut): them vao danh sach
     if ($null -ne $Value) {
-        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = "$Value phút"; $it.Tag = [string]$Value
+        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = TT $("$Value phút"); $it.Tag = [string]$Value
         [void]$Combo.Items.Add($it); $Combo.SelectedItem = $it
     }
 }
@@ -3808,10 +3853,10 @@ function Update-IdentTab {
     $ui.IdName.Text = $(if ($i.PendingName) { $i.PendingName } else { $i.Name }); $ui.IdDesc.Text = $i.Description; $ui.IdWg.Text = $i.Workgroup
     $ui.IdOwner.Text = $i.Owner; $ui.IdOrg.Text = $i.Organization
     $ui.IdWg.IsEnabled = -not $i.PartOfDomain
-    $ui.IdInfo.Text = (@(
+    $ui.IdInfo.Text = TT $((@(
         $(if ($i.PendingName) { "Tên mới $($i.PendingName) sẽ có hiệu lực sau khi khởi động lại (tên hiện tại: $($i.Name))." }),
         $(if ($i.PartOfDomain) { "Máy đang vào domain $($i.Workgroup) – đổi domain do quản trị mạng làm." })
-    ) | Where-Object { $_ }) -join ' '
+    ) | Where-Object { $_ }) -join ' ')
 }
 $ui.IdReloadBtn.Add_Click({ Invoke-UI { Update-IdentTab } })
 $ui.IdSysBtn.Add_Click({ Start-Process SystemPropertiesComputerName.exe })
@@ -3824,7 +3869,7 @@ $ui.IdSaveBtn.Add_Click({ Invoke-UI {
     Update-IdentTab
     if ($restart) {
         if ((Show-Msg 'Đã lưu. Tên máy / Workgroup mới có hiệu lực sau khi khởi động lại. Khởi động lại ngay?' 'YesNo' 'Question') -eq 'Yes') { Start-Process shutdown.exe '/r /t 5' }
-    } else { $ui.StatusText.Text = 'Đã lưu thông tin máy' }
+    } else { $ui.StatusText.Text = TT $('Đã lưu thông tin máy') }
 } })
 
 # ---- Tai khoan
@@ -3848,7 +3893,7 @@ function Update-AccList {
         $script:AccRows.Add($r)
     }
     $on = @($list | Where-Object Enabled)
-    $ui.AccSummary.Text = "$($list.Count) tài khoản, $($on.Count) đang dùng, $(@($on | Where-Object IsAdmin).Count) có quyền Admin"
+    $ui.AccSummary.Text = TT $("$($list.Count) tài khoản, $($on.Count) đang dùng, $(@($on | Where-Object IsAdmin).Count) có quyền Admin")
 }
 function Get-AccSelected {
     $r = $ui.AccGrid.SelectedItem
@@ -3860,8 +3905,8 @@ function Show-AccDialog([string]$Mode, $Account) {
     $dlg.Owner = $window; Set-TWDarkTitle $dlg
     $c = @{}; foreach ($n in 'AcHint', 'AcNameRow', 'AcName', 'AcPass', 'AcPass2', 'AcAdmin', 'AcOk', 'AcCancel') { $c[$n] = $dlg.FindName($n) }
     if ($Mode -eq 'pwd') {
-        $dlg.Title = "Đặt mật khẩu cho $($Account.Name)"; $c.AcNameRow.Visibility = 'Collapsed'; $c.AcAdmin.Visibility = 'Collapsed'; $c.AcOk.Content = 'Lưu'
-        $c.AcHint.Text = 'Đặt mật khẩu mới. Để trống cả hai ô để bỏ mật khẩu. Lưu ý: tài khoản sẽ mất quyền truy cập file mã hóa EFS và mật khẩu đã lưu trong trình duyệt.'
+        $dlg.Title = TT $("Đặt mật khẩu cho $($Account.Name)"); $c.AcNameRow.Visibility = 'Collapsed'; $c.AcAdmin.Visibility = 'Collapsed'; $c.AcOk.Content = TT $('Lưu')
+        $c.AcHint.Text = TT $('Đặt mật khẩu mới. Để trống cả hai ô để bỏ mật khẩu. Lưu ý: tài khoản sẽ mất quyền truy cập file mã hóa EFS và mật khẩu đã lưu trong trình duyệt.')
     }
     $c.AcCancel.Add_Click({ $dlg.Close() })
     $c.AcOk.Add_Click({
@@ -3923,7 +3968,7 @@ $ui.PsApplyBtn.Add_Click({ Invoke-UI {
     $explorer = Set-TWPersonalization ([pscustomobject]$w)
     if ($explorer) { Restart-TWExplorer }
     Update-PersonalTab
-    $ui.StatusText.Text = 'Đã áp dụng cá nhân hóa'
+    $ui.StatusText.Text = TT $('Đã áp dụng cá nhân hóa')
     if ($script:TWThemeMode -eq 'auto' -and $w.AppsLight -ne $script:TWLight) { $ui.StatusText.Text += ' – LAWindows đổi màu theo Windows ở lần mở sau' }
 } })
 
@@ -3932,16 +3977,16 @@ function Update-PowerTab {
     $b = Get-TWBatteryInfo
     $has = [bool]$b
     if ($has) {
-        $ui.BatTitle.Text = "$($b.Percent)%" + $(if ($b.Charging) { ' · đang sạc' } elseif ($b.Plugged) { ' · đang cắm sạc' } else { ' · dùng pin' })
+        $ui.BatTitle.Text = TT $("$($b.Percent)%" + $(if ($b.Charging) { ' · đang sạc' } elseif ($b.Plugged) { ' · đang cắm sạc' } else { ' · dùng pin' }))
         $ui.BatBar.Value = $b.Percent
         $ui.BatBar.Foreground = $(if ($b.Percent -le 15) { TWC '#EF4444' } elseif ($b.Percent -le 30) { TWC '#F59E0B' } else { TWC '#14B8A6' })
         $lines = @()
         if ($b.Health -ge 0) { $lines += "Độ chai: còn $($b.Health)% dung lượng thiết kế ($([Math]::Round($b.Full / 1000, 1)) / $([Math]::Round($b.Design / 1000, 1)) Wh)" + $(if ($b.Health -lt 60) { ' – nên thay pin' } else { '' }) }
         if ($b.Minutes -gt 0 -and -not $b.Plugged) { $lines += "Còn khoảng $([Math]::Floor($b.Minutes / 60)) giờ $($b.Minutes % 60) phút" }
-        $ui.BatInfo.Text = $lines -join "`n"
+        $ui.BatInfo.Text = TT $($lines -join "`n")
     } else {
-        $ui.BatTitle.Text = 'Máy không có pin'; $ui.BatBar.Visibility = 'Collapsed'
-        $ui.BatInfo.Text = 'Máy bàn hoặc pin không được nhận. Báo cáo pin chỉ dùng cho laptop.'
+        $ui.BatTitle.Text = TT $('Máy không có pin'); $ui.BatBar.Visibility = 'Collapsed'
+        $ui.BatInfo.Text = TT $('Máy bàn hoặc pin không được nhận. Báo cáo pin chỉ dùng cho laptop.')
     }
     $ui.BatReportBtn.IsEnabled = $has
     $vis = if ($has) { 'Visible' } else { 'Collapsed' }
@@ -3949,7 +3994,7 @@ function Update-PowerTab {
     $ui.PwDcCol.Width = $(if ($has) { New-Object System.Windows.GridLength 1, 'Star' } else { New-Object System.Windows.GridLength 0 })
     $o = Get-TWPowerOptions
     $ui.PwFast.IsChecked = ($o.FastStartup -and $o.Hibernate); $ui.PwHib.IsChecked = $o.Hibernate
-    $ui.PwHibInfo.Text = if ($o.Hibernate) { 'File hiberfil.sys chiếm vài GB ổ C:. Tắt ngủ đông sẽ tắt luôn Fast Startup.' } else { 'Đang tắt – Fast Startup cũng không hoạt động.' }
+    $ui.PwHibInfo.Text = TT $(if ($o.Hibernate) { 'File hiberfil.sys chiếm vài GB ổ C:. Tắt ngủ đông sẽ tắt luôn Fast Startup.' } else { 'Đang tắt – Fast Startup cũng không hoạt động.' })
     if ($o.Monitor) { Set-ComboByTag $ui.PwMonAc ([int]($o.Monitor.AC / 60)); Set-ComboByTag $ui.PwMonDc ([int]($o.Monitor.DC / 60)) }
     if ($o.Sleep) { Set-ComboByTag $ui.PwSleepAc ([int]($o.Sleep.AC / 60)); Set-ComboByTag $ui.PwSleepDc ([int]($o.Sleep.DC / 60)) }
     if ($o.Lid) { Set-ComboByTag $ui.PwLidAc $o.Lid.AC; Set-ComboByTag $ui.PwLidDc $o.Lid.DC }
@@ -3970,12 +4015,12 @@ $ui.PwOptApplyBtn.Add_Click({ Invoke-UI {
         if ($hib -ne $o.Hibernate) { Set-TWHibernate $hib }
         if ($fast -ne ($o.FastStartup -and $o.Hibernate)) { Set-TWFastStartup $fast }
     } catch { [void](Show-Msg $_.Exception.Message 'OK' 'Warning') }
-    Update-PowerTab; $ui.StatusText.Text = 'Đã lưu cài đặt khởi động'
+    Update-PowerTab; $ui.StatusText.Text = TT $('Đã lưu cài đặt khởi động')
 } })
 $ui.PwTimeApplyBtn.Add_Click({ Invoke-UI {
     $has = $ui.PwMonDc.Visibility -eq 'Visible'
     Set-TWPowerTimeouts (Get-ComboTag $ui.PwMonAc) (Get-ComboTag $ui.PwSleepAc) $(if ($has) { Get-ComboTag $ui.PwMonDc } else { -1 }) $(if ($has) { Get-ComboTag $ui.PwSleepDc } else { -1 }) $(if ($has) { Get-ComboTag $ui.PwLidAc } else { -1 }) $(if ($has) { Get-ComboTag $ui.PwLidDc } else { -1 })
-    Update-PowerTab; $ui.StatusText.Text = 'Đã đặt thời gian tắt màn hình / ngủ'
+    Update-PowerTab; $ui.StatusText.Text = TT $('Đã đặt thời gian tắt màn hình / ngủ')
 } })
 
 # ---- Ban quyen
@@ -4038,18 +4083,18 @@ function Update-LicenseTab {
     # Nhieu key Windows (hiem): uu tien key dang kich hoat
     $w = @($d.Spp | Where-Object Kind -eq 'Windows' | Sort-Object @{ e = { $_.Status -ne 1 } } | Select-Object -First 1)
     $os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
-    $ui.LicWinName.Text = $(if ($os) { $os -replace '^Microsoft ', '' } else { 'Windows' })
+    $ui.LicWinName.Text = TT $($(if ($os) { $os -replace '^Microsoft ', '' } else { 'Windows' }))
     if ($w) {
         $w = $w[0]
-        $ui.LicWinStatus.Text = $w.StatusText; $ui.LicWinStatus.Foreground = Get-LevelBrush $w.Level
+        $ui.LicWinStatus.Text = TT $($w.StatusText); $ui.LicWinStatus.Foreground = Get-LevelBrush $w.Level
         $ui.LicWinMore.Children.Clear(); [void]$ui.LicWinMore.Children.Add((New-LicDetails $w))
     } else {
-        $ui.LicWinStatus.Text = 'Chưa cài key – Windows chưa kích hoạt'; $ui.LicWinStatus.Foreground = Get-LevelBrush 'Cần sửa'; $ui.LicWinMore.Children.Clear()
+        $ui.LicWinStatus.Text = TT $('Chưa cài key – Windows chưa kích hoạt'); $ui.LicWinStatus.Foreground = Get-LevelBrush 'Cần sửa'; $ui.LicWinMore.Children.Clear()
     }
     $s = $d.Svc
-    $ui.LicBiosInfo.Text = if ($s.BiosKeyMasked) { "Có key $($s.BiosKeyDesc) $($s.BiosKeyMasked) – dùng khi cài lại Windows cùng phiên bản với máy lúc mua." } else { 'Máy không có key Windows trong BIOS (máy ráp, máy ảo hoặc đời cũ).' }
+    $ui.LicBiosInfo.Text = TT $(if ($s.BiosKeyMasked) { "Có key $($s.BiosKeyDesc) $($s.BiosKeyMasked) – dùng khi cài lại Windows cùng phiên bản với máy lúc mua." } else { 'Máy không có key Windows trong BIOS (máy ráp, máy ảo hoặc đời cũ).' })
     $ui.LicBiosBtn.IsEnabled = [bool]$s.BiosKeyMasked
-    $ui.LicClrRearm.Content = "Đặt lại thời gian dùng thử (slmgr /rearm) – cần khởi động lại · còn $($s.RearmCount) lượt"
+    $ui.LicClrRearm.Content = TT $("Đặt lại thời gian dùng thử (slmgr /rearm) – cần khởi động lại · còn $($s.RearmCount) lượt")
     $ui.LicClrRearm.IsEnabled = $s.RearmCount -gt 0
     # Office
     $ui.LicOfficeList.Children.Clear()
@@ -4062,7 +4107,7 @@ function Update-LicenseTab {
     if ($o.Subscription) { $info += 'Có giấy phép Microsoft 365 theo tài khoản – kiểm tra trong Word › Tệp › Tài khoản.' }
     if (-not $off -and -not $o.ClickToRun -and -not $o.OsppPath -and -not $o.Installed) { $info += 'Máy chưa cài Microsoft Office.' }
     elseif (-not $off -and -not $o.Subscription) { $info += 'Chưa có key Office trên máy – đăng nhập tài khoản Microsoft trong Word hoặc nhập key bên dưới.' }
-    $ui.LicOfficeInfo.Text = $info -join ' '
+    $ui.LicOfficeInfo.Text = TT $($info -join ' ')
     $ui.LicOfficeKeyRow.Visibility = $(if ($o.OsppPath) { 'Visible' } else { 'Collapsed' })
     # Phan mem khac
     $ui.LicAvList.Children.Clear()
@@ -4147,7 +4192,7 @@ function Update-PrqList {
     }
     $miss = @($items | Where-Object { $_.State -in 'Thiếu', 'Cũ' })
     $need = @($miss | Where-Object Group -eq 'Cần thiết')
-    $ui.PrqSummary.Text = if ($miss) { "Còn thiếu $($miss.Count) thành phần ($($need.Count) cần thiết)" } else { 'Máy đã đủ thành phần bổ trợ' }
+    $ui.PrqSummary.Text = TT $(if ($miss) { "Còn thiếu $($miss.Count) thành phần ($($need.Count) cần thiết)" } else { 'Máy đã đủ thành phần bổ trợ' })
     Stop-Busy $ui.PrqSummary.Text
 }
 # Cai danh sach thanh phan (doi tuong tu Get-TWPrereqStatus); tra ve so muc thanh cong
@@ -4230,14 +4275,14 @@ $window.AddHandler([System.Windows.Controls.Primitives.Selector]::SelectionChang
 $script:UpdInfoLatest = $null
 function Show-UpdateBanner($Info) {
     $script:UpdInfoLatest = $Info
-    $ui.UpdateBanner.Content = "⬆ Có bản mới v$($Info.Latest)"
+    $ui.UpdateBanner.Content = TT $("⬆ Có bản mới v$($Info.Latest)")
     $ui.UpdateBanner.Visibility = 'Visible'
     Show-SideUpdateBadge $Info.Latest
 }
 # Nut nho duoi so phien ban (canh logo): hien khi biet co ban moi, ke ca khi da bam "De sau" o hop thoai cap nhat
 function Show-SideUpdateBadge([string]$Latest) {
     if (-not $Latest -or (ConvertTo-TWVersionObj $Latest) -le (ConvertTo-TWVersionObj (Get-TWVersion))) { $ui.SideUpdateBtn.Visibility = 'Collapsed'; return }
-    $ui.SideUpdateBtn.Content = "Có bản mới v$Latest"
+    $ui.SideUpdateBtn.Content = TT $("Có bản mới v$Latest")
     $ui.SideUpdateBtn.Visibility = 'Visible'
 }
 $ui.SideUpdateBtn.Add_Click({ Invoke-UI { if ($script:UpdInfoLatest) { Invoke-SelfUpdate $script:UpdInfoLatest } else { Invoke-ManualUpdateCheck } } })
@@ -4332,17 +4377,17 @@ function Set-TWThemeMode([string]$Mode) {
     Write-TWLog "Giao diện: $Mode"
     Update-ThemeControls
     $newLight = if ($Mode -eq 'auto') { [bool](Test-TWWindowsLight) } else { $Mode -eq 'light' }
-    if ($newLight -eq $script:TWLight) { $ui.StatusText.Text = 'Đã lưu lựa chọn giao diện'; return }
+    if ($newLight -eq $script:TWLight) { $ui.StatusText.Text = TT $('Đã lưu lựa chọn giao diện'); return }
     $name = if ($newLight) { 'Sáng' } else { 'Tối' }
     if (-not $script:Busy -and (Show-Msg "Mở lại LAWindows để chuyển sang giao diện $name?" 'YesNo' 'Question') -eq 'Yes') { Restart-TWApp }
-    else { $ui.StatusText.Text = "Giao diện $name sẽ áp dụng ở lần mở LAWindows sau" }
+    else { $ui.StatusText.Text = TT $("Giao diện $name sẽ áp dụng ở lần mở LAWindows sau") }
 }
 function Update-ThemeControls {
     $script:ThemeSync = $true
     foreach ($it in $ui.AboutThemeCombo.Items) { if ([string]$it.Tag -eq $script:TWThemeMode) { $ui.AboutThemeCombo.SelectedItem = $it } }
     $script:ThemeSync = $false
-    $ui.ThemeBtn.Content = if ($script:TWLight) { [string][char]0xE708 } else { [string][char]0xE706 }
-    $ui.ThemeBtn.ToolTip = $(if ($script:TWLight) { 'Chuyển sang giao diện Tối' } else { 'Chuyển sang giao diện Sáng' }) + ' (chọn "Theo Windows" ở trang Giới thiệu)'
+    $ui.ThemeBtn.Content = TT $(if ($script:TWLight) { [string][char]0xE708 } else { [string][char]0xE706 })
+    $ui.ThemeBtn.ToolTip = TT $($(if ($script:TWLight) { 'Chuyển sang giao diện Tối' } else { 'Chuyển sang giao diện Sáng' }) + ' (chọn "Tự động" ở trang Giới thiệu)')
 }
 Update-ThemeControls
 $ui.ThemeBtn.Add_Click({ Invoke-UI { Set-TWThemeMode $(if ($script:TWLight) { 'dark' } else { 'light' }) } })
@@ -4350,6 +4395,21 @@ $ui.AboutThemeCombo.Add_SelectionChanged({
     if ($script:ThemeSync -or -not $ui.AboutThemeCombo.SelectedItem) { return }
     $m = [string]$ui.AboutThemeCombo.SelectedItem.Tag
     Invoke-UI { Set-TWThemeMode $m }
+})
+
+# ================= Ngon ngu =================
+$script:ThemeSync = $true
+foreach ($it in $ui.AboutLangCombo.Items) { if ([string]$it.Tag -eq (Get-TWLangSetting)) { $ui.AboutLangCombo.SelectedItem = $it } }
+$script:ThemeSync = $false
+$ui.AboutLangCombo.Add_SelectionChanged({
+    if ($script:ThemeSync -or -not $ui.AboutLangCombo.SelectedItem) { return }
+    $m = [string]$ui.AboutLangCombo.SelectedItem.Tag
+    $st = Get-TWSettings; $st | Add-Member -NotePropertyName lang -NotePropertyValue $m -Force; Save-TWSettings $st
+    $new = if ($m -eq 'auto') { Resolve-TWAutoLang } else { $m }
+    if ($new -eq $script:TWLang) { return }
+    $q = if ($new -eq 'en') { "Switch LAWindows to English? LAWindows will restart.`n`nChuyển LAWindows sang tiếng Anh? LAWindows sẽ mở lại." } else { "Chuyển LAWindows sang tiếng Việt? LAWindows sẽ mở lại.`n`nSwitch LAWindows to Vietnamese? LAWindows will restart." }
+    if ($script:Busy) { return }
+    if (([System.Windows.MessageBox]::Show($window, $q, 'LAWindows', 'YesNo', 'Question')) -eq 'Yes') { Restart-TWApp }
 })
 
 
@@ -4368,7 +4428,7 @@ function Set-TWLiteEffective {
     $script:ThemeSync = $true
     foreach ($it in $ui.AboutLiteCombo.Items) { if ([string]$it.Tag -eq $script:TWLiteMode) { $ui.AboutLiteCombo.SelectedItem = $it } }
     $script:ThemeSync = $false
-    $ui.AboutLiteInfo.Text = if ($script:TWLite) { 'Đang bật: số liệu Tổng quan cập nhật mỗi 4 giây, đo GPU 20 giây/lần, danh sách tiến trình 10 giây/lần.' } elseif ($script:TWLiteMode -eq 'auto') { 'Đang tắt – máy đủ mạnh.' } else { 'Đang tắt.' }
+    $ui.AboutLiteInfo.Text = TT $(if ($script:TWLite) { 'Đang bật: số liệu Tổng quan cập nhật mỗi 4 giây, đo GPU 20 giây/lần, danh sách tiến trình 10 giây/lần.' } elseif ($script:TWLiteMode -eq 'auto') { 'Đang tắt – máy đủ mạnh.' } else { 'Đang tắt.' })
 }
 Set-TWLiteEffective
 $ui.AboutLiteCombo.Add_SelectionChanged({
@@ -4382,7 +4442,7 @@ $ui.AboutLiteCombo.Add_SelectionChanged({
 $script:ThemeSync = $true
 $ui.AboutStatsChk.IsChecked = Test-TWStatsEnabled
 $script:ThemeSync = $false
-if (-not (Get-TWStatsUrl)) { $ui.AboutStatsChk.IsEnabled = $false; $ui.AboutStatsInfo.Text = 'Bản này chưa cấu hình nơi nhận thống kê nên không gửi gì.' }
+if (-not (Get-TWStatsUrl)) { $ui.AboutStatsChk.IsEnabled = $false; $ui.AboutStatsInfo.Text = TT $('Bản này chưa cấu hình nơi nhận thống kê nên không gửi gì.') }
 $onStats = {
     if ($script:ThemeSync) { return }
     $st = Get-TWSettings; $st | Add-Member -NotePropertyName stats -NotePropertyValue ([bool]$ui.AboutStatsChk.IsChecked) -Force; Save-TWSettings $st
@@ -4422,6 +4482,9 @@ $window.Add_ContentRendered({
 })
 
 if ($RenderTo) {
+    $script:TWQa = [bool]$env:LAWINDOWS_I18N_QA -and [LAWindows.I18n]::On
+    $script:TWQaRe = '[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]'
+    if ($script:TWQa) { [LAWindows.I18n]::Track = $true; Remove-Item "$RenderTo-vi.txt", "$RenderTo-misses.txt" -ErrorAction SilentlyContinue }
     # Che do kiem thu: mo cua so ngoai man hinh, chay cac thao tac CHI DOC, chup tung tab ra PNG roi dong.
     $window.WindowStartupLocation = 'Manual'; $window.Left = -4000; $window.Top = 0; $window.ShowActivated = $false
     $window.Show()
@@ -4463,6 +4526,20 @@ if ($RenderTo) {
         $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
         $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($rtb))
         $fs = [IO.File]::Create(('{0}-{1}.png' -f $RenderTo, $tag)); $enc.Save($fs); $fs.Close()
+        if ($script:TWQa) {
+            # Soat ban dich: ghi moi chu tieng Viet con hien tren man hinh
+            $found = New-Object System.Collections.Generic.List[string]
+            $walk = $null
+            $walk = { param($v)
+                if ($v -is [System.Windows.Controls.TextBlock] -and $v.Text -match $script:TWQaRe -and $v.IsVisible) { $found.Add($v.Text) }
+                if ($v -is [System.Windows.FrameworkElement] -and $v.ToolTip -is [string] -and $v.ToolTip -match $script:TWQaRe) { $found.Add('[tooltip] ' + $v.ToolTip) }
+                $n = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($v)
+                for ($k = 0; $k -lt $n; $k++) { & $walk ([System.Windows.Media.VisualTreeHelper]::GetChild($v, $k)) }
+            }
+            & $walk $window
+            $lines = @($found | Select-Object -Unique | ForEach-Object { "[$tag] " + ($_ -replace "`r?`n", ' ⏎ ') })
+            if ($lines) { [IO.File]::AppendAllLines("$RenderTo-vi.txt", [string[]]$lines, (New-Object Text.UTF8Encoding $false)) }
+        }
     }
     $names = @(); foreach ($p in $script:SubOf.Keys) { foreach ($it in $ui[$script:SubOf[$p]].Items) { $names += [string]$it.Name } }
     $names += 'PageLog', 'PageAbout'
@@ -4478,6 +4555,7 @@ if ($RenderTo) {
             $ui.PrnSub.SelectedIndex = 0
         }
     }
+    if ($script:TWQa) { [IO.File]::WriteAllLines("$RenderTo-misses.txt", [string[]]@([LAWindows.I18n]::GetMisses() | ForEach-Object { $_ -replace "`r?`n", ' ⏎ ' }), (New-Object Text.UTF8Encoding $false)) }
     $window.Close()
     return
 }

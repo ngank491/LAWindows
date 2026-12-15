@@ -52,7 +52,7 @@ function Get-TWSystemReport {
     foreach ($c in $Raw.Cpu) {
         $cores = [int]$c.NumberOfCores; $thr = [int]$c.NumberOfLogicalProcessors
         $lv = if ($thr -le 2) { 'Cần xử lý' } elseif ($thr -le 4) { 'Nên xem' } else { 'Tốt' }
-        $L.Add((New-TWInfoItem 'CPU' ([string]$c.Name).Trim() ("$cores nhân / $thr luồng, {0:N1} GHz" -f ($c.MaxClockSpeed / 1000.0)) $lv $(if ($lv -ne 'Tốt') { 'CPU yếu: tắt bớt chương trình khởi động, dùng trình duyệt nhẹ, áp dụng tinh chỉnh ★ ở tab Tối ưu.' })))
+        $L.Add((New-TWInfoItem 'CPU' ([string]$c.Name).Trim() ('{0} nhân / {1} luồng, {2:N1} GHz' -f $cores, $thr, ($c.MaxClockSpeed / 1000.0)) $lv $(if ($lv -ne 'Tốt') { 'CPU yếu: tắt bớt chương trình khởi động, dùng trình duyệt nhẹ, áp dụng tinh chỉnh ★ ở tab Tối ưu.' })))
     }
     $ramGb = $Raw.RamTotal / 1GB
     $usedPct = if ($Raw.RamTotal) { 100.0 * ($Raw.RamTotal - $Raw.RamFree) / $Raw.RamTotal } else { 0 }
@@ -88,9 +88,9 @@ function Get-TWSystemReport {
             $hot = $d.Temp -ge 70; $worn = $d.Wear -ge 90
             $lv2 = if ($hot -or $worn) { 'Cần xử lý' } elseif (($d.Wear -ge 70) -or ($d.Temp -ge 60) -or ($d.ReadErr -gt 0)) { 'Nên xem' } else { 'Tốt' }
             $why = @()
-            if ($d.Wear -ge 70) { $why += 'ổ đã hao mòn nhiều' }
-            if ($d.Temp -ge 60) { $why += 'ổ đang quá nóng (nên dưới 50°C)' }
-            if ($d.ReadErr -gt 0) { $why += 'ổ đã ghi nhận lỗi đọc' }
+            if ($d.Wear -ge 70) { $why += (TT 'ổ đã hao mòn nhiều') }
+            if ($d.Temp -ge 60) { $why += (TT 'ổ đang quá nóng (nên dưới 50°C)') }
+            if ($d.ReadErr -gt 0) { $why += (TT 'ổ đã ghi nhận lỗi đọc') }
             $adv2 = if ($lv2 -ne 'Tốt') { "Do $($why -join ', '): sao lưu dữ liệu quan trọng$(if ($d.ReadErr -gt 0 -and -not ($hot -or $worn)) { '; nếu số lỗi đọc tăng dần qua các lần kiểm tra thì chuẩn bị thay ổ' })." } else { '' }
             $L.Add((New-TWInfoItem 'Ổ đĩa' "  └ Sức khỏe" ($extra -join ', ') $lv2 $adv2))
         }
@@ -100,7 +100,7 @@ function Get-TWSystemReport {
         if (-not $v.Size) { continue }
         $pct = 100.0 * $v.FreeSpace / $v.Size
         $lv = if ($pct -lt 10) { 'Cần xử lý' } elseif ($pct -lt 20) { 'Nên xem' } else { 'Tốt' }
-        $L.Add((New-TWInfoItem 'Ổ đĩa' "Ổ $($v.DeviceID) $($v.VolumeName)" ('trống {0} / {1} ({2:N0} %)' -f (Format-TWSize $v.FreeSpace), (Format-TWSize $v.Size), $pct) $lv $(if ($lv -ne 'Tốt') { 'Ổ sắp đầy làm Windows chậm và lỗi cập nhật: dùng tab Dọn rác, Dung lượng và File trùng & lớn.' })))
+        $L.Add((New-TWInfoItem 'Ổ đĩa' $(if ($v.VolumeName) { "Ổ đĩa $($v.DeviceID) $($v.VolumeName)" } else { "Ổ đĩa $($v.DeviceID)" }) ('trống {0} / {1} ({2:N0} %)' -f (Format-TWSize $v.FreeSpace), (Format-TWSize $v.Size), $pct) $lv $(if ($lv -ne 'Tốt') { 'Ổ sắp đầy làm Windows chậm và lỗi cập nhật: dùng tab Dọn rác, Dung lượng và File trùng & lớn.' })))
     }
     if ($Raw.Battery -and $Raw.Battery.Design -gt 0 -and $Raw.Battery.Full -gt 0) {
         $h = 100.0 * $Raw.Battery.Full / $Raw.Battery.Design

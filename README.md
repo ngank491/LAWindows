@@ -100,6 +100,18 @@ Dòng lệnh chỉ gỡ những ứng dụng gỡ im lặng được; ứng dụ
 - Mỗi tab chỉ đọc dữ liệu khi bạn mở nó lần đầu, nên LAWindows mở nhanh hơn.
 - Thanh tab nằm dọc bên trái và cửa sổ tự co theo màn hình nhỏ (ví dụ laptop 1366×768).
 
+## Ngôn ngữ (Tiếng Việt / English)
+
+Chọn ở **Giới thiệu › Ngôn ngữ**. *Tự động* dùng tiếng Việt khi Windows dùng tiếng Việt hoặc đặt vùng Việt Nam, còn lại dùng tiếng Anh.
+
+Tiếng Việt là ngôn ngữ gốc trong mã. Bản dịch nằm ở `data/lang/en.json` (mỗi dòng `"chuỗi tiếng Việt": "bản tiếng Anh"`, chuỗi có biến dùng `{0}`, `{1}`…) và được dịch lúc hiển thị, nên logic chương trình không đổi. Sau khi thêm hoặc sửa chữ trong mã, chạy:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Update-TWLangKeys.ps1
+```
+
+Công cụ thêm chuỗi mới (giá trị rỗng = chưa dịch, hiện tiếng Việt), bỏ chuỗi không còn dùng và báo số chuỗi còn thiếu. Kiểm tra giao diện tiếng Anh: đặt `LAWINDOWS_LANG=en` và `LAWINDOWS_I18N_QA=1` rồi chạy `-RenderTo`; chữ tiếng Việt còn sót được ghi ra `<tên>-vi.txt`.
+
 ## Tự cập nhật từ GitHub
 
 Mỗi ngày, lần đầu mở LAWindows, chương trình hỏi GitHub (chạy nền, không làm chậm) xem có bản mới không. Nếu có, nút xanh **⬆ Có bản mới** hiện ở góc trên. Bấm vào để xem ghi chú phiên bản và chọn:
