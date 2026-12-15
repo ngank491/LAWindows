@@ -219,4 +219,4 @@ powershell -ExecutionPolicy Bypass -File tests\Test-LAWindows.ps1 -Verbose
 
 ---
 
-Ý tưởng & phát triển: **Linh Anh Digital** · [linhanhdigital.com](https://linhanhdigital.com) · 📞 0328 083 886 · ✉️ linhanhdigital@gmail.com
+Ý tưởng & phát triển: **Linh Anh Digital** · [linhanhdigital.com](https://linhanhdigital.com) · 📞 0328 083 886 · ✉️ hotro@linhanhdigital.com

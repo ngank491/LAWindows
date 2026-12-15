@@ -1807,7 +1807,7 @@ $script:TWInteractive = -not $RenderTo
                     <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://linhanhdigital.com">🌐 linhanhdigital.com</Hyperlink></TextBlock>
                     <TextBlock Margin="0,0,22,6" Foreground="#C4CAD3">📞 0328 083 886</TextBlock>
                     <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://zalo.me/0328083886">💬 Zalo</Hyperlink></TextBlock>
-                    <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="mailto:linhanhdigital@gmail.com">✉ linhanhdigital@gmail.com</Hyperlink></TextBlock>
+                    <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="mailto:hotro@linhanhdigital.com">✉ hotro@linhanhdigital.com</Hyperlink></TextBlock>
                     <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://www.facebook.com/linhanhdigital/">📘 Facebook</Hyperlink></TextBlock>
                     <TextBlock Margin="0,0,22,6"><Hyperlink NavigateUri="https://www.tiktok.com/@linhanhdigital">🎵 TikTok @linhanhdigital</Hyperlink></TextBlock>
                   </WrapPanel>
@@ -3406,8 +3406,10 @@ function Update-DashLive {
         if ($r -and $r.Util -ge 0) {
             $script:GpuOk = $true
             Set-DashBar $ui.DashGpuBar $r.Util; $ui.DashGpuPct.Text = ('{0:N0}%' -f $r.Util)
-            if ($r.Dedicated -gt 0) { $ui.DashGpuDetail.Text = "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
+            # Card tich hop (Intel HD, AMD APU) gan nhu khong co VRAM rieng, dung chung RAM: hien so dung chung thay vi vai KB VRAM
+            if ($r.Dedicated -ge 64MB -and $r.Dedicated -ge $r.Shared) { $ui.DashGpuDetail.Text = "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
             elseif ($r.Shared -gt 0) { $ui.DashGpuDetail.Text = "Dùng chung $(Format-TWSize $r.Shared) RAM" }
+            elseif ($r.Dedicated -gt 0) { $ui.DashGpuDetail.Text = "Đang dùng $(Format-TWSize $r.Dedicated) VRAM" }
         } elseif (-not $script:GpuOk) { $ui.DashGpuPct.Text = 'N/A' }
     }
     $script:DashTick++
@@ -4296,7 +4298,7 @@ $cfgRepo = (Get-TWUpdateConfig).repo
 $ui.AboutUpdateBtn.Add_Click({ Invoke-UI { Invoke-ManualUpdateCheck } })
 $ui.AboutGithubBtn.Add_Click({ if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo" } })
 $ui.AboutChangesBtn.Add_Click({ if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo/releases" } })
-Add-MaintCard 'Cập nhật LAWindows' "Đang dùng v$(Get-TWVersion). Bản mới được phát hành trên GitHub ($cfgRepo); LAWindows tự kiểm tra mỗi ngày một lần khi mở và hỏi trước khi cập nhật." @(
+Add-MaintCard 'Cập nhật LAWindows' "Đang dùng v$(Get-TWVersion). Bản mới được phát hành trên GitHub ($cfgRepo); LAWindows tự kiểm tra khi mở (tối đa mỗi giờ một lần) và hỏi trước khi cập nhật." @(
     @('Kiểm tra bản mới', { Invoke-ManualUpdateCheck }),
     @('Bật/tắt tự kiểm tra', { $st = Get-TWSettings; $st.autoCheckUpdate = -not [bool]$st.autoCheckUpdate; Save-TWSettings $st; [void](Show-Msg $(if ($st.autoCheckUpdate) { 'Đã BẬT tự kiểm tra bản mới khi mở LAWindows.' } else { 'Đã TẮT tự kiểm tra bản mới.' })) }),
     @('Trang GitHub', { if ($cfgRepo) { Start-Process "https://github.com/$cfgRepo/releases" } })

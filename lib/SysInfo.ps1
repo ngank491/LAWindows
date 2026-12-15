@@ -81,9 +81,17 @@ function Get-TWSystemReport {
         if ($null -ne $d.Temp -and $d.Temp -gt 0) { $extra += "nhiệt độ $($d.Temp)°C" }
         if ($null -ne $d.Wear) { $extra += "hao mòn $($d.Wear) %" }
         if ($d.Hours) { $extra += ('đã chạy {0:N0} giờ' -f $d.Hours) }
+        if ($d.ReadErr -gt 0) { $extra += ('{0:N0} lỗi đọc không sửa được' -f $d.ReadErr) }
         if ($extra) {
-            $lv2 = if (($d.Wear -ge 90) -or ($d.Temp -ge 70) -or ($d.ReadErr -gt 0)) { 'Cần xử lý' } elseif (($d.Wear -ge 70) -or ($d.Temp -ge 60)) { 'Nên xem' } else { 'Tốt' }
-            $adv2 = if ($lv2 -ne 'Tốt') { 'Ổ sắp hết tuổi thọ hoặc quá nóng – sao lưu dữ liệu quan trọng.' } else { '' }
+            # Lỗi đọc: một số ổ cơ (nhất là Seagate) báo số này không chuẩn, nên chỉ "Nên xem" khi ổ vẫn báo Healthy.
+            # Ổ báo hỏng thật đã được đánh "Cần xử lý" ở dòng trên (HealthStatus).
+            $hot = $d.Temp -ge 70; $worn = $d.Wear -ge 90
+            $lv2 = if ($hot -or $worn) { 'Cần xử lý' } elseif (($d.Wear -ge 70) -or ($d.Temp -ge 60) -or ($d.ReadErr -gt 0)) { 'Nên xem' } else { 'Tốt' }
+            $why = @()
+            if ($d.Wear -ge 70) { $why += 'ổ đã hao mòn nhiều' }
+            if ($d.Temp -ge 60) { $why += 'ổ đang quá nóng (nên dưới 50°C)' }
+            if ($d.ReadErr -gt 0) { $why += 'ổ đã ghi nhận lỗi đọc' }
+            $adv2 = if ($lv2 -ne 'Tốt') { "Do $($why -join ', '): sao lưu dữ liệu quan trọng$(if ($d.ReadErr -gt 0 -and -not ($hot -or $worn)) { '; nếu số lỗi đọc tăng dần qua các lần kiểm tra thì chuẩn bị thay ổ' })." } else { '' }
             $L.Add((New-TWInfoItem 'Ổ đĩa' "  └ Sức khỏe" ($extra -join ', ') $lv2 $adv2))
         }
     }
