@@ -2,14 +2,85 @@
 
 function Get-TWAppCatalog { return @(Import-TWJson 'data\apps.json') }
 
-function Get-TWWingetPath {
-    $c = Get-Command winget.exe -ErrorAction SilentlyContinue
-    if ($c) { return $c.Source }
-    # Khi chay quyen admin, alias trong WindowsApps doi khi khong nam trong PATH
-    $p = Get-ChildItem -Path "$env:ProgramFiles\WindowsApps\Microsoft.DesktopAppInstaller_*_x64__8wekyb3d8bbwe\winget.exe" -ErrorAction SilentlyContinue |
-        Sort-Object FullName -Descending | Select-Object -First 1
-    if ($p) { return $p.FullName }
-    return $null
+# Goi "App Installer" (chua winget). Windows 10 cu: khong co goi nay hoac ban qua cu, nhung van co loi tat winget.exe
+# gia trong %LOCALAPPDATA%\Microsoft\WindowsApps – chay no se mo Microsoft Store doi cai App Installer.
+$script:TWWingetMinPkg = [version]'1.21.0.0'     # App Installer 1.21 = winget 1.6 (co --disable-interactivity)
+function Get-TWAppInstallerPackage {
+    try { return @(Get-AppxPackage -Name Microsoft.DesktopAppInstaller -ErrorAction Stop | Sort-Object { [version]$_.Version } -Descending)[0] }
+    catch { return 'unknown' }
+}
+function Get-TWWingetPath([switch]$Refresh) {
+    if (-not $Refresh -and $script:TWWingetChecked) { return $script:TWWingetPathCache }
+    $path = $null
+    $pkg = Get-TWAppInstallerPackage
+    if ($pkg -is [string]) {
+        # Khong doc duoc danh sach goi (vd chay duoi tai khoan khac): chi tin winget.exe that trong WindowsApps
+        $p = Get-ChildItem -Path "$env:ProgramFiles\WindowsApps\Microsoft.DesktopAppInstaller_*__8wekyb3d8bbwe\winget.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+        if ($p) { $path = $p.FullName }
+    } elseif ($pkg -and [version]$pkg.Version -ge $script:TWWingetMinPkg) {
+        $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+        $inPkg = Join-Path $pkg.InstallLocation 'winget.exe'
+        if (Test-Path -LiteralPath $alias) { $path = $alias } elseif (Test-Path -LiteralPath $inPkg) { $path = $inPkg }
+    }
+    $script:TWWingetPathCache = $path; $script:TWWingetChecked = $true
+    return $path
+}
+# Ly do chua dung duoc winget (de hien cho nguoi dung)
+function Get-TWWingetProblem {
+    if (Get-TWWingetPath) { return '' }
+    $build = [Environment]::OSVersion.Version.Build
+    if ($build -lt 17763) { return "Windows 10 bản quá cũ (build $build) – winget cần Windows 10 1809 (build 17763) trở lên. Hãy cập nhật Windows." }
+    $pkg = Get-TWAppInstallerPackage
+    if ($pkg -and $pkg -isnot [string]) { return "App Installer trên máy quá cũ ($($pkg.Version)) – LAWindows sẽ cài bản mới." }
+    return 'Máy chưa có winget – LAWindows sẽ tự cài (khoảng 320 MB, từ GitHub của Microsoft).'
+}
+# Cai / cap nhat winget tu ban phat hanh chinh thuc tren GitHub (khong can Microsoft Store). Can Windows 10 1809+.
+function Install-TWWinget {
+    $build = [Environment]::OSVersion.Version.Build
+    if ($build -lt 17763) { throw "Windows 10 bản quá cũ (build $build) – winget cần Windows 10 1809 (build 17763) trở lên. Hãy cập nhật Windows rồi thử lại." }
+    $arch = switch ($env:PROCESSOR_ARCHITECTURE) { 'ARM64' { 'arm64' } 'x86' { if ($env:PROCESSOR_ARCHITEW6432 -eq 'AMD64') { 'x64' } else { 'x86' } } default { 'x64' } }
+    $base = 'https://github.com/microsoft/winget-cli/releases/latest/download/'
+    $work = Join-Path $env:TEMP ('LAWindows-winget-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Path $work -Force | Out-Null
+    try {
+        $files = @(
+            @{ Name = 'DesktopAppInstaller_Dependencies.zip'; Sum = 'DesktopAppInstaller_Dependencies.txt'; Label = 'thư viện đi kèm winget' },
+            @{ Name = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'; Sum = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.txt'; Label = 'winget (App Installer)' }
+        )
+        foreach ($f in $files) {
+            $sumFile = Join-Path $work $f.Sum
+            Invoke-TWDownload ($base + $f.Sum) $sumFile $f.Sum
+            $expect = ([IO.File]::ReadAllText($sumFile) -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
+            $file = Join-Path $work $f.Name
+            Invoke-TWDownload ($base + $f.Name) $file $f.Label
+            if ($expect.Length -ne 64 -or $expect -ne (Get-TWFileSha256 $file)) { throw "$($f.Name) tải về không khớp mã SHA-256 – đã hủy." }
+        }
+        Set-TWProgress 'Đang cài thư viện đi kèm…'
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $deps = @()
+        $za = [IO.Compression.ZipFile]::OpenRead((Join-Path $work $files[0].Name))
+        try {
+            foreach ($e in $za.Entries) {
+                if ($e.FullName -notmatch "^$arch/[^/]+\.(appx|msix)$") { continue }
+                $out = Join-Path $work $e.Name
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $out, $true); $deps += $out
+            }
+        } finally { $za.Dispose() }
+        # Thu vien da co ban moi hon thi Windows bao loi – bo qua
+        foreach ($d in $deps) {
+            try { Add-AppxPackage -Path $d -ErrorAction Stop; Write-TWLog "Đã cài $(Split-Path -Leaf $d)" }
+            catch { Write-TWLog "$(Split-Path -Leaf $d): $($_.Exception.Message.Split("`n")[0])" }
+        }
+        Set-TWProgress 'Đang cài winget (App Installer)…'
+        Add-AppxPackage -Path (Join-Path $work $files[1].Name) -DependencyPath $deps -ForceApplicationShutdown -ErrorAction Stop
+        Write-TWLog 'Đã cài winget (App Installer)' 'OK'
+    } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+    # Loi tat winget.exe co the can vai giay moi xuat hien
+    for ($i = 0; $i -lt 20; $i++) { if (Get-TWWingetPath -Refresh) { break }; Start-Sleep -Milliseconds 500; Invoke-TWPump }
+    $w = Get-TWWingetPath -Refresh
+    if (-not $w) { throw 'Đã cài App Installer nhưng chưa thấy winget. Hãy đăng xuất rồi đăng nhập lại Windows và thử lại.' }
+    return $w
 }
 
 # Danh dau goi da cai bang cach so ten voi danh sach ung dung trong registry/Store (nhanh, khong can goi winget).
@@ -33,7 +104,7 @@ $script:TWWingetCodes[[int]-1978335215] = 'Gói không hỗ trợ máy này'   #
 function Install-TWWingetPackage {
     param([string]$Id, [ValidateSet('install', 'upgrade')][string]$Verb = 'install', [switch]$Force)
     $winget = Get-TWWingetPath
-    if (-not $winget) { return [pscustomobject]@{ Success = $false; Code = $null; Message = 'Máy chưa có winget (cài "App Installer" từ Microsoft Store)' } }
+    if (-not $winget) { return [pscustomobject]@{ Success = $false; Code = $null; Message = 'Máy chưa có winget' } }
     $safe = $Id -replace '[^\w\.\-]', '_'
     $out = Join-Path $script:TWDataDir ("logs\winget_{0:yyyyMMdd_HHmmss}_{1}.log" -f (Get-Date), $safe)
     $argStr = "$Verb --id $Id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"

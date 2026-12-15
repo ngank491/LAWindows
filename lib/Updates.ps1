@@ -24,7 +24,7 @@ function ConvertFrom-TWWingetTable([string[]]$Lines) {
 
 function Get-TWWingetUpgrades {
     $winget = Get-TWWingetPath
-    if (-not $winget) { throw 'Máy chưa có winget (cài "App Installer" từ Microsoft Store).' }
+    if (-not $winget) { throw 'Máy chưa có winget.' }
     $out = Join-Path $script:TWDataDir ('logs\winget_upgrade_list_{0:yyyyMMdd_HHmmss}.txt' -f (Get-Date))
     $p = Start-Process -FilePath $winget -ArgumentList 'upgrade --source winget --accept-source-agreements --disable-interactivity' -PassThru -WindowStyle Hidden -RedirectStandardOutput $out
     while (-not $p.HasExited) {

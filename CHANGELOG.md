@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 3.0.1
+
+- **Sửa:** trên Windows 10 bản cũ (hoặc máy không có Microsoft Store), bấm Cài trong Thư viện phần mềm mở Microsoft Store đòi cài "App Installer". LAWindows giờ nhận ra winget thiếu hoặc quá cũ và tự cài winget từ bản phát hành chính thức của Microsoft trên GitHub (kiểm tra SHA-256, không cần Store). Windows 10 cũ hơn bản 1809 được báo rõ cần cập nhật Windows.
+- **Bản quyền – chi tiết hơn:** tách rõ "đã cài key" và "đã kích hoạt" cho Windows và Office (trước đây key Office đã cài nhưng chưa kích hoạt bị hiểu là chưa có key). Mỗi sản phẩm hiện key (5 ký tự cuối), loại key, phiên bản giấy phép, Product ID, mã trạng thái 0x… kèm giải thích tiếng Việt, thời hạn, máy chủ KMS và hướng xử lý. Nhận ra cả Office cài bằng MSI (2010–2016).
+
 ## 3.0.0
 
 - **Mới – trang Thiết lập:**

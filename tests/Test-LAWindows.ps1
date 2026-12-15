@@ -588,6 +588,8 @@ Check 'Ban quyen: doc Windows / Office, nhan dang key' {
     $p = @(Get-TWSppProducts); if (-not @($p | Where-Object Kind -eq 'Windows')) { throw 'khong thay Windows' }
     if (-not (Test-TWProductKey 'abcde-12345-FGHIJ-67890-KLMNO') -or (Test-TWProductKey 'ABCDE-12345')) { throw 'kiem tra key sai' }
     if ((Get-TWLicenseStatusText 1 0)[0] -ne 'Đã kích hoạt vĩnh viễn' -or (Get-TWLicenseStatusText 5 0)[1] -ne 'Cần sửa') { throw 'trang thai sai' }
+    $r = Get-TWLicenseReasonText 3221549065; if ($r[0] -ne 'C004F009' -or $r[1] -notmatch 'dùng thử') { throw 'ma ly do sai' }
+    if ((Get-TWLicenseReasonText 0)[0] -ne '00000000') { throw 'ma 0 sai' }
     "$($p.Count) san pham: " + (($p | ForEach-Object { "$($_.Kind)=$($_.Level)" }) -join ', ')
 }
 Check 'Thiet lap: ten may, tai khoan, nguon' {
@@ -597,6 +599,17 @@ Check 'Thiet lap: ten may, tai khoan, nguon' {
     if ($q.AC -ne 600 -or $q.DC -ne 300) { throw 'doc powercfg sai' }
     $a = @(Get-TWLocalAccounts); if (-not @($a | Where-Object IsMe)) { throw 'khong thay tai khoan hien tai' }
     "$($a.Count) tai khoan; ngu dong: $((Get-TWPowerOptions).Hibernate)"
+}
+
+Check 'winget: nhan ra App Installer qua cu / thieu' {
+    $real = Get-TWWingetPath -Refresh
+    function Get-TWAppInstallerPackage { [pscustomobject]@{ Version = '1.11.13404.0'; InstallLocation = 'C:\x' } }
+    if (Get-TWWingetPath -Refresh) { throw 'ban cu van duoc coi la dung duoc' }
+    function Get-TWAppInstallerPackage { $null }
+    if (Get-TWWingetPath -Refresh) { throw 'thieu goi van duoc coi la co winget' }
+    if (-not (Get-TWWingetProblem)) { throw 'khong bao ly do' }
+    Remove-Item Function:\Get-TWAppInstallerPackage; [void](Get-TWWingetPath -Refresh)
+    "may nay: $real"
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

@@ -5,21 +5,70 @@ $script:TWWinAppId = '55c92734-d682-4d71-983e-d6ec3f16059f'
 $script:TWOfficeAppId = '0ff1ce15-a989-479d-af46-f275c6370663'
 
 # ---------------- Kich hoat ----------------
+# Trang thai giay phep (LicenseStatus). Moi san pham trong danh sach deu DA CAI KEY – trang thai la viec KICH HOAT key do.
 function Get-TWLicenseStatusText([int]$Status, [long]$GraceMinutes) {
     $days = [Math]::Floor($GraceMinutes / 1440)
     switch ($Status) {
         1 {
             if ($GraceMinutes -le 0) { return @('Đã kích hoạt vĩnh viễn', 'Tốt') }
-            return @("Đã kích hoạt – còn $days ngày, Windows tự gia hạn", 'Tốt')
+            return @("Đã kích hoạt – còn $days ngày, tự gia hạn", 'Tốt')
         }
-        0 { return @('Chưa kích hoạt', 'Cần sửa') }
-        2 { return @("Chưa kích hoạt – đang dùng thử, còn $days ngày", 'Nên xem') }
-        3 { return @("Cần kích hoạt lại (đổi phần cứng) – còn $days ngày", 'Nên xem') }
-        4 { return @("Bản quyền không hợp lệ – còn $days ngày", 'Cần sửa') }
-        5 { return @('Chưa kích hoạt (đang hiện thông báo)', 'Cần sửa') }
+        0 { return @('Đã cài key nhưng chưa kích hoạt', 'Cần sửa') }
+        2 { return @("Đã cài key, chưa kích hoạt – còn $days ngày dùng thử", 'Nên xem') }
+        3 { return @("Cần kích hoạt lại (máy đổi phần cứng) – còn $days ngày", 'Nên xem') }
+        4 { return @("Key không hợp lệ (không chính hãng) – còn $days ngày", 'Cần sửa') }
+        5 { return @('Đã cài key nhưng CHƯA kích hoạt – đang hiện thông báo', 'Cần sửa') }
         6 { return @("Đang dùng thử mở rộng – còn $days ngày", 'Nên xem') }
         default { return @("Không rõ ($Status)", 'Thông tin') }
     }
+}
+# Ma ly do (LicenseStatusReason / ma loi kich hoat) -> giai thich
+$script:TWLicenseReasons = @{
+    '00000000' = 'Bình thường'
+    '4004F401' = 'Kích hoạt hợp lệ – Microsoft đã ghi nhận giấy phép số (Digital License) cho máy này'
+    '4004F040' = 'Đã kích hoạt, đang dùng giấy phép có thời hạn'
+    '4004F00C' = 'Đang trong thời gian dùng thử, key chưa được kích hoạt'
+    '4004F00D' = 'Hết hạn kích hoạt KMS – đang trong thời gian gia hạn'
+    '4004F00E' = 'Đang trong thời gian gia hạn mở rộng'
+    '4004FC04' = 'Đang dùng thử'
+    'C004F009' = 'Hết thời gian dùng thử mà key chưa được kích hoạt'
+    'C004F014' = 'Chưa cài key'
+    'C004F034' = 'Không tìm thấy giấy phép hợp lệ cho key này'
+    'C004F050' = 'Key không hợp lệ'
+    'C004F056' = 'Kích hoạt KMS không thành công'
+    'C004F069' = 'Key không dùng được cho phiên bản đang cài'
+    'C004F074' = 'Không liên lạc được máy chủ KMS'
+    'C004F038' = 'Máy chủ KMS chưa đủ số máy để kích hoạt'
+    'C004C003' = 'Key bị Microsoft chặn'
+    'C004C008' = 'Key đã hết lượt kích hoạt'
+    'C004C020' = 'Key MAK đã hết lượt kích hoạt'
+    'C004C021' = 'Key MAK đã hết lượt kích hoạt'
+    'C004C060' = 'Key không còn được hỗ trợ'
+    'C004C4CE' = 'Key không hợp lệ hoặc không đúng phiên bản'
+    'C004E003' = 'Giấy phép bị hỏng hoặc không đúng'
+    'C004E016' = 'Key không hợp lệ hoặc không khớp phiên bản'
+    'C004F213' = 'Không tìm thấy key cho phần cứng máy này (Digital License không khớp)'
+    '8007232B' = 'Không tìm thấy máy chủ KMS trong mạng (DNS)'
+    '8007007B' = 'Không tìm thấy máy chủ KMS (tên không đúng)'
+    '80072EE7' = 'Không kết nối được Internet / máy chủ kích hoạt'
+    '80072F8F' = 'Lỗi kết nối bảo mật – kiểm tra ngày giờ của máy'
+    '8007000D' = 'Dữ liệu giấy phép bị hỏng'
+}
+function Get-TWLicenseReasonText([long]$Code) {
+    $hex = '{0:X8}' -f ([uint32]($Code -band 0xFFFFFFFF))
+    $t = $script:TWLicenseReasons[$hex]
+    return @($hex, $(if ($t) { $t } else { 'Mã khác – tra cứu "0x' + $hex + '"' }))
+}
+function Get-TWLicenseAdvice($P) {
+    if ($P.Status -eq 1) {
+        if ($P.GraceDays -gt 0 -and $P.Channel -match 'KMS') { return "Máy cần liên lạc được máy chủ KMS ít nhất 180 ngày/lần để tự gia hạn." }
+        return ''
+    }
+    $app = if ($P.Kind -eq 'Office') { 'Office' } else { 'Windows' }
+    if ($P.ReasonHex -in 'C004C008', 'C004C020', 'C004C021') { return "Key đã dùng hết lượt kích hoạt: liên hệ nơi bán key để xin thêm lượt, hoặc kích hoạt qua điện thoại." }
+    if ($P.ReasonHex -in 'C004C003', 'C004C060', 'C004F050', 'C004C4CE', 'C004E016', 'C004F069') { return "Key không dùng được: cần key $app hợp lệ, đúng phiên bản – nhập key mới rồi kích hoạt." }
+    if ($P.Channel -match 'KMS') { return "Key KMS chỉ kích hoạt được khi máy nối mạng nội bộ có máy chủ KMS của công ty. Nếu không, hãy nhập key Retail / MAK." }
+    return "Key đã có sẵn trên máy: bấm $(if ($app -eq 'Office') { '"Kích hoạt lại"' } else { 'Cài đặt kích hoạt' }) khi máy có Internet. Nếu vẫn lỗi, kích hoạt qua điện thoại hoặc dùng key khác."
 }
 function Get-TWChannelText([string]$Channel, [string]$Description) {
     $c = "$Channel $Description"
@@ -39,21 +88,31 @@ function Get-TWSppProducts {
     foreach ($p in $ps) {
         $kind = if ($p.ApplicationID -eq $script:TWWinAppId) { 'Windows' } elseif ($p.ApplicationID -eq $script:TWOfficeAppId) { 'Office' } else { 'Khác' }
         $st = Get-TWLicenseStatusText ([int]$p.LicenseStatus) ([long]$p.GracePeriodRemaining)
+        $rs = Get-TWLicenseReasonText ([long]$p.LicenseStatusReason)
         $kms = @($p.KeyManagementServiceMachine, $p.DiscoveredKeyManagementServiceMachineName) | Where-Object { $_ } | Select-Object -First 1
         $name = [string]$p.Name
         if ($kind -eq 'Office' -and $p.LicenseFamily) { $name = "Office – $($p.LicenseFamily)" }
         $out.Add([pscustomobject]@{
             Kind = $kind; Name = $name; Family = [string]$p.LicenseFamily; Status = [int]$p.LicenseStatus; StatusText = $st[0]; Level = $st[1]
             Channel = Get-TWChannelText ([string]$p.ProductKeyChannel) ([string]$p.Description); PartialKey = [string]$p.PartialProductKey
-            Kms = [string]$kms; GraceDays = [Math]::Floor([long]$p.GracePeriodRemaining / 1440); Id = [string]$p.ID
+            Kms = $(if ($kms) { "$kms$(if ($p.KeyManagementServicePort) { ':' + $p.KeyManagementServicePort })" } else { '' })
+            GraceDays = [Math]::Floor([long]$p.GracePeriodRemaining / 1440); Id = [string]$p.ID
+            ProductId = [string]$p.ProductKeyID2; Description = [string]$p.Description; ReasonHex = $rs[0]; ReasonText = $rs[1]
+            RenewDays = $(if ($p.VLRenewalInterval) { [Math]::Round([long]$p.VLRenewalInterval / 1440) } else { 0 }); Advice = ''
         })
+        $out[$out.Count - 1].Advice = Get-TWLicenseAdvice $out[$out.Count - 1]
     }
     return $out.ToArray()
 }
 # Office Click-to-Run (Microsoft 365 / 2016-2024 ban le) – thue bao dang nhap tai khoan khong nam trong SoftwareLicensingProduct
 function Get-TWOfficeInstall {
     $c = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
-    $o = [pscustomobject]@{ ClickToRun = [bool]$c; Products = @(); Version = ''; Subscription = $false; OsppPath = '' }
+    $o = [pscustomobject]@{ ClickToRun = [bool]$c; Products = @(); Version = ''; Subscription = $false; OsppPath = ''; Installed = @() }
+    # Ban cai bang MSI (Office 2010-2016 Volume) khong co ClickToRun: doc ten trong danh sach phan mem
+    $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    $o.Installed = @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object {
+        $_.DisplayName -match '^Microsoft (Office|Visio|Project|365)' -and $_.DisplayName -notmatch 'Proofing|MUI|Components|Metadata|Tools|Click-to-Run|Language|Outils|Herramientas|Web Components|Validation' -and $_.SystemComponent -ne 1
+    } | ForEach-Object { "$($_.DisplayName) ($($_.DisplayVersion))" } | Sort-Object -Unique)
     if ($c) {
         $o.Products = @(([string]$c.ProductReleaseIds) -split ',' | Where-Object { $_ })
         $o.Version = [string]$c.VersionToReport

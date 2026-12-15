@@ -1628,7 +1628,7 @@ $script:TWInteractive = -not $RenderTo
                       <StackPanel>
                         <TextBlock Name="LicWinName" FontSize="16" FontWeight="SemiBold" Text="Windows"/>
                         <TextBlock Name="LicWinStatus" FontWeight="SemiBold" Margin="0,4,0,2" Text="Đang đọc…"/>
-                        <TextBlock Name="LicWinDetail" Style="{StaticResource Hint}"/>
+                        <StackPanel Name="LicWinMore" Margin="0,6,0,0"/>
                       </StackPanel>
                     </DockPanel>
                   </Border>
@@ -2506,7 +2506,18 @@ foreach ($e in (Get-TWAppCatalog)) {
 foreach ($k in $script:InstCats.Keys) {
     [void]$ui.InstCats.Children.Add((New-TWChip "$k ($($script:InstCats[$k]))" 'instcat' $k ($k -eq 'Tất cả') { param($s, $e) $script:InstCat = [string]$s.Tag; $script:InstView.Refresh() }))
 }
-$ui.InstInfo.Text = if (Get-TWWingetPath) { "Cài bằng winget, chế độ im lặng – $($script:InstRows.Count) phần mềm" } else { 'Chưa có winget – hãy cài "App Installer" từ Microsoft Store' }
+function Update-InstInfo { $ui.InstInfo.Text = if (Get-TWWingetPath) { "Cài bằng winget, chế độ im lặng – $($script:InstRows.Count) phần mềm" } else { Get-TWWingetProblem } }
+Update-InstInfo
+# Chua co winget (Windows 10 cu, LTSC, may khong co Store): hoi roi tu cai tu GitHub cua Microsoft. Tra ve $true neu dung duoc winget.
+function Confirm-TWWinget {
+    if (Get-TWWingetPath -Refresh) { return $true }
+    $why = Get-TWWingetProblem
+    if ([Environment]::OSVersion.Version.Build -lt 17763) { [void](Show-Msg $why 'OK' 'Warning'); return $false }
+    if (-not (Confirm-Action "$why`n`nLAWindows cài winget từ bản phát hành chính thức của Microsoft trên GitHub (không cần Microsoft Store), kiểm tra mã SHA-256 trước khi cài. Tải khoảng 320 MB. Tiếp tục?")) { return $false }
+    Start-Busy 'Đang cài winget…'
+    try { [void](Install-TWWinget); Stop-Busy 'Đã cài winget'; Update-InstInfo; return $true }
+    catch { Stop-Busy 'Không cài được winget'; Write-TWLog "Cài winget: $($_.Exception.Message)" 'ERROR'; [void](Show-Msg "Không cài được winget:`n$($_.Exception.Message)" 'OK' 'Warning'); Update-InstInfo; return $false }
+}
 
 function Update-InstallRows {
     foreach ($r in $script:InstRows) {
@@ -2515,7 +2526,7 @@ function Update-InstallRows {
     }
 }
 function Install-InstRows($Rows, [switch]$Force) {
-    if (-not (Get-TWWingetPath)) { [void](Show-Msg 'Máy chưa có winget. Hãy cài "App Installer" từ Microsoft Store rồi thử lại.' 'OK' 'Warning'); return }
+    if (-not (Confirm-TWWinget)) { return }
     $verb = if ($Force) { 'Cài lại' } else { 'Cài' }
     $msg = "$verb $(@($Rows).Count) phần mềm bằng winget (chế độ im lặng):`n" + (Format-List @($Rows | ForEach-Object { $_.Name }) 15)
     $msg += "`n`nLAWindows sẽ đồng ý điều khoản cấp phép của từng gói thay bạn. Tiếp tục?"
@@ -2786,7 +2797,7 @@ $ui.ImportBtn.Add_Click({ Invoke-UI {
 $script:UpdRows = New-Collection
 $ui.UpdGrid.ItemsSource = $script:UpdRows
 function Invoke-UpdScan {
-    if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = 'Máy chưa có winget – hãy cài "App Installer" từ Microsoft Store.'; return }
+    if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = (Get-TWWingetProblem) + ' Bấm Kiểm tra lại để cài winget.'; if ($script:UpdAskWinget) { if (-not (Confirm-TWWinget)) { return } } else { $script:UpdAskWinget = $true; return } }
     Start-Busy 'Đang kiểm tra bản cập nhật…'
     $list = Get-TWWingetUpgrades
     $script:UpdRows.Clear()
@@ -3884,35 +3895,69 @@ $ui.PwTimeApplyBtn.Add_Click({ Invoke-UI {
 function Get-LevelBrush([string]$Level) {
     switch ($Level) { 'Tốt' { TWC '#4ADE80' } 'Nên xem' { TWC '#FBBF24' } 'Cần sửa' { TWC '#F87171' } default { TWC '#9CA3AF' } }
 }
+# Bang chi tiet cua mot san pham co key: key, kenh, Product ID, ma trang thai, thoi han, KMS, loi khuyen
+function New-LicDetails($P) {
+    $g = New-Object System.Windows.Controls.Grid; $g.Margin = '0,4,0,0'
+    foreach ($w in 150, -1) { $c = New-Object System.Windows.Controls.ColumnDefinition; if ($w -gt 0) { $c.Width = $w }; $g.ColumnDefinitions.Add($c) }
+    $rows = @(
+        @('Key đã cài', "…$($P.PartialKey)  (5 ký tự cuối)"),
+        @('Loại key', $P.Channel),
+        @('Phiên bản giấy phép', $(if ($P.Family) { $P.Family } else { $P.Name })),
+        @('Product ID', $P.ProductId),
+        @('Kích hoạt', $P.StatusText),
+        @('Mã trạng thái', "0x$($P.ReasonHex) – $($P.ReasonText)"),
+        @('Thời hạn', $(if ($P.Status -eq 1 -and $P.GraceDays -le 0) { 'Vĩnh viễn' } elseif ($P.GraceDays -gt 0) { "Còn $($P.GraceDays) ngày" } else { 'Đã hết hạn dùng thử' })),
+        @('Máy chủ KMS', $P.Kms)
+    ) | Where-Object { $_[1] }
+    $i = 0
+    foreach ($r in $rows) {
+        $g.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition))
+        $l = New-TB $r[0] 12 (TWC '#8B95A3'); $l.Margin = '0,2,0,2'; [System.Windows.Controls.Grid]::SetRow($l, $i); [void]$g.Children.Add($l)
+        $col = if ($r[0] -eq 'Kích hoạt') { Get-LevelBrush $P.Level } else { TWC '#E5E7EB' }
+        $v = New-TB $r[1] 12 $col; $v.Margin = '0,2,0,2'; $v.TextTrimming = 'None'; $v.TextWrapping = 'Wrap'
+        [System.Windows.Controls.Grid]::SetRow($v, $i); [System.Windows.Controls.Grid]::SetColumn($v, 1); [void]$g.Children.Add($v)
+        $i++
+    }
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [void]$sp.Children.Add($g)
+    if ($P.Advice) {
+        $a = New-TB ('→ ' + $P.Advice) 12 (Get-LevelBrush $(if ($P.Status -eq 1) { 'Thông tin' } else { 'Nên xem' })); $a.TextTrimming = 'None'; $a.TextWrapping = 'Wrap'; $a.Margin = '0,6,0,0'
+        [void]$sp.Children.Add($a)
+    }
+    return $sp
+}
 function New-LicLine($P) {
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = '0,0,0,10'
     [void]$sp.Children.Add((New-TB $P.Name 13 (TWC '#E5E7EB') 'SemiBold'))
     $st = New-TB $P.StatusText 12.5 (Get-LevelBrush $P.Level) 'SemiBold'; $st.Margin = '0,2,0,0'; [void]$sp.Children.Add($st)
-    $d = New-TB ((@($P.Channel, $(if ($P.PartialKey) { "key …$($P.PartialKey)" }), $(if ($P.Kms) { "KMS: $($P.Kms)" })) | Where-Object { $_ }) -join ' · ') 12 (TWC '#8B95A3')
-    [void]$sp.Children.Add($d)
+    if ($P.PartialKey) { [void]$sp.Children.Add((New-LicDetails $P)) }
+    else {
+        $d = New-TB $P.Channel 12 (TWC '#8B95A3'); if ($P.Channel) { [void]$sp.Children.Add($d) }
+    }
     return $sp
 }
 function Update-LicenseTab {
     Start-Busy 'Đang đọc thông tin bản quyền…'
-    $r = @(Invoke-TWBackground -Functions Get-TWSppProducts, Get-TWLicenseStatusText, Get-TWChannelText, Get-TWOfficeInstall, Get-TWLicenseService, Get-TWCommercialApps, Get-TWAntivirus -Script {
+    $r = @(Invoke-TWBackground -Functions Get-TWSppProducts, Get-TWLicenseStatusText, Get-TWLicenseReasonText, Get-TWLicenseAdvice, Get-TWChannelText, Get-TWOfficeInstall, Get-TWLicenseService, Get-TWCommercialApps, Get-TWAntivirus -Script {
         function Write-TWLog { }
         $script:TWWinAppId = '55c92734-d682-4d71-983e-d6ec3f16059f'; $script:TWOfficeAppId = '0ff1ce15-a989-479d-af46-f275c6370663'
-        $script:TWCommercialPatterns = $args[0]
+        $script:TWCommercialPatterns = $args[0]; $script:TWLicenseReasons = $args[1]
         [pscustomobject]@{ Spp = @(Get-TWSppProducts); Office = Get-TWOfficeInstall; Svc = Get-TWLicenseService; Apps = @(Get-TWCommercialApps); Av = @(Get-TWAntivirus) }
-    } -Arguments (, $script:TWCommercialPatterns))
+    } -Arguments $script:TWCommercialPatterns, $script:TWLicenseReasons)
     $d = $r[0]
     if (-not $d) { Stop-Busy 'Không đọc được thông tin bản quyền'; return }
     $script:LicData = $d
     # Windows
-    $w = @($d.Spp | Where-Object Kind -eq 'Windows' | Sort-Object Status | Select-Object -First 1)
+    # Nhieu key Windows (hiem): uu tien key dang kich hoat
+    $w = @($d.Spp | Where-Object Kind -eq 'Windows' | Sort-Object @{ e = { $_.Status -ne 1 } } | Select-Object -First 1)
     $os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
     $ui.LicWinName.Text = $(if ($os) { $os -replace '^Microsoft ', '' } else { 'Windows' })
     if ($w) {
         $w = $w[0]
         $ui.LicWinStatus.Text = $w.StatusText; $ui.LicWinStatus.Foreground = Get-LevelBrush $w.Level
-        $ui.LicWinDetail.Text = (@($w.Channel, "key đang dùng …$($w.PartialKey)", $(if ($w.Kms) { "máy chủ KMS: $($w.Kms)" })) | Where-Object { $_ }) -join ' · '
+        $ui.LicWinMore.Children.Clear(); [void]$ui.LicWinMore.Children.Add((New-LicDetails $w))
     } else {
-        $ui.LicWinStatus.Text = 'Chưa có key – Windows chưa kích hoạt'; $ui.LicWinStatus.Foreground = Get-LevelBrush 'Cần sửa'; $ui.LicWinDetail.Text = ''
+        $ui.LicWinStatus.Text = 'Chưa cài key – Windows chưa kích hoạt'; $ui.LicWinStatus.Foreground = Get-LevelBrush 'Cần sửa'; $ui.LicWinMore.Children.Clear()
     }
     $s = $d.Svc
     $ui.LicBiosInfo.Text = if ($s.BiosKeyMasked) { "Có key $($s.BiosKeyDesc) $($s.BiosKeyMasked) – dùng khi cài lại Windows cùng phiên bản với máy lúc mua." } else { 'Máy không có key Windows trong BIOS (máy ráp, máy ảo hoặc đời cũ).' }
@@ -3925,9 +3970,10 @@ function Update-LicenseTab {
     foreach ($p in $off) { [void]$ui.LicOfficeList.Children.Add((New-LicLine $p)) }
     $o = $d.Office
     $info = @()
+    if ($o.Installed) { $info += "Đã cài: $($o.Installed -join ', ')." }
     if ($o.ClickToRun) { $info += "Office Click-to-Run $($o.Version): $(($o.Products | ForEach-Object { $_ -replace 'Retail$|Volume$', '' }) -join ', ')." }
     if ($o.Subscription) { $info += 'Có giấy phép Microsoft 365 theo tài khoản – kiểm tra trong Word › Tệp › Tài khoản.' }
-    if (-not $off -and -not $o.ClickToRun -and -not $o.OsppPath) { $info += 'Máy chưa cài Microsoft Office.' }
+    if (-not $off -and -not $o.ClickToRun -and -not $o.OsppPath -and -not $o.Installed) { $info += 'Máy chưa cài Microsoft Office.' }
     elseif (-not $off -and -not $o.Subscription) { $info += 'Chưa có key Office trên máy – đăng nhập tài khoản Microsoft trong Word hoặc nhập key bên dưới.' }
     $ui.LicOfficeInfo.Text = $info -join ' '
     $ui.LicOfficeKeyRow.Visibility = $(if ($o.OsppPath) { 'Visible' } else { 'Collapsed' })
