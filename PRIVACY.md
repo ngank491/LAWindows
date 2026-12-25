@@ -19,7 +19,7 @@ Khi bật, mỗi ngày tối đa một lần LAWindows gửi tới máy chủ c�
 
 Không gửi tên máy, tên người dùng, danh sách phần mềm, file hay key bản quyền. Dữ liệu chỉ dùng để đếm số máy và biết nên hỗ trợ cấu hình nào; không bán, không chia sẻ cho bên khác.
 
-**Địa chỉ IP:** cơ sở dữ liệu thống kê không lưu IP. Tuy vậy, nhật ký truy cập của máy chủ web có ghi IP của mỗi kết nối, để vận hành và chống lạm dụng. Nhật ký này tự xoay vòng, bản cũ bị xóa dần, và không được ghép với dữ liệu thống kê.
+**Địa chỉ IP:** không lưu trong cơ sở dữ liệu thống kê. Từ 25/12/2026, máy chủ web cũng không ghi nhật ký truy cập cho đường nhận thống kê; các dòng ghi trước ngày này sẽ mất dần khi nhật ký xoay vòng. IP chỉ có thể xuất hiện trong nhật ký lỗi khi máy chủ gặp sự cố.
 
 ### Các kết nối khác
 
@@ -56,7 +56,7 @@ When this is on, LAWindows sends the following to our server (`dns.manhdungfd.co
 
 No PC name, user name, software list, files or license keys are sent. The data is only used to count PCs and decide which configurations to support. It is not sold or shared.
 
-**IP addresses:** the statistics database does not store IP addresses. The web server's access log does record the IP address of each connection, for operation and abuse prevention. That log is rotated, old files are deleted over time, and it is not combined with the statistics.
+**IP addresses:** not stored in the statistics database. Since 25 December 2026 the web server also keeps no access log for the statistics address; entries written before that date disappear as the log is rotated. An IP address can only appear in an error log if the server has a fault.
 
 ### Other connections
 

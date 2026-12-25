@@ -16,9 +16,9 @@ Dịch vụ chỉ trả trang tổng hợp khi có header `X-Lawstats-Admin: 1`.
 - **Dữ liệu:** `/var/lib/lawstats/stats.db` (user `lawstats`, thư mục 700).
 - **Dịch vụ:** `lawstats.service`, chạy bằng user `lawstats`, nghe `127.0.0.1:8791`, giới hạn 80 MB RAM.
 - **Caddy:** `/etc/caddy/Caddyfile` có 2 chỗ.
-  - Trong khối `dns.manhdungfd.com`: `route /lawindows/ping`.
+  - Trong khối `dns.manhdungfd.com`: `route /lawindows/ping`, có `log_skip` để không ghi nhật ký truy cập (IP).
   - Trong khối `centos7-oci.tailc343c.ts.net`: `handle_path /lawindows/*`.
-  - Bản sao lưu: `Caddyfile.bak-lawstats-2026-12-15` và `Caddyfile.bak-lawstats-ping-2026-12-15`.
+  - Bản sao lưu: `Caddyfile.bak-lawstats-2026-12-15` và `Caddyfile.bak-lawstats-ping-2026-12-15`, `Caddyfile.bak-20261225-065222` (trước khi thêm `log_skip`).
 
 ## Cập nhật mã
 
