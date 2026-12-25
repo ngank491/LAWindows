@@ -176,6 +176,10 @@ powershell -ExecutionPolicy Bypass -File tests\Test-LAWindows.ps1 -Verbose
 
 The repository layout is described in the [Vietnamese README](README.md#cấu-trúc). To add a cleanup item or tweak, edit the JSON files in `data/`; no code changes needed.
 
+## Code signing policy
+
+LAWindows is applying for free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Current releases are not signed yet. See [CODE_SIGNING.md](CODE_SIGNING.md).
+
 ## ⚖️ License
 
 - **Source code:** [MIT](LICENSE): free to use, modify and distribute, as long as attribution is kept.

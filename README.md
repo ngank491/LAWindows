@@ -235,6 +235,10 @@ powershell -ExecutionPolicy Bypass -File tests\Test-LAWindows.ps1 -Verbose
 
 Lần đầu mở, LAWindows hỏi trước khi gửi thống kê ẩn danh. Chi tiết ở [PRIVACY.md](PRIVACY.md).
 
+## Chính sách ký số (Code signing policy)
+
+LAWindows đang xin ký số miễn phí do [SignPath.io](https://signpath.io) cung cấp, chứng chỉ của [SignPath Foundation](https://signpath.org). Các bản hiện tại chưa được ký. Chi tiết ở [CODE_SIGNING.md](CODE_SIGNING.md).
+
 ## ⚖️ Giấy phép
 
 - **Mã nguồn**: [MIT](LICENSE) — tự do dùng, sửa, phân phối, chỉ cần giữ ghi công.
