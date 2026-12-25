@@ -1,6 +1,7 @@
 ﻿// LAWindows.exe - trinh khoi chay mot file.
 // Ben trong chua toan bo chuong trinh (app.zip). Lan dau chay (hoac khi exe moi hon ban da cai), giai nen vao
 // C:\Program Files\LAWindows (chi admin sua duoc), tao loi tat trong Start Menu, roi mo giao dien.
+// LAWindows.exe /S : cai (hoac nang cap) im lang, khong mo giao dien; ma thoat 0 = xong, 1 = loi. Dung cho winget, Store, trien khai nhieu may.
 // Bien dich bang csc co san trong Windows (C# 5) - xem build.ps1.
 using System;
 using System.Diagnostics;
@@ -15,6 +16,7 @@ namespace LAWindows {
     static class Launcher {
         [STAThread]
         static int Main(string[] args) {
+            bool silent = HasArg(args, "/S") || HasArg(args, "/silent") || HasArg(args, "--silent");
             try {
 #if TESTMODE
                 // Ban kiem thu (khong phat hanh): giai nen vao thu muc chi dinh, khong tao loi tat, khong mo giao dien.
@@ -22,7 +24,7 @@ namespace LAWindows {
 #else
                 string target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LAWindows");
 #endif
-                bool repair = Array.Exists(args, delegate (string a) { return a.Equals("--repair", StringComparison.OrdinalIgnoreCase); });
+                bool repair = HasArg(args, "--repair");
                 Version embedded = new Version(BuildInfo.Version);
                 Version installed = ReadVersion(Path.Combine(target, "version.txt"));
                 if (repair || installed == null || embedded > installed || !File.Exists(Path.Combine(target, "LAWindows.ps1"))) {
@@ -35,14 +37,31 @@ namespace LAWindows {
 #if TESTMODE
                 return 0;
 #endif
+                if (silent) return RunSetup(target);
                 string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
                 var psi = new ProcessStartInfo(ps, "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" + Path.Combine(target, "LAWindows.ps1") + "\" -NoElevate");
                 psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = target;
                 Process.Start(psi);
                 return 0;
             } catch (Exception ex) {
+                if (silent) { Console.Error.WriteLine(ex.Message); return 1; }
                 MessageBox.Show("Không khởi động được LAWindows:\n" + ex.Message, "LAWindows", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
+            }
+        }
+
+        static bool HasArg(string[] args, string name) {
+            return Array.Exists(args, delegate (string a) { return a.Equals(name, StringComparison.OrdinalIgnoreCase); });
+        }
+
+        // Ghi muc LAWindows vao danh sach ung dung cua Windows (LAWindows-Setup.ps1 -Register)
+        static int RunSetup(string target) {
+            string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
+            var psi = new ProcessStartInfo(ps, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + Path.Combine(target, "LAWindows-Setup.ps1") + "\" -Register");
+            psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = target;
+            using (var p = Process.Start(psi)) {
+                if (!p.WaitForExit(120000)) { try { p.Kill(); } catch { } return 1; }
+                return p.ExitCode == 0 ? 0 : 1;
             }
         }
 

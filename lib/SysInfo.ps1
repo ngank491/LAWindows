@@ -15,10 +15,15 @@ $script:TWSysInfoCollector = {
     $o.Gpu = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object Name, DriverVersion, AdapterRAM)
     $o.Disks = @()
     try {
-        $sysDisk = (Get-Partition -DriveLetter $env:SystemDrive.Substring(0, 1) -ErrorAction Stop | Get-Disk -ErrorAction Stop).Number
-        $o.Disks = @(Get-PhysicalDisk -ErrorAction Stop | ForEach-Object {
-            $rc = $null; try { $rc = $_ | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}
-            [pscustomobject]@{ Name = $_.FriendlyName; Media = [string]$_.MediaType; Bus = [string]$_.BusType; Size = [long]$_.Size; Health = [string]$_.HealthStatus
+        # Doc thang lop CIM (khong nap module Storage, nhanh hon 1-2 giay). Gia tri la so, hoac chu neu module da nap.
+        $ns = 'root/Microsoft/Windows/Storage'
+        $nameOf = { param($v, $map) $n = 0; if ([int]::TryParse([string]$v, [ref]$n)) { if ($map[$n]) { $map[$n] } else { 'Unknown' } } else { [string]$v } }
+        $media = @{ 3 = 'HDD'; 4 = 'SSD'; 5 = 'SCM'; 0 = 'Unspecified' }; $health = @{ 0 = 'Healthy'; 1 = 'Warning'; 2 = 'Unhealthy' }
+        $bus = @{ 1 = 'SCSI'; 2 = 'ATAPI'; 3 = 'ATA'; 4 = '1394'; 5 = 'SSA'; 6 = 'Fibre Channel'; 7 = 'USB'; 8 = 'RAID'; 9 = 'iSCSI'; 10 = 'SAS'; 11 = 'SATA'; 12 = 'SD'; 13 = 'MMC'; 15 = 'File Backed Virtual'; 16 = 'Spaces'; 17 = 'NVMe' }
+        $sysDisk = (Get-CimInstance -Namespace $ns -ClassName MSFT_Partition -Filter "DriveLetter='$($env:SystemDrive.Substring(0, 1))'" -ErrorAction Stop | Select-Object -First 1).DiskNumber
+        $o.Disks = @(Get-CimInstance -Namespace $ns -ClassName MSFT_PhysicalDisk -ErrorAction Stop | ForEach-Object {
+            $rc = $null; try { $rc = Get-CimAssociatedInstance -InputObject $_ -ResultClassName MSFT_StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1 } catch {}
+            [pscustomobject]@{ Name = $_.FriendlyName; Media = (& $nameOf $_.MediaType $media); Bus = (& $nameOf $_.BusType $bus); Size = [long]$_.Size; Health = (& $nameOf $_.HealthStatus $health)
                 IsSystem = ([string]$_.DeviceId -eq [string]$sysDisk); Temp = $(if ($rc) { $rc.Temperature }); Wear = $(if ($rc) { $rc.Wear }); Hours = $(if ($rc) { $rc.PowerOnHours })
                 ReadErr = $(if ($rc) { $rc.ReadErrorsUncorrected }) }
         })

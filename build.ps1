@@ -6,12 +6,20 @@
 #   SHA256SUMS.txt     - ma kiem tra cua hai file tren
 #   release-notes.md   - ghi chu phien ban lay tu CHANGELOG.md
 # Chi dung cong cu co san trong Windows (.NET Framework 4.x: csc.exe), khong can cai them gi.
-param([switch]$CheckOnly)
+# Ky so (release.yml goi khi da co SignPath): -CoreOnly dung rieng DLL de ky truoc; -SignedCore <thu muc> dong goi voi DLL da ky;
+# -SumsOnly tinh lai SHA256SUMS.txt sau khi LAWindows.exe trong dist da ky.
+param([switch]$CheckOnly, [switch]$CoreOnly, [string]$SignedCore, [switch]$SumsOnly)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $version = ([IO.File]::ReadAllText((Join-Path $root 'version.txt'))).Trim()
 [void][version]$version
 Write-Host "LAWindows $version"
+
+function Write-Sums {
+    $lines = foreach ($n in 'LAWindows.exe', 'LAWindows.zip') { '{0}  {1}' -f (Get-FileHash (Join-Path $root "dist\$n") -Algorithm SHA256).Hash.ToLowerInvariant(), $n }
+    [IO.File]::WriteAllLines((Join-Path $root 'dist\SHA256SUMS.txt'), $lines)
+}
+if ($SumsOnly) { Write-Sums; return }
 
 # 1. Kiem tra cu phap moi file PowerShell
 $bad = 0
@@ -47,7 +55,21 @@ $hash = ([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($core
 New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
 # Tham chieu WPF (bo chuyen doi dich chuoi trong giao dien)
 $wpf = @(foreach ($n in 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml') { '/reference:' + ([Reflection.Assembly]::LoadWithPartialName($n)).Location })
-Invoke-Csc (@('/target:library', '/optimize+', '/codepage:65001', "/out:$stage\bin\LAWindows.Core.$hash.dll") + $wpf + @($core))
+$verCs = Join-Path $dist 'BuildInfo.cs'
+$v4 = ([version]$version)
+$fileVer = '{0}.{1}.{2}.0' -f $v4.Major, $v4.Minor, [Math]::Max(0, $v4.Build)
+$asm = @(
+    "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]", "[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]",
+    "[assembly: System.Reflection.AssemblyInformationalVersion(`"$version`")]",
+    '[assembly: System.Reflection.AssemblyTitle("LAWindows")]', '[assembly: System.Reflection.AssemblyProduct("LAWindows")]',
+    '[assembly: System.Reflection.AssemblyDescription("LAWindows – Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11")]',
+    '[assembly: System.Reflection.AssemblyCompany("Linh Anh Digital")]', '[assembly: System.Reflection.AssemblyCopyright("© 2026 Linh Anh Digital")]'
+) -join "`n"
+[IO.File]::WriteAllText($verCs, "$asm`nnamespace LAWindows { static class BuildInfo { public const string Version = `"$version`"; } }`n")
+$coreDll = "$stage\bin\LAWindows.Core.$hash.dll"
+if ($SignedCore) { Copy-Item -LiteralPath (Join-Path $SignedCore "LAWindows.Core.$hash.dll") $coreDll -ErrorAction Stop }
+else { Invoke-Csc (@('/target:library', '/optimize+', '/codepage:65001', "/out:$coreDll") + $wpf + @($core, $verCs)) }
+if ($CoreOnly) { Remove-Item $verCs; Write-Host "  Core: $coreDll"; return }
 Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong
@@ -57,7 +79,7 @@ if (-not (Test-Path $ico) -or ((Get-Item $logo).LastWriteTime -gt (Get-Item $ico
 
 # 4. Thu muc chuong trinh
 foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }
-foreach ($f in 'LAWindows.ps1', 'LAWindows-Cli.ps1', 'Start-LAWindows.cmd', 'README.md', 'version.txt', 'LICENSE', 'CHANGELOG.md') {
+foreach ($f in 'LAWindows.ps1', 'LAWindows-Cli.ps1', 'LAWindows-Setup.ps1', 'Start-LAWindows.cmd', 'README.md', 'PRIVACY.md', 'version.txt', 'LICENSE', 'CHANGELOG.md') {
     if (Test-Path (Join-Path $root $f)) { Copy-Item (Join-Path $root $f) $stage }
 }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -78,17 +100,6 @@ $appZip = Join-Path $dist 'app.zip'
 New-TWZip $stage $appZip ''
 
 # 5. LAWindows.exe (nhung app.zip, yeu cau quyen admin)
-$verCs = Join-Path $dist 'BuildInfo.cs'
-$v4 = ([version]$version)
-$fileVer = '{0}.{1}.{2}.0' -f $v4.Major, $v4.Minor, [Math]::Max(0, $v4.Build)
-$asm = @(
-    "[assembly: System.Reflection.AssemblyVersion(`"$fileVer`")]", "[assembly: System.Reflection.AssemblyFileVersion(`"$fileVer`")]",
-    "[assembly: System.Reflection.AssemblyInformationalVersion(`"$version`")]",
-    '[assembly: System.Reflection.AssemblyTitle("LAWindows")]', '[assembly: System.Reflection.AssemblyProduct("LAWindows")]',
-    '[assembly: System.Reflection.AssemblyDescription("LAWindows – Dọn dẹp, gỡ ứng dụng sạch và tối ưu Windows 10/11")]',
-    '[assembly: System.Reflection.AssemblyCompany("Linh Anh Digital")]', '[assembly: System.Reflection.AssemblyCopyright("© 2026 Linh Anh Digital")]'
-) -join "`n"
-[IO.File]::WriteAllText($verCs, "$asm`nnamespace LAWindows { static class BuildInfo { public const string Version = `"$version`"; } }`n")
 $manifest = Join-Path $root 'src\LAWindows.manifest'
 Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\LAWindows.exe", "/win32icon:$ico", "/win32manifest:$manifest",
     "/resource:$appZip,app.zip", "/reference:$fx\System.IO.Compression.dll", '/reference:System.Windows.Forms.dll',
@@ -96,8 +107,7 @@ Invoke-Csc @('/target:winexe', '/optimize+', '/codepage:65001', "/out:$dist\LAWi
 Remove-Item $appZip, $verCs
 
 # 6. Ma kiem tra + ghi chu phien ban
-$lines = foreach ($n in 'LAWindows.exe', 'LAWindows.zip') { '{0}  {1}' -f (Get-FileHash (Join-Path $dist $n) -Algorithm SHA256).Hash.ToLowerInvariant(), $n }
-[IO.File]::WriteAllLines((Join-Path $dist 'SHA256SUMS.txt'), $lines)
+Write-Sums
 $notes = "LAWindows $version"
 $cl = Join-Path $root 'CHANGELOG.md'
 if (Test-Path $cl) {

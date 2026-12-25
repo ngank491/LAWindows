@@ -8,10 +8,12 @@ function Test-TWPathOnSsd([string]$Path) {
     if ($script:TWSsdCache.ContainsKey($letter)) { return $script:TWSsdCache[$letter] }
     $ssd = $null
     try {
-        $disk = Get-Partition -DriveLetter $letter -ErrorAction Stop | Get-Disk -ErrorAction Stop
-        $pd = Get-PhysicalDisk -ErrorAction Stop | Where-Object { $_.DeviceId -eq [string]$disk.Number } | Select-Object -First 1
+        # Hoi thang lop CIM: nhanh hon Get-Partition / Get-PhysicalDisk ~6 lan (khong phai nap module Storage).
+        $ns = 'root/Microsoft/Windows/Storage'
+        $part = Get-CimInstance -Namespace $ns -ClassName MSFT_Partition -Filter "DriveLetter='$letter'" -ErrorAction Stop | Select-Object -First 1
+        $pd = if ($part) { Get-CimInstance -Namespace $ns -ClassName MSFT_PhysicalDisk -Filter "DeviceId='$($part.DiskNumber)'" -ErrorAction Stop | Select-Object -First 1 }
         if ($pd) {
-            switch ([string]$pd.MediaType) { 'SSD' { $ssd = $true } 'HDD' { $ssd = $false } }
+            switch ([string]$pd.MediaType) { { $_ -in '4', 'SSD' } { $ssd = $true } { $_ -in '3', 'HDD' } { $ssd = $false } }   # so, hoac chu khi module Storage da nap
         }
     } catch {}
     $script:TWSsdCache[$letter] = $ssd

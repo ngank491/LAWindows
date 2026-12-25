@@ -9,24 +9,32 @@ $script:TWDnsPresets = [ordered]@{
 }
 
 # Card mang that dang ket noi (bo qua VPN, may ao): chi doi DNS tren cac card nay.
+# Doc bang .NET (~50 ms) thay Get-NetAdapter / Get-NetIPConfiguration (~2 giay)
 function Get-TWNetAdaptersForDns {
-    $gw = @()
-    try { $gw = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop | ForEach-Object { $_.InterfaceIndex }) } catch {}
-    return @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object {
-            $_.Status -eq 'Up' -and $_.InterfaceDescription -notmatch 'Hyper-V|VirtualBox|VMware|Loopback|TAP-|Wintun|Tailscale|WireGuard|ZeroTier|Npcap' -and ($gw.Count -eq 0 -or $gw -contains $_.ifIndex)
+    $up = @(foreach ($n in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+        if ($n.OperationalStatus -ne 'Up' -or $n.NetworkInterfaceType -in 'Loopback', 'Tunnel') { continue }
+        $p = $n.GetIPProperties(); $v4 = $null; try { $v4 = $p.GetIPv4Properties() } catch {}
+        if (-not $v4) { continue }
+        $bps = [double]$n.Speed
+        [pscustomobject]@{
+            Name = $n.Name; InterfaceDescription = $n.Description; ifIndex = $v4.Index; InterfaceGuid = $n.Id; Type = [string]$n.NetworkInterfaceType; Dhcp = [bool]$v4.IsDhcpEnabled
+            LinkSpeed = $(if ($bps -ge 1e9) { '{0:0.#} Gbps' -f ($bps / 1e9) } elseif ($bps -ge 1e6) { '{0:0.#} Mbps' -f ($bps / 1e6) } else { '{0:0} Kbps' -f ($bps / 1e3) })
+            Ip = @($p.UnicastAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' } | ForEach-Object { [string]$_.Address })
+            Gateway = @($p.GatewayAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' -and [string]$_.Address -ne '0.0.0.0' } | ForEach-Object { [string]$_.Address })
+            Dns = @($p.DnsAddresses | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | ForEach-Object { [string]$_ })
+        }
+    })
+    $hasGw = @($up | Where-Object { $_.Gateway.Count }).Count -gt 0
+    return @($up | Where-Object {
+            $_.Type -ne 'Ppp' -and $_.InterfaceDescription -notmatch 'Hyper-V|VirtualBox|VMware|Loopback|TAP-|Wintun|Tailscale|WireGuard|ZeroTier|Npcap' -and (-not $hasGw -or $_.Gateway.Count)
         })
 }
-
 function Get-TWNetSummary {
     $lines = @()
     foreach ($a in (Get-TWNetAdaptersForDns)) {
-        $cfg = Get-NetIPConfiguration -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue
-        $ip = @($cfg.IPv4Address | ForEach-Object { $_.IPAddress }) -join ', '
-        $gw = @($cfg.IPv4DefaultGateway | ForEach-Object { $_.NextHop }) -join ', '
-        $dns = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses) -join ', '
-        $dhcp = (Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).Dhcp
+        $or = { param($v) if (@($v).Count) { $v -join ', ' } else { '–' } }
         $lines += "$($a.Name) ($($a.InterfaceDescription), $($a.LinkSpeed))"
-        $lines += "    IP: $(if ($ip) { $ip } else { '–' }) $(if ($dhcp -eq 'Disabled') { '(IP tĩnh)' } else { '(DHCP)' }) · Cổng mặc định: $(if ($gw) { $gw } else { '–' }) · DNS: $(if ($dns) { $dns } else { '–' })"
+        $lines += "    IP: $(& $or $a.Ip) $(if ($a.Dhcp) { '(DHCP)' } else { '(IP tĩnh)' }) · Cổng mặc định: $(& $or $a.Gateway) · DNS: $(& $or $a.Dns)"
     }
     if (-not $lines) { $lines = @('Không có card mạng nào đang kết nối.') }
     return ($lines -join "`n")
@@ -68,7 +76,7 @@ function Set-TWDnsPreset([string]$Key) {
     if ($Key -eq 'auto') {
         # IP tinh khong co DHCP de cap DNS: xoa DNS la mat mang
         foreach ($a in $ads) {
-            if ([string](Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).Dhcp -eq 'Disabled') {
+            if (-not $a.Dhcp) {
                 throw "Card '$($a.Name)' dùng IP tĩnh nên không tự nhận được DNS; chuyển sang Tự động sẽ mất mạng. Hãy chọn một bộ DNS trong danh sách."
             }
         }

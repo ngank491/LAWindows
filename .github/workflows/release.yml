@@ -9,16 +9,96 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
+# Ky so: chi chay khi da khai bao bien SIGNPATH_ORG_ID (Settings > Secrets and variables > Actions > Variables)
+# va secret SIGNPATH_API_TOKEN. Chua khai bao thi phat hanh nhu cu, khong ky.
+# Ky hai lan: DLL loi truoc, roi LAWindows.exe (ben trong co DLL da ky). Moi lan phai bam duyet tren SignPath trong 2 gio.
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      SIGN: ${{ vars.SIGNPATH_ORG_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          "version=$((Get-Content version.txt -Raw).Trim())" >> $env:GITHUB_OUTPUT
+
       - name: Build (Windows PowerShell 5.1 + csc)
+        if: env.SIGN != 'true'
         shell: powershell
         run: .\build.ps1
+
+      - name: Build core DLL
+        if: env.SIGN == 'true'
+        shell: powershell
+        run: .\build.ps1 -CoreOnly
+      - name: Upload core DLL
+        if: env.SIGN == 'true'
+        id: up-core
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-core
+          path: dist/LAWindows/bin/*.dll
+      - name: Sign core DLL
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: LAWindows
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: core
+          github-artifact-id: ${{ steps.up-core.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed-core
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+      - name: Build with signed core
+        if: env.SIGN == 'true'
+        shell: powershell
+        run: .\build.ps1 -SignedCore "$PWD\signed-core"
+      - name: Upload exe
+        if: env.SIGN == 'true'
+        id: up-exe
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-exe
+          path: dist/LAWindows.exe
+      - name: Sign exe
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: LAWindows
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.up-exe.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed-exe
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+      - name: Check signatures and refresh checksums
+        if: env.SIGN == 'true'
+        shell: powershell
+        run: |
+          Copy-Item signed-exe\LAWindows.exe dist\LAWindows.exe -Force
+          foreach ($f in @(Get-Item dist\LAWindows.exe) + @(Get-Item dist\LAWindows\bin\*.dll)) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            Write-Host "$($f.Name): $($s.Status) $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "$($f.Name) chua ky hop le" }
+          }
+          .\build.ps1 -SumsOnly
+
+      # Cai va go im lang that tren may ao: hong thi khong phat hanh
+      - name: Test silent install and uninstall
+        shell: powershell
+        run: .\tests\Test-Install.ps1 -Force
 
       - name: Create release
         shell: pwsh

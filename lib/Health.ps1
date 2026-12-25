@@ -13,6 +13,7 @@ function Get-TWHealthFacts {
     try { $f.Schedule = [bool](Get-TWCleanSchedule) } catch { $f.Schedule = $false }
     try { $f.UpdatePausedUntil = Get-TWUpdatePause } catch { $f.UpdatePausedUntil = $null }
     try { $f.MissingPrereqs = @(Get-TWMissingEssentials) } catch { $f.MissingPrereqs = $null }
+    try { $f.DeviceProblems = @(Get-TWProblemDevices | Where-Object { $_.Rank -lt 3 } | ForEach-Object { $_.Name }) } catch { $f.DeviceProblems = $null }
     return $f
 }
 
@@ -61,6 +62,11 @@ function Get-TWHealthScore([hashtable]$Facts) {
         $mp = @($Facts.MissingPrereqs)
         if ($mp.Count) { $items.Add((New-TWHealthItem 'Thành phần Windows' "Thiếu $($mp -join ', ')" 'Nên xem' 'Nhiều phần mềm cần các thư viện này mới chạy được. Cài ở Thư viện phần mềm › Thành phần Windows.' 'TabPrereq' 5)) }
         else { $items.Add((New-TWHealthItem 'Thành phần Windows' 'Đủ thư viện cần thiết' 'Tốt' '' 'TabPrereq' 0)) }
+    }
+    if ($null -ne $Facts.DeviceProblems) {
+        $dp = @($Facts.DeviceProblems)
+        if ($dp.Count) { $items.Add((New-TWHealthItem 'Thiết bị & driver' "$($dp.Count) thiết bị thiếu hoặc lỗi driver" 'Nên xem' 'Xem từng thiết bị và cách sửa ở Sửa lỗi › Thiết bị & driver.' 'TabDevices' 6)) }
+        else { $items.Add((New-TWHealthItem 'Thiết bị & driver' 'Mọi thiết bị đều chạy bình thường' 'Tốt' '' 'TabDevices' 0)) }
     }
     if ($Facts.Schedule) { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Đã đặt lịch' 'Tốt' '' 'TabClean' 0)) }
     else { $items.Add((New-TWHealthItem 'Dọn rác tự động' 'Chưa đặt lịch' 'Thông tin' 'Đặt lịch ở tab Dọn rác để máy luôn gọn.' 'TabClean' 0)) }

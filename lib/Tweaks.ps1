@@ -163,7 +163,11 @@ function Invoke-TWTweakApply($Tweak) {
                         $have = @((Get-TWRegValue $r.path $r.name).Value | Where-Object { $_ })
                         $val = [string[]]@($have + @($r.value | Where-Object { $have -notcontains $_ }))
                     }
-                    try { Set-TWRegValue $r.path $r.name $val $r.type } catch { $errors += "$($r.path)\$($r.name): $($_.Exception.Message)" }
+                    try { Set-TWRegValue $r.path $r.name $val $r.type }
+                    catch {
+                        if ((Test-TWAdmin) -and $_.Exception -is [UnauthorizedAccessException]) { $errors += "Windows khóa mục $($r.name), chỉ đổi được trong Cài đặt của Windows" }
+                        else { $errors += "$($r.path)\$($r.name): $($_.Exception.Message)" }
+                    }
                 }
                 foreach ($s in @($Tweak.services)) {
                     if (-not $s) { continue }

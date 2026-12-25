@@ -31,6 +31,10 @@ function Get-TWWingetUpgrades {
         if ($script:TWCancel) { try { $p.Kill() } catch {}; return @() }
         Start-Sleep -Milliseconds 100; Set-TWProgress 'Đang hỏi winget danh sách bản cập nhật (10–30 giây)…'
     }
-    $lines = [IO.File]::ReadAllLines($out, [Text.Encoding]::UTF8)
+    # Mo kieu dung chung: tien trinh con cua winget co the con giu file mot luc sau khi thoat
+    $fs = New-Object IO.FileStream $out, 'Open', 'Read', 'ReadWrite, Delete'
+    $rd = New-Object IO.StreamReader $fs, ([Text.Encoding]::UTF8)
+    try { $lines = [string[]]($rd.ReadToEnd() -split "`r?`n") } finally { $rd.Dispose() }
+    Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
     return @(ConvertFrom-TWWingetTable $lines | ForEach-Object { $_ })
 }

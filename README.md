@@ -40,7 +40,9 @@ LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn
 **Cách 1 – file exe (khuyên dùng):** tải **`LAWindows.exe`** ở trang [Releases](https://github.com/ngank491/LAWindows/releases/latest), nhấp đúp và bấm **Yes** khi Windows hỏi quyền Administrator.
 
 - Lần đầu, LAWindows tự cài vào `C:\Program Files\LAWindows` và tạo lối tắt **LAWindows** trong Start Menu. Lần sau mở từ Start Menu, không cần giữ file exe.
-- File exe chưa được ký số nên Windows SmartScreen có thể báo *"Windows protected your PC"*: bấm **More info → Run anyway**. Một số phần mềm diệt virus cũng có thể cảnh báo nhầm vì exe khởi chạy PowerShell.
+- File exe chưa được ký số nên Windows SmartScreen có thể báo *"Windows protected your PC"*: bấm **More info → Run anyway** (xem [chính sách ký số](CODE_SIGNING.md)). Một số phần mềm diệt virus cũng có thể cảnh báo nhầm vì exe khởi chạy PowerShell.
+
+**Cài im lặng (nhiều máy):** `LAWindows.exe /S` cài hoặc nâng cấp mà không mở giao diện, mã thoát 0 là xong. Gỡ ở **Cài đặt Windows › Ứng dụng › LAWindows**, hoặc im lặng: `powershell -ExecutionPolicy Bypass -File "C:\Program Files\LAWindows\LAWindows-Setup.ps1" -Uninstall -Silent`.
 
 **Cách 2 – thư mục:** tải `LAWindows.zip`, giải nén, nhấp đúp **`Start-LAWindows.cmd`**.
 
@@ -54,7 +56,7 @@ Yêu cầu: Windows 10 hoặc 11, có sẵn Windows PowerShell 5.1 và .NET Fram
 | 🧹 **Dọn dẹp** | Dọn rác · Dung lượng · File trùng & lớn · Lối tắt & mục hỏng · Windows & driver cũ | 37 mục rác, luôn **Quét** xem trước rồi mới **Dọn dẹp**; lên lịch dọn tự động. Xem thư mục chiếm chỗ. Tìm file trùng **theo nội dung**, file lớn, thư mục build của dự án lập trình cũ. Lối tắt và mục gỡ cài đặt hỏng. Bản driver cũ Windows giữ lại (thường 1–5 GB), kho WinSxS và Windows.old. |
 | ⚡ **Tối ưu** | Tự động · Tinh chỉnh · Khởi động · Dịch vụ & Windows Update · Tiến trình | **Tự động:** chọn gói, xem từng bước, bỏ tick bước không muốn rồi bấm **Bắt đầu** (tự tạo điểm khôi phục, cần quyền Administrator). **Tinh chỉnh:** 35 mục lọc theo nhóm, trạng thái *Đã áp dụng / Chưa / Một phần*, hoàn tác từng mục. Chương trình chạy cùng Windows; tắt / khôi phục dịch vụ ít dùng, tạm dừng Windows Update; chương trình ngốn RAM/CPU hoặc bị treo. |
 | 📚 **Thư viện phần mềm** | Thư viện phần mềm · Thành phần Windows · Cập nhật phần mềm · Gỡ ứng dụng | 61 phần mềm chia 11 nhóm, nhãn **Đã cài**, nút **Cài / Cài lại** từng dòng hoặc tick nhiều rồi **Cài đặt (N)**; muốn thêm phần mềm, sửa `data/apps.json`. Windows 10 cũ không dùng được winget vẫn cài được: LAWindows tải bộ cài gốc theo kho manifest winget và kiểm tra SHA-256. **Thành phần Windows**: kiểm tra và cài Visual C++ 2008–2022, .NET Framework 4.8, WebView2, DirectX 9.0c, .NET Desktop Runtime 8, winget. Cập nhật phần mềm đã cài qua winget. Gỡ hàng loạt, gỡ im lặng, gợi ý bloatware, tự quét phần sót (thư mục, registry, lối tắt, dịch vụ, tác vụ). |
-| 🔧 **Sửa lỗi** | Hệ thống · Mạng · Máy in | Windows Update kẹt, phím PrintScreen, Microsoft Store, biểu tượng, âm thanh, sai giờ, ô tìm kiếm Start, DISM + SFC, chkdsk. **Mạng:** IP / cổng / DNS của card đang dùng, **Kiểm tra Internet** từng bước, **đổi DNS**, làm mới IP, đặt lại mạng. **Máy in:** **Quét & Sửa** (Print Spooler, mạng Private, tường lửa, RPC, SMB, Point and Print), tra **mã lỗi**, nhật ký; **Tiện ích**: xóa hàng đợi in, quyền thư mục Spooler, Print Management, Credential, chia sẻ tất cả máy in, kết nối máy in chia sẻ theo tên máy / IP, tạo cổng Local Port rồi mở Add Printer Wizard. Mục hạ bảo mật có ⚠, không chọn sẵn, hoàn tác được. |
+| 🔧 **Sửa lỗi** | Hệ thống · Thiết bị & driver · Mạng · Máy in | Windows Update kẹt, phím PrintScreen, Microsoft Store, biểu tượng, âm thanh, sai giờ, ô tìm kiếm Start, DISM + SFC, chkdsk. **Thiết bị & driver:** liệt kê thiết bị thiếu driver, lỗi hoặc đang bị tắt kèm cách sửa, tìm trong kho driver Microsoft theo mã phần cứng. **Mạng:** IP / cổng / DNS của card đang dùng, **Kiểm tra Internet** từng bước, **đổi DNS**, làm mới IP, đặt lại mạng. **Máy in:** **Quét & Sửa** (Print Spooler, mạng Private, tường lửa, RPC, SMB, Point and Print), tra **mã lỗi**, nhật ký; **Tiện ích**: xóa hàng đợi in, quyền thư mục Spooler, Print Management, Credential, chia sẻ tất cả máy in, kết nối máy in chia sẻ theo tên máy / IP, tạo cổng Local Port rồi mở Add Printer Wizard. Mục hạ bảo mật có ⚠, không chọn sẵn, hoàn tác được. |
 | 🛠 **Sao lưu & khôi phục** | – | Điểm khôi phục, xuất / nhập cấu hình, sao lưu / khôi phục **driver** và **mật khẩu Wi-Fi**. |
 | ⚙️ **Thiết lập** | Định danh · Tài khoản · Cá nhân hóa · Pin & Nguồn · Bản quyền | Đổi tên máy, mô tả, Workgroup. Quản lý tài khoản cục bộ (thêm, quyền Admin, khóa, mật khẩu, xóa). Chế độ màu Windows, biểu tượng màn hình. Pin, độ chai, báo cáo pin, chế độ nguồn, Fast Startup, ngủ đông, thời gian ngủ. **Trạng thái kích hoạt Windows / Office / Visio / Project**, diệt virus, phần mềm thương mại đã cài; kích hoạt bằng key hoặc key BIOS, dọn kích hoạt. |
 | 📝 **Nhật ký** | | Mọi thao tác được ghi lại. |
@@ -167,6 +169,7 @@ Sao lưu và nhật ký nằm ở `%LOCALAPPDATA%\LAWindows\` (trang Nhật ký 
 LAWindows/
 ├─ Start-LAWindows.cmd        # nhấp đúp để chạy (bản thư mục)
 ├─ LAWindows.ps1              # giao diện WPF
+├─ LAWindows-Setup.ps1        # ghi mục "Ứng dụng đã cài" và gỡ LAWindows
 ├─ LAWindows-Cli.ps1          # dòng lệnh: áp dụng file cấu hình, dùng cho lịch tự động
 ├─ version.txt              # số phiên bản – tăng số này để phát hành bản mới
 ├─ CHANGELOG.md             # ghi chú từng phiên bản
@@ -177,6 +180,7 @@ LAWindows/
 │  ├─ Common.ps1            # nạp Core, nhật ký, bảo vệ đường dẫn, sao lưu registry, điểm khôi phục
 │  ├─ Cleaner.ps1           # quét / dọn rác
 │  ├─ Uninstaller.ps1       # liệt kê, gỡ, quét phần sót + chấm điểm
+│  ├─ Install.ps1           # mục trong danh sách ứng dụng của Windows, gỡ sạch LAWindows
 │  ├─ Startup.ps1           # chương trình khởi động
 │  ├─ Tweaks.ps1            # áp dụng / hoàn tác tinh chỉnh
 │  ├─ DiskUsage.ps1         # phân tích dung lượng
@@ -214,6 +218,8 @@ LAWindows/
 │  ├─ presets.json          # các gói tối ưu tự động (bước tham chiếu id trong tweaks.json / cleaners.json)
 │  └─ update.json           # kho GitHub dùng để tự cập nhật
 ├─ server/lawstats/        # nơi nhận thống kê ẩn danh (Python + SQLite, chạy trên server Oracle sau Caddy)
+├─ tools/New-WingetManifest.ps1  # tạo manifest winget cho bản đã phát hành
+├─ tests/Test-Install.ps1     # thử cài/gỡ im lặng thật, chỉ chạy trên máy ảo hoặc GitHub Actions
 └─ tests/Test-LAWindows.ps1   # kiểm thử: trên máy thật chỉ đọc, thao tác xóa chạy trong sandbox
 ```
 
@@ -224,6 +230,10 @@ Muốn thêm mục dọn rác hoặc tinh chỉnh, chỉ cần sửa file JSON t
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests\Test-LAWindows.ps1 -Verbose
 ```
+
+## Quyền riêng tư
+
+Lần đầu mở, LAWindows hỏi trước khi gửi thống kê ẩn danh. Chi tiết ở [PRIVACY.md](PRIVACY.md).
 
 ## ⚖️ Giấy phép
 

@@ -17,6 +17,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 . "$here\lib\Common.ps1"
 . "$here\lib\Cleaner.ps1"
 . "$here\lib\Uninstaller.ps1"
+. "$here\lib\Install.ps1"
 . "$here\lib\Startup.ps1"
 . "$here\lib\Tweaks.ps1"
 . "$here\lib\DiskUsage.ps1"
@@ -759,7 +760,7 @@ $script:TWInteractive = -not $RenderTo
             <TabItem Name="TabHome" Header="Sức khỏe máy" Tag="&#xE95E;">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Điểm máy (0–100) chấm theo file rác, ổ hệ thống, chương trình khởi động, RAM, loại ổ đĩa và thời gian chưa khởi động lại. Bấm Đi tới để xử lý từng mục."/>
-                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Tối ưu 1 chạm chỉ làm việc an toàn: dọn các mục rác được chọn sẵn ở trang Dọn rác, xóa bộ nhớ đệm DNS và thu gọn RAM của chương trình chạy nền. Không gỡ phần mềm, không đổi cài đặt Windows."/>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Tối ưu 1 chạm chỉ làm việc an toàn: dọn các mục rác được chọn sẵn ở trang Dọn rác, xóa bộ nhớ đệm DNS và thu gọn RAM khi RAM gần đầy. Không gỡ phần mềm, không đổi cài đặt Windows."/>
                 <DataGrid Name="HomeGrid" SelectionMode="Single" RowHeight="NaN" MinRowHeight="36">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Hạng mục" Binding="{Binding Name}" Width="150"/>
@@ -1317,6 +1318,37 @@ $script:TWInteractive = -not $RenderTo
               <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,12" Text="Mỗi thẻ sửa một lỗi hay gặp bằng công cụ có sẵn của Windows. Kết quả từng bước được ghi ở trang Nhật ký."/>
                 <ScrollViewer VerticalScrollBarVisibility="Auto"><WrapPanel Name="FixPanel"/></ScrollViewer>
+              </DockPanel>
+            </TabItem>
+
+            <TabItem Name="TabDevices" Header="Thiết bị &amp; driver" Tag="&#xE772;">
+              <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                  <Button Name="DevScanBtn" Content="Kiểm tra lại" Style="{StaticResource Primary}"/>
+                  <Button Name="DevUpdateBtn" Content="Cập nhật driver qua Windows" ToolTip="Mở trang bản cập nhật tùy chọn của Windows Update, nơi Microsoft đưa driver của hãng"/>
+                  <Button Name="DevMakerBtn" Content="Trang driver của hãng" ToolTip="Mở trang tải driver của hãng máy; số serial được chép sẵn"/>
+                  <Button Name="DevRescanBtn" Content="Dò lại phần cứng" ToolTip="Cho Windows tìm lại thiết bị và gắn driver có sẵn trong máy"/>
+                  <Button Name="DevMgrBtn" Content="Mở Device Manager"/>
+                </WrapPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                  <TextBlock Text="Thiết bị đang chọn:" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                  <Button Name="DevCatalogBtn" Content="Tìm trong kho driver Microsoft"/>
+                  <Button Name="DevCopyBtn" Content="Chép mã phần cứng"/>
+                  <Button Name="DevEnableBtn" Content="Bật thiết bị"/>
+                  <TextBlock Name="DevSummary" Style="{StaticResource Summary}"/>
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0"
+                           Text="Vừa cài lại Windows mà chưa có mạng: tải driver card mạng bằng máy khác, chép qua USB rồi cài. Đã sao lưu driver từ trước thì khôi phục ở trang Sao lưu &amp; khôi phục."/>
+                <DataGrid Name="DevGrid" SelectionMode="Single" RowHeight="NaN" MinRowHeight="36">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Thiết bị" Binding="{Binding Name, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="Loại" Binding="{Binding Group}" Width="130"/>
+                    <DataGridTextColumn Header="Tình trạng" Binding="{Binding Status}" Width="210"/>
+                    <DataGridTextColumn Header="Cách xử lý" Binding="{Binding Description}" Width="3*">
+                      <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="8,6"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
               </DockPanel>
             </TabItem>
 
@@ -3139,11 +3171,16 @@ $ui.HomeOptimizeBtn.Add_Click({ Invoke-UI {
     }
     Set-TWProgress 'Đang xóa bộ nhớ đệm DNS…'
     try { & ipconfig.exe /flushdns | Out-Null } catch {}
-    Set-TWProgress 'Đang thu gọn RAM…'
-    $trim = Invoke-TWTrimMemory
-    Write-TWLog "Tối ưu 1 chạm: dọn $(Format-TWSize $freed), RAM trống thêm $(Format-TWSize $trim.Freed)" 'OK'
+    # Con nhieu RAM thi khong thu gon: Windows se phai doc lai du lieu tu o dia, chuong trinh dang mo bi khung
+    $load = [int](Get-TWMemoryStatus).Load
+    if ($load -ge 70) {
+        Set-TWProgress 'Đang thu gọn RAM…'
+        $trim = Invoke-TWTrimMemory
+        $ramText = "RAM trống thêm $(Format-TWSize $trim.Freed)"
+    } else { $ramText = "RAM còn nhiều (đang dùng $load %), không cần thu gọn" }
+    Write-TWLog "Tối ưu 1 chạm: dọn $(Format-TWSize $freed)" 'OK'
     Stop-Busy
-    [void](Show-Msg "Đã tối ưu xong:`n  • Giải phóng $(Format-TWSize $freed) ổ đĩa`n  • RAM trống thêm $(Format-TWSize $trim.Freed)`n  • Đã xóa bộ nhớ đệm DNS")
+    [void](Show-Msg ((TT "Đã tối ưu xong:`n  • Giải phóng $(Format-TWSize $freed) ổ đĩa") + "`n  • " + (TT $ramText) + "`n  • " + (TT 'Đã xóa bộ nhớ đệm DNS')))
     Update-Home
 } })
 
@@ -3500,7 +3537,7 @@ $ui.DashPcCard.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::Click
     if ($t -and $t -ne '–') { try { [System.Windows.Clipboard]::SetText($t); $ui.StatusText.Text = TT $("Đã chép: $t") } catch {} }
     $e.Handled = $true
 })
-$ui.DashDriverBtn.Add_Click({ Invoke-UI {
+function Open-DriverPage {
     $d = $script:DashInfo
     if (-not $d) { Update-Dash; $d = $script:DashInfo }
     if (-not $d) { return }
@@ -3509,6 +3546,60 @@ $ui.DashDriverBtn.Add_Click({ Invoke-UI {
     Write-TWLog "Mở trang driver: $url"
     $ui.StatusText.Text = TT $('Đã chép số serial – dán vào trang hỗ trợ nếu được hỏi')
     Start-Process $url
+}
+$ui.DashDriverBtn.Add_Click({ Invoke-UI { Open-DriverPage } })
+
+# ================= Thiet bi thieu / loi driver =================
+$script:DevRows = New-Collection
+$ui.DevGrid.ItemsSource = $script:DevRows
+function Update-DevList {
+    Start-Busy 'Đang kiểm tra thiết bị…'
+    $list = @(Get-TWProblemDevices)
+    if ($script:TWCancel) { Stop-Busy 'Đã dừng'; return }
+    Show-DevRows $list
+    Stop-Busy $ui.DevSummary.Text
+}
+function Show-DevRows([object[]]$List) {
+    $script:DevRows.Clear()
+    foreach ($d in $List) {
+        $r = New-Row; $r.Name = $d.Name; $r.Group = $d.Kind; $r.Description = $d.Advice; $r.Path = $d.HardwareId; $r.Tag = $d
+        $r.Status = (TT $d.State) + $(if ($d.Code) { ' ' + (TT "(mã $($d.Code))") } else { '' })
+        $script:DevRows.Add($r)
+    }
+    $bad = @($List | Where-Object { $_.Rank -lt 3 }).Count; $off = $List.Count - $bad
+    $ui.DevSummary.Text = TT $(if ($bad -and $off) { "$bad thiết bị cần xử lý, $off thiết bị đang tắt" } elseif ($bad) { "$bad thiết bị cần xử lý" } elseif ($off) { "Không có lỗi driver, $off thiết bị đang tắt" } else { 'Mọi thiết bị đều có driver và chạy bình thường.' })
+    foreach ($b in 'DevCatalogBtn', 'DevCopyBtn', 'DevEnableBtn') { $ui[$b].IsEnabled = $false }
+    if ($script:DevRows.Count) { $ui.DevGrid.SelectedIndex = 0 }
+}
+$ui.DevGrid.Add_SelectionChanged({
+    $d = if ($ui.DevGrid.SelectedItem) { $ui.DevGrid.SelectedItem.Tag } else { $null }
+    $ui.DevCopyBtn.IsEnabled = [bool]$d
+    $ui.DevCatalogBtn.IsEnabled = [bool]($d -and (Get-TWDriverCatalogUrl $d.HardwareId))
+    $ui.DevEnableBtn.IsEnabled = [bool]($d -and $d.CanEnable)
+})
+$ui.DevScanBtn.Add_Click({ Invoke-UI { Update-DevList } })
+$ui.DevUpdateBtn.Add_Click({ Invoke-UI { Start-Process 'ms-settings:windowsupdate-optionalupdates' } })
+$ui.DevMakerBtn.Add_Click({ Invoke-UI { Open-DriverPage } })
+$ui.DevMgrBtn.Add_Click({ Invoke-UI { Start-Process 'mmc.exe' 'devmgmt.msc' } })
+$ui.DevRescanBtn.Add_Click({ Invoke-UI {
+    if (Test-NeedAdmin) { return }
+    Start-Busy 'Đang dò lại phần cứng…'
+    Invoke-TWDeviceRescan
+    Update-DevList
+} })
+$ui.DevCatalogBtn.Add_Click({ Invoke-UI { if ($ui.DevGrid.SelectedItem) { Start-Process (Get-TWDriverCatalogUrl $ui.DevGrid.SelectedItem.Tag.HardwareId) } } })
+$ui.DevCopyBtn.Add_Click({ Invoke-UI {
+    if (-not $ui.DevGrid.SelectedItem) { return }
+    $t = $ui.DevGrid.SelectedItem.Tag.HardwareId
+    try { [System.Windows.Clipboard]::SetText($t); $ui.StatusText.Text = TT $("Đã chép: $t") } catch {}
+} })
+$ui.DevEnableBtn.Add_Click({ Invoke-UI {
+    $row = $ui.DevGrid.SelectedItem
+    if (-not $row -or (Test-NeedAdmin)) { return }
+    if (-not (Confirm-Action "Bật lại thiết bị: $($row.Name)?")) { return }
+    Start-Busy 'Đang bật thiết bị…'
+    Enable-TWDevice $row.Tag.Id
+    Update-DevList
 } })
 
 # ================= Toi uu tu dong (goi nhieu buoc) =================
@@ -4274,6 +4365,7 @@ $script:TabLoaders = @{
     TabHome    = { Update-Home }
     TabDash    = { Update-Dash; if (-not $script:TabLoaded['TabHome']) { $script:TabLoaded['TabHome'] = -not $script:TWLite; Update-Home -Fast:$script:TWLite } }   # may yeu: chua quet rac luc mo, mo Suc khoe may moi quet
     TabNet     = { Update-NetTab }
+    TabDevices = { Update-DevList }
     TabProc    = { Update-ProcList }
     TabSvc     = { Update-SvcList }
     TabIdent   = { Update-IdentTab }
@@ -4376,15 +4468,12 @@ $ui.AboutAutoUpdChk.IsChecked = [bool](Get-TWSettings).autoCheckUpdate
 $ui.AboutAutoUpdChk.Add_Click({ $st = Get-TWSettings; $st.autoCheckUpdate = [bool]$ui.AboutAutoUpdChk.IsChecked; Save-TWSettings $st })
 $ui.AboutUninstBtn.Add_Click({ Invoke-UI {
     if (-not (Confirm-Action "Gỡ LAWindows khỏi máy?`n  • Xóa lịch dọn rác tự động (nếu có)`n  • Xóa lối tắt LAWindows trong Start Menu`n  • Xóa thư mục C:\Program Files\LAWindows`nLAWindows sẽ đóng lại sau khi gỡ.")) { return }
-    try { Unregister-TWCleanSchedule } catch {}
-    $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'LAWindows.lnk'
-    if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue }
-    $inst = Get-TWInstallDir
-    if (Test-Path -LiteralPath $inst) {
-        Start-Process cmd.exe -ArgumentList "/c timeout /t 4 /nobreak >nul & rmdir /s /q `"$inst`"" -WindowStyle Hidden
-    }
-    Write-TWLog 'Đã gỡ LAWindows' 'OK'
-    [void](Show-Msg 'Đã gỡ LAWindows. Cửa sổ sẽ đóng lại.')
+    # Trinh go chay rieng: cho cua so nay dong roi moi xoa thu muc cai
+    $setup = Join-Path (Get-TWInstallDir) 'LAWindows-Setup.ps1'
+    if (Test-Path -LiteralPath $setup) {
+        Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$setup`"", '-Uninstall', '-Silent') -WorkingDirectory $env:WINDIR -WindowStyle Hidden
+        Write-TWLog 'Đang gỡ LAWindows' 'OK'
+    } else { try { Unregister-TWCleanSchedule } catch {} }
     $window.Close()
 } })
 
@@ -4485,10 +4574,16 @@ $script:ThemeSync = $false
 if (-not (Get-TWStatsUrl)) { $ui.AboutStatsChk.IsEnabled = $false; $ui.AboutStatsInfo.Text = TT $('Bản này chưa cấu hình nơi nhận thống kê nên không gửi gì.') }
 $onStats = {
     if ($script:ThemeSync) { return }
-    $st = Get-TWSettings; $st | Add-Member -NotePropertyName stats -NotePropertyValue ([bool]$ui.AboutStatsChk.IsChecked) -Force; Save-TWSettings $st
+    Set-TWStatsEnabled ([bool]$ui.AboutStatsChk.IsChecked)
     Write-TWLog $(if ($ui.AboutStatsChk.IsChecked) { 'Bật gửi thống kê ẩn danh' } else { 'Tắt gửi thống kê ẩn danh' })
 }
 $ui.AboutStatsChk.Add_Checked($onStats); $ui.AboutStatsChk.Add_Unchecked($onStats)
+function Request-StatsConsent {
+    if (-not (Test-TWStatsNeedConsent)) { return }
+    $yes = (Show-Msg "Cho phép LAWindows gửi thống kê ẩn danh để đếm số máy đang dùng?`n`nMỗi ngày tối đa một lần: mã máy ngẫu nhiên, phiên bản LAWindows, bản Windows, RAM, số luồng CPU, ngôn ngữ. Không gửi tên máy, tên người dùng hay file.`n`nĐổi lại lúc nào cũng được ở trang Giới thiệu." 'YesNo' 'Question') -eq 'Yes'
+    Set-TWStatsEnabled $yes
+    $script:ThemeSync = $true; $ui.AboutStatsChk.IsChecked = $yes; $script:ThemeSync = $false
+}
 function Start-StatsPingAsync {
     try { $script:StatsJob = Start-TWStatsPing } catch { return }
     if (-not $script:StatsJob) { return }
@@ -4516,7 +4611,14 @@ $window.Add_ContentRendered({
         if (-not $RenderTo) { try { [void](Repair-TWBackgroundAppsPolicy) } catch {} }
         if (-not $RenderTo) { try { Invoke-TWLegacyCleanup } catch { Write-TWLog "Chuyển dữ liệu TidyWin cũ: $($_.Exception.Message)" 'WARN' } }
         Update-ScheduleInfo
-        if (-not $RenderTo) { Start-AutoUpdateCheck; Start-StatsPingAsync }
+        if (-not $RenderTo) {
+            Start-AutoUpdateCheck; Start-StatsPingAsync
+            # Ban vua cap nhat: ghi lai phien ban trong danh sach ung dung cua Windows
+            try {
+                if ($here.TrimEnd('\') -ieq (Get-TWInstallDir) -and (Test-TWAdmin) -and (Get-TWInstallEntryVersion) -ne (Get-TWVersion)) { Register-TWInstallEntry $here }
+            } catch { Write-TWLog "Danh sách ứng dụng của Windows: $($_.Exception.Message)" 'WARN' }
+            [void]$window.Dispatcher.BeginInvoke([Action] { Invoke-UI { if (Test-TWStatsNeedConsent) { Request-StatsConsent; Start-StatsPingAsync } } }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        }
         if (-not $RenderTo) { [void]$window.Dispatcher.BeginInvoke([Action] { Invoke-UI { Use-TabData 'TabDash' } }, [System.Windows.Threading.DispatcherPriority]::Background) }
     }
 })
@@ -4593,6 +4695,14 @@ if ($RenderTo) {
         if ($n -eq 'TabPrint') {
             foreach ($k in 1, 2) { $ui.PrnSub.SelectedIndex = $k; Invoke-TestPump 300; & $shot ('{0:D2}-{1}-{2}' -f $i, $n, $k) }
             $ui.PrnSub.SelectedIndex = 0
+        }
+        if ($n -eq 'TabDevices') {
+            # Du lieu gia de xem bang khi may co thiet bi loi
+            Show-DevRows @(Select-TWProblemDevices @(
+                foreach ($x in @('Network Controller', '', 28, 'PCI\VEN_8086&DEV_2723&CC_0280'), @('Realtek Audio', 'MEDIA', 10, 'HDAUDIO\FUNC_01&VEN_10EC&DEV_0255'), @('Unknown USB Device (Device Descriptor Request Failed)', 'USB', 43, 'USB\DEVICE_DESCRIPTOR_FAILURE'), @('USB Camera', 'Camera', 22, 'USB\VID_046D&PID_0825')) {
+                    [pscustomobject]@{ Name = $x[0]; Class = $x[1]; Maker = ''; Code = $x[2]; Service = ''; Id = $x[3]; HardwareIds = @($x[3]); CompatibleIds = @() }
+                }))
+            Invoke-TestPump 300; & $shot ('{0:D2}-{1}-1' -f $i, $n)
         }
     }
     if ($script:TWQa) { [IO.File]::WriteAllLines("$RenderTo-misses.txt", [string[]]@([LAWindows.I18n]::GetMisses() | ForEach-Object { $_ -replace "`r?`n", ' ⏎ ' }), (New-Object Text.UTF8Encoding $false)) }

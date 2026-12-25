@@ -79,6 +79,7 @@ function Get-TWInstalledApps {
         $keys = @(Get-ChildItem -Path $src.Path -ErrorAction SilentlyContinue)
         foreach ($k in $keys) {
             try {
+                if ($k.PSChildName -eq 'LAWindows') { continue }   # chinh LAWindows: go o trang Gioi thieu
                 $name = [string]$k.GetValue('DisplayName')
                 if ([string]::IsNullOrWhiteSpace($name)) { continue }
                 if ($k.GetValue('ParentKeyName') -or ([string]$k.GetValue('ReleaseType')) -match '(?i)update|hotfix') { continue }

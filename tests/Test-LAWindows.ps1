@@ -12,6 +12,7 @@ $env:LAWINDOWS_LANG = 'vi'   # kiem thu tren giao dien tieng Viet (bo dich co ki
 . "$root\lib\Common.ps1"
 . "$root\lib\Cleaner.ps1"
 . "$root\lib\Uninstaller.ps1"
+. "$root\lib\Install.ps1"
 . "$root\lib\Startup.ps1"
 . "$root\lib\Tweaks.ps1"
 . "$root\lib\DiskUsage.ps1"
@@ -791,6 +792,90 @@ Check 'Don phien ban cu: don that (gia lap), bo qua ban vua duoc mo' {
 Check 'Don rac: mot muc loi khong lam dung ca luot don' {
     $r = Invoke-TWCleanerClean ([pscustomobject]@{ id = 'x'; name = 'Thu loi'; special = 'OldVersions'; processes = @() }) ([pscustomobject]@{ Blocked = $false; Roots = $null; Files = $null })
     $r.Skipped -and $r.Freed -eq 0 -and $r.Note -like 'Lỗi:*'
+}
+
+Check 'Thiet bi: phan loai thieu driver / loi / dang tat' {
+    $mk = { param($n, $cl, $code, $hw, $cc, $svc) [pscustomobject]@{ Name = $n; Class = $cl; Maker = ''; Code = $code; Service = $svc; Id = "$($hw)\1"; HardwareIds = @($hw); CompatibleIds = @($cc) } }
+    $l = @(Select-TWProblemDevices @(
+        (& $mk 'Intel(R) Bluetooth' 'Bluetooth' 22 'USB\VID_8087&PID_0AAA' '' ''),
+        (& $mk 'Network Controller' '' 28 'PCI\VEN_8086&DEV_2723&SUBSYS_00848086&REV_1A' 'PCI\CC_028000' ''),
+        (& $mk 'Microsoft Basic Display Adapter' 'Display' 0 'PCI\VEN_10DE&DEV_1C82' '' 'BasicDisplay'),
+        (& $mk 'Microsoft Basic Display Driver' 'System' 0 'ROOT\BASICDISPLAY' '' 'BasicDisplay'),
+        (& $mk 'USB da rut' 'USB' 45 'USB\VID_1111&PID_2222' '' ''),
+        (& $mk 'Realtek Audio' 'MEDIA' 10 'HDAUDIO\FUNC_01&VEN_10EC&DEV_0255&SUBSYS_1' '' '')))
+    if ($l.Count -ne 4) { throw "so thiet bi: $($l.Count)" }
+    $w = $l | Where-Object Code -eq 28
+    if ($w.Name -ne 'Card mạng Wi-Fi – Intel (Network Controller)' -or $w.State -ne 'Thiếu driver') { throw "$($w.Name) / $($w.State)" }
+    $l[-1].CanEnable -and $l[-1].Rank -eq 3 -and @($l | Where-Object CanEnable).Count -eq 1 -and -not @(Select-TWProblemDevices @()).Count
+}
+Check 'Thiet bi: lien ket kho driver chi co ma hang + san pham' {
+    $u = 'https://www.catalog.update.microsoft.com/Search.aspx?q='
+    foreach ($c in @(@('PCI\VEN_8086&DEV_2723&SUBSYS_00848086&REV_1A', 'PCI\VEN_8086&DEV_2723'), @('USB\VID_0BDA&PID_8153&REV_3000', 'USB\VID_0BDA&PID_8153'), @('HDAUDIO\FUNC_01&VEN_10EC&DEV_0255&SUBSYS_1', 'HDAUDIO\VEN_10EC&DEV_0255'), @('ACPI\VEN_INT&DEV_33A1', 'ACPI\VEN_INT&DEV_33A1'), @('ACPI\INT33A1', 'ACPI\INT33A1'))) {
+        $g = Get-TWDriverCatalogUrl $c[0]; if ($g -ne $u + [uri]::EscapeDataString($c[1])) { throw "$($c[0]) -> $g" }
+    }
+    $null -eq (Get-TWDriverCatalogUrl 'ROOT\ABC')
+}
+Check 'Thiet bi: doc tren may that va bao trong suc khoe' {
+    $n = @(Get-TWProblemDevices).Count
+    $a = (Get-TWHealthScore @{ DeviceProblems = @('X') }).Items | Where-Object Tab -eq 'TabDevices'
+    $b = (Get-TWHealthScore @{ DeviceProblems = @() }).Items | Where-Object Tab -eq 'TabDevices'
+    if ($a.Level -ne 'Nên xem' -or $b.Level -ne 'Tốt') { throw "$($a.Level) / $($b.Level)" }
+    "$n thiet bi"
+}
+
+Check 'Mang: doc nhanh khop voi Windows (card, IP, DNS)' {
+    foreach ($a in @(Get-TWNetAdaptersForDns)) {
+        $w = Get-NetAdapter -InterfaceIndex $a.ifIndex -ErrorAction Stop
+        if ($w.InterfaceGuid -ne $a.InterfaceGuid -or $w.Name -ne $a.Name) { throw "$($a.Name) lech card" }
+        $dns = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses) -join ','
+        if ($dns -ne ($a.Dns -join ',')) { throw "DNS $dns / $($a.Dns -join ',')" }
+        if (((Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4).Dhcp -eq 'Enabled') -ne $a.Dhcp) { throw 'DHCP lech' }
+    }
+    $true
+}
+Check 'O dia: loai o doc nhanh khop voi Get-PhysicalDisk' {
+    $l = $env:SystemDrive.Substring(0, 1); $script:TWSsdCache.Remove($l)
+    $m = [string](Get-PhysicalDisk | Where-Object { $_.DeviceId -eq [string](Get-Partition -DriveLetter $l).DiskNumber } | Select-Object -First 1).MediaType
+    $s = Test-TWPathOnSsd "$l`:\"
+    if (($m -eq 'SSD' -and $s -ne $true) -or ($m -eq 'HDD' -and $s -ne $false)) { throw "$m / $s" }
+    "$m"
+}
+Check 'Don rac: khong co file thi khong dung dich vu' {
+    $c = [pscustomobject]@{ id = 'x'; name = 'x'; special = ''; processes = @(); services = @('EventLog') }
+    $sc = [pscustomobject]@{ Blocked = $false; Files = (New-Object System.Collections.Generic.List[string]); Roots = (New-Object System.Collections.Generic.List[object]) }
+    $script:stopHit = 0
+    function Stop-Service { $script:stopHit++ }
+    try { $r = Invoke-TWCleanerCleanCore $c $sc } finally { Remove-Item function:Stop-Service }
+    $script:stopHit -eq 0 -and $r.Deleted -eq 0
+}
+
+Check 'Cai dat: ghi muc ung dung, go sach, tu choi thu muc la' {
+    $d = Join-Path $sandbox 'pf\LAWindows'; $k = 'HKCU:\Software\LAWindowsTest_Uninst'; $lnk = Join-Path $sandbox 'x.lnk'
+    New-Item -ItemType Directory -Path (Join-Path $d 'lib') -Force | Out-Null
+    foreach ($f in 'LAWindows.ps1', 'lib\Common.ps1') { Set-Content -LiteralPath (Join-Path $d $f) 'x' }
+    Set-Content -LiteralPath (Join-Path $d 'version.txt') '9.8.7'; Set-Content -LiteralPath $lnk 'x'
+    try {
+        Register-TWInstallEntry $d $k
+        $e = Get-ItemProperty -LiteralPath $k
+        if ($e.DisplayVersion -ne '9.8.7' -or (Get-TWInstallEntryVersion $k) -ne '9.8.7' -or $e.QuietUninstallString -notlike '*LAWindows-Setup.ps1" -Uninstall -Silent') { throw 'muc ung dung sai' }
+        $la = Join-Path $sandbox 'khac'; New-Item -ItemType Directory -Path $la | Out-Null
+        $ok = $false; try { Remove-TWInstall -Dir $la -Key $k -Shortcut $lnk -TaskPath '\LAWindowsTestKhongCo\' } catch { $ok = $true }
+        if (-not $ok -or -not (Test-Path $la) -or -not (Test-Path $k)) { throw 'thu muc la van bi xoa' }
+        Push-Location; $cur = [Environment]::CurrentDirectory
+        try { Remove-TWInstall -Dir $d -Key $k -Shortcut $lnk -TaskPath '\LAWindowsTestKhongCo\' } finally { Pop-Location; [Environment]::CurrentDirectory = $cur }
+        (-not (Test-Path $d)) -and (-not (Test-Path $k)) -and (-not (Test-Path $lnk))
+    } finally { Remove-Item $k -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Check 'Thong ke: may moi phai hoi truoc roi moi gui' {
+    $script:stSave = [pscustomobject]@{}
+    function Get-TWUpdateConfig { [pscustomobject]@{ repo = 'x/y'; statsUrl = 'https://127.0.0.1:9/ping' } }
+    function Get-TWSettings { $script:stSave }
+    function Save-TWSettings($s) { $script:stSave = $s }
+    if (-not (Test-TWStatsNeedConsent) -or (Start-TWStatsPing)) { throw 'gui khi chua hoi' }
+    Set-TWStatsEnabled $false
+    if ((Test-TWStatsNeedConsent) -or (Start-TWStatsPing)) { throw 'da tu choi ma van gui' }
+    $script:stSave = [pscustomobject]@{ lastStatsPing = '2026-12-01' }
+    -not (Test-TWStatsNeedConsent) -and (Test-TWStatsEnabled)
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

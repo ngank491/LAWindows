@@ -162,7 +162,7 @@ function Invoke-TWCleanerCleanCore {
     # Tam dung dich vu neu can (vd Windows Update), nho trang thai de bat lai
     $stopped = @()
     foreach ($svcName in @($Cleaner.services)) {
-        if (-not $svcName) { continue }
+        if (-not $svcName -or -not $Scan.Files.Count) { continue }   # khong co file de xoa: khoi dung dich vu (mat ~4 giay)
         $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
         if ($svc -and $svc.Status -eq 'Running') {
             try { Stop-Service -Name $svcName -Force -ErrorAction Stop; $stopped += $svcName; Write-TWLog "Tạm dừng dịch vụ $svcName" } catch { Write-TWLog "Không dừng được dịch vụ $svcName" 'WARN' }
@@ -186,6 +186,6 @@ function Invoke-TWCleanerCleanCore {
         }
     }
     if ($out.Failed -gt 0) { $out.Note = "$($out.Failed) file đang được dùng nên bỏ qua" }
-    Write-TWLog ("{0}: xóa {1} file, giải phóng {2}, bỏ qua {3}" -f $Cleaner.name, $out.Deleted, (Format-TWSize $out.Freed), $out.Failed) 'OK'
+    if ($out.Deleted -or $out.Failed) { Write-TWLog ("{0}: xóa {1} file, giải phóng {2}, bỏ qua {3}" -f $Cleaner.name, $out.Deleted, (Format-TWSize $out.Freed), $out.Failed) 'OK' }   # muc sach san thi khong ghi, nhat ky de doc hon
     return $out
 }

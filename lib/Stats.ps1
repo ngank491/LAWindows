@@ -12,6 +12,17 @@ function Test-TWStatsEnabled {
     $st = Get-TWSettings
     return (-not ($st.PSObject.Properties.Name -contains 'stats') -or [bool]$st.stats)
 }
+# May moi (chua tung gui, chua chon bat/tat): phai hoi truoc roi moi gui
+function Test-TWStatsNeedConsent {
+    if (-not (Get-TWStatsUrl)) { return $false }
+    $names = @((Get-TWSettings).PSObject.Properties.Name)
+    return ($names -notcontains 'stats' -and $names -notcontains 'lastStatsPing')
+}
+function Set-TWStatsEnabled([bool]$On) {
+    $st = Get-TWSettings
+    $st | Add-Member -NotePropertyName stats -NotePropertyValue $On -Force
+    Save-TWSettings $st
+}
 function Get-TWInstallId {
     $st = Get-TWSettings
     if ([string]$st.installId -notmatch '^[0-9a-f]{32}$') {
@@ -39,7 +50,7 @@ function Get-TWStatsPayload {
 # Bat dau gui o nen (khong cho). Tra ve job hoac $null neu khong can gui.
 function Start-TWStatsPing([switch]$Force) {
     $url = Get-TWStatsUrl
-    if (-not $url -or -not (Test-TWStatsEnabled)) { return $null }
+    if (-not $url -or -not (Test-TWStatsEnabled) -or (-not $Force -and (Test-TWStatsNeedConsent))) { return $null }
     $today = (Get-Date).ToString('yyyy-MM-dd')
     if (-not $Force -and [string](Get-TWSettings).lastStatsPing -eq $today) { return $null }
     $job = New-Object LAWindows.HttpJob

@@ -1,5 +1,17 @@
 # Nhật ký thay đổi
 
+## 3.1.0
+
+- **Thiết bị & driver** (trang mới trong **Sửa lỗi**): liệt kê thiết bị thiếu driver, driver lỗi, đang bị tắt hoặc báo hỏng, kèm cách xử lý. Thiết bị Windows chỉ ghi "Unknown device" được đoán loại và hãng theo mã phần cứng.
+- Mở nhanh Windows Update, trang driver của hãng máy, kho driver Microsoft theo mã phần cứng; dò lại phần cứng; bật lại thiết bị bị tắt.
+- **Sức khỏe máy** nhắc khi có thiết bị thiếu hoặc lỗi driver.
+- **Driver cũ:** không còn gợi ý xóa driver mở rộng (Intel, Realtek…) mà Windows đang dùng.
+- **Nhanh hơn:** trang Mạng, nhận biết loại ổ đĩa và Báo cáo chi tiết đọc nhanh hơn nhiều. Dọn rác không dừng dịch vụ Windows khi không có gì để xóa (bớt khoảng 4 giây).
+- **Tối ưu 1 chạm** chỉ thu gọn RAM khi đang dùng từ 70 %, vì thu gọn lúc còn nhiều RAM làm chương trình đang mở bị khựng.
+- Nhật ký gọn hơn: bỏ qua mục không có gì để dọn; báo rõ khi Windows khóa một cài đặt. Hết lỗi thỉnh thoảng không đọc được danh sách bản cập nhật phần mềm.
+- **Cài và gỡ chuẩn Windows:** LAWindows có trong **Cài đặt › Ứng dụng** và gỡ được từ đó. `LAWindows.exe /S` cài im lặng, dùng khi cài cho nhiều máy.
+- **Quyền riêng tư:** máy mới được hỏi trước khi gửi thống kê ẩn danh; máy đang dùng giữ nguyên lựa chọn cũ. Có thêm trang chính sách quyền riêng tư.
+
 ## 3.0.9
 
 **Gộp tính năng trùng**
