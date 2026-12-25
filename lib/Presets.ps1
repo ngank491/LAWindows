@@ -61,9 +61,13 @@ function Invoke-TWPresetStep($Step) {
         }
         'power' {
             if ($Step.plan -eq 'ultimate' -and -not (Test-TWHasBattery)) {
-                $have = Get-TWPowerPlans | Where-Object { $_.Name -match 'Ultimate|tối đa' } | Select-Object -First 1
-                $g = if ($have) { $have.Guid } else { Add-TWUltimatePlan }
+                $prev = Get-TWActivePowerScheme
+                $g = Add-TWUltimatePlan   # dung lai neu da co
                 Set-TWPowerPlan $g
+                # De nut Hoan tac cua "Dung che do nguon Hieu suat cao" tra ve dung che do truoc do
+                $state = Read-TWState
+                if (-not $state.ContainsKey('power|previous') -and $prev -ne $g) { $state['power|previous'] = $prev }
+                $state['power|applied'] = $g; Save-TWState $state
                 return (New-TWStepResult $true 'Hiệu suất tối đa')
             }
             $t = Get-TWTweakDefinitions | Where-Object { $_.id -eq 'perf.powerplan' } | Select-Object -First 1

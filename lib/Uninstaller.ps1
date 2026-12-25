@@ -112,7 +112,7 @@ function Get-TWInstalledApps {
                 if (-not $isMsi) {
                     $exe = Expand-TWPath (Split-TWCommandLine $uninst)[0]
                     if (-not $uninst) { $app.Orphaned = $true; $app.FriendlyNote = 'Không có trình gỡ' }
-                    elseif ($exe -and $exe -match '^[a-zA-Z]:\\' -and -not (Test-Path -LiteralPath $exe)) { $app.Orphaned = $true; $app.FriendlyNote = 'Thiếu trình gỡ (mục hỏng)' }
+                    elseif (Test-TWLocalPathMissing $exe) { $app.Orphaned = $true; $app.FriendlyNote = 'Thiếu trình gỡ (mục hỏng)' }
                 }
                 $list.Add($app)
             } catch { }
@@ -187,10 +187,10 @@ function Get-TWUninstallCommand {
 
 # Cho tien trinh go va cac tien trinh con (nhieu trinh go tu sao chep sang %TEMP% roi chay lai).
 function Wait-TWProcessTree {
-    param([System.Diagnostics.Process]$Process, [int]$TimeoutMinutes = 60)
+    param([System.Diagnostics.Process]$Process, [int]$TimeoutMinutes = 60, [string]$RegistryPath = '')
     $tracked = New-Object 'System.Collections.Generic.HashSet[int]'
     [void]$tracked.Add($Process.Id)
-    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes); $goneAt = $null
     while ((Get-Date) -lt $deadline) {
         if ($script:TWCancel) { Write-TWLog 'Người dùng ngừng chờ trình gỡ' 'WARN'; return $false }
         $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name -ErrorAction SilentlyContinue)
@@ -201,6 +201,13 @@ function Wait-TWProcessTree {
         }
         $alive = @($all | Where-Object { $tracked.Contains([int]$_.ProcessId) -or $_.Name -match '^(Au_\.exe|Un_A\.exe|Un\.exe|_iu\w*\.tmp|_un\w*\.tmp)$' })
         if ($alive.Count -eq 0) { return $true }
+        # Trinh go xong nhung de lai trang web gop y / Explorer / tien trinh phu: khong cho nhung thu do
+        if ($RegistryPath -and $Process.HasExited -and -not (Test-Path -LiteralPath ('Registry::' + $RegistryPath))) {
+            if (-not $goneAt) { $goneAt = Get-Date }
+            $real = @($alive | Where-Object { $_.Name -notmatch '^(explorer|chrome|msedge|firefox|browser|brave|opera|iexplore|msedgewebview2|conhost)\.exe$' })
+            $waited = ((Get-Date) - $goneAt).TotalSeconds
+            if (($real.Count -eq 0 -and $waited -ge 3) -or $waited -ge 30) { return $true }
+        }
         for ($i = 0; $i -lt 5; $i++) { Start-Sleep -Milliseconds 100; Invoke-TWPump }
     }
     Write-TWLog 'Hết thời gian chờ trình gỡ' 'WARN'
@@ -241,7 +248,7 @@ function Uninstall-TWApp {
         if ($wd -and (Test-Path -LiteralPath $wd)) { $psi.WorkingDirectory = $wd }
         $proc = Start-Process @psi
         $null = $proc.Handle   # PowerShell 5.1: giu handle de doc duoc ExitCode
-        $finished = Wait-TWProcessTree -Process $proc
+        $finished = Wait-TWProcessTree -Process $proc -RegistryPath $App.RegistryPath
         $code = $null; try { $code = $proc.ExitCode } catch {}
         $stillThere = $false
         if ($App.RegistryPath) { $stillThere = Test-Path -LiteralPath ('Registry::' + $App.RegistryPath) }
@@ -271,7 +278,7 @@ function Get-TWAppInstallDir($App) {
     if ($App.InstallLocation) { $cands += $App.InstallLocation }
     if ($App.InnoPath) { $cands += $App.InnoPath }
     foreach ($s in @($App.UninstallString, $App.DisplayIcon)) {
-        if (-not $s -or $s -match '(?i)msiexec') { continue }
+        if (-not $s -or $s -match '(?i)msiexec|--uninstall-app-id') { continue }   # ung dung web (PWA) dung chung thu muc cua trinh duyet
         $exe = Expand-TWPath ((Split-TWCommandLine ($s -replace ',\s*-?\d+$', ''))[0])
         if ($exe -and $exe -match '^[a-zA-Z]:\\') { $cands += (Split-Path -Parent $exe) }
     }
@@ -332,6 +339,8 @@ function Find-TWLeftovers {
         $otherNameKeys[(Get-TWKey (Get-TWCleanName $o.Name))] = $true
         $pk = Get-TWKey (Get-TWCleanPublisher $o.Publisher); if ($pk) { $otherPubKeys[$pk] = $true }
     }
+    # Thu muc dung chung voi ung dung khac thi khong phai bang chung: dich vu, tac vu, loi tat trong do co the cua ung dung kia
+    if ($installDir -and @($otherLocs | Where-Object { (Test-TWUnder $_ $installDir) -or (Test-TWUnder $installDir $_) }).Count) { $installDir = $null }
     $pubShared = $pubKey -and $otherPubKeys.ContainsKey($pubKey)
 
     Set-TWProgress "Quét phần sót: $($App.Name) – thư mục"
@@ -342,7 +351,15 @@ function Find-TWLeftovers {
     }
     # 2. Thu muc cai dat
     if ($installDir -and (Test-Path -LiteralPath $installDir)) {
-        Add-TWEvidence $bag 'Thư mục' $installDir 10 'Thư mục cài đặt của ứng dụng'
+        # Chi tin chac khi ten thu muc giong ten ung dung, hoac trinh go nam ngay trong do (khong phai thu muc cap 1 cua o dia)
+        $leafKey = Get-TWKey (Split-Path -Leaf $installDir)
+        $sure = $leafKey -and $nameKey -and ($nameKey.Contains($leafKey) -or $leafKey.Contains($nameKey))
+        if (-not $sure -and $installDir -notmatch '^[a-zA-Z]:\\[^\\]+$') {
+            $uexe = if ($App.UninstallString -and $App.UninstallString -notmatch '(?i)msiexec') { Expand-TWPath ((Split-TWCommandLine $App.UninstallString)[0]) } else { $null }
+            $sure = $uexe -and (Test-TWUnder $uexe $installDir)
+        }
+        if ($sure) { Add-TWEvidence $bag 'Thư mục' $installDir 10 'Thư mục cài đặt của ứng dụng' }
+        else { Add-TWEvidence $bag 'Thư mục' $installDir 6 'Thư mục cài đặt ứng dụng khai báo, tên khác tên ứng dụng – xem kỹ trước khi xóa' }
     }
 
     # 3. Thu muc trung ten trong cac vi tri du lieu
@@ -400,14 +417,13 @@ function Find-TWLeftovers {
         @{ Path = [Environment]::GetFolderPath($sf::Desktop); Recurse = $false },
         @{ Path = [Environment]::GetFolderPath($sf::CommonDesktopDirectory); Recurse = $false }
     )
-    $shell = New-Object -ComObject WScript.Shell
     foreach ($lr in $lnkRoots) {
         if (-not $lr.Path -or -not (Test-Path -LiteralPath $lr.Path)) { continue }
         foreach ($f in (Get-TWFilesSafe -Root $lr.Path -Pattern '*.lnk' -Recurse $lr.Recurse)) {
-            $target = $null; try { $target = $shell.CreateShortcut($f.FullName).TargetPath } catch {}
+            $target = [LAWindows.Native]::LinkTarget($f.FullName)
             $lk = Get-TWKey ([IO.Path]::GetFileNameWithoutExtension($f.Name))
             if ($installDir -and $target -and (Test-TWUnder $target $installDir)) { Add-TWEvidence $bag 'Lối tắt' $f.FullName 10 'Lối tắt trỏ vào thư mục cài đặt' }
-            elseif ($nameOk -and $target -and $target -match '^[a-zA-Z]:\\' -and -not (Test-Path -LiteralPath $target) -and $lk.Contains($nameKey)) {
+            elseif ($nameOk -and $target -and (Test-TWLocalPathMissing $target) -and $lk.Contains($nameKey)) {
                 Add-TWEvidence $bag 'Lối tắt' $f.FullName 7 'Lối tắt hỏng trùng tên ứng dụng'
             }
         }
@@ -418,7 +434,6 @@ function Find-TWLeftovers {
             }
         }
     }
-    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
 
     # 6. Dich vu, tac vu dinh ky, muc khoi dong tro vao thu muc cai dat
     Set-TWProgress "Quét phần sót: $($App.Name) – dịch vụ, tác vụ, khởi động"
@@ -434,7 +449,7 @@ function Find-TWLeftovers {
             if (-not $exe) { continue }
             $full = $t.TaskPath + $t.TaskName
             if ($installDir -and (Test-TWUnder $exe $installDir)) { Add-TWEvidence $bag 'Tác vụ' $full 10 'Tác vụ định kỳ chạy từ thư mục cài đặt' $t }
-            elseif ($nameOk -and (Get-TWKey $t.TaskName).Contains($nameKey) -and $exe -match '^[a-zA-Z]:\\' -and -not (Test-Path -LiteralPath $exe)) {
+            elseif ($nameOk -and (Get-TWKey $t.TaskName).Contains($nameKey) -and (Test-TWLocalPathMissing $exe)) {
                 Add-TWEvidence $bag 'Tác vụ' $full 7 'Tác vụ định kỳ trùng tên, file chạy không còn' $t
             }
         }
@@ -446,7 +461,7 @@ function Find-TWLeftovers {
             $data = [string]$key.GetValue($vn)
             $exe = Expand-TWPath ((Split-TWCommandLine $data)[0])
             if ($installDir -and $exe -and (Test-TWUnder $exe $installDir)) { Add-TWEvidence $bag 'Khởi động' "$($key.Name)|$vn" 10 'Mục khởi động chạy từ thư mục cài đặt' }
-            elseif ($nameOk -and (Get-TWKey $vn).Contains($nameKey) -and $exe -match '^[a-zA-Z]:\\' -and -not (Test-Path -LiteralPath $exe)) {
+            elseif ($nameOk -and (Get-TWKey $vn).Contains($nameKey) -and (Test-TWLocalPathMissing $exe)) {
                 Add-TWEvidence $bag 'Khởi động' "$($key.Name)|$vn" 7 'Mục khởi động trùng tên, file chạy không còn'
             }
         }
@@ -467,7 +482,7 @@ function Find-TWLeftovers {
                 $item.Size = [long]0; $docs = 0; $exes = 0
                 foreach ($f in $files) {
                     $item.Size += $f.Length
-                    if ($f.Extension -match '(?i)^\.(docx?|xlsx?|pptx?|pdf|jpe?g|png|psd|mp4|mov|zip|rar|7z|pst|ost)$') { $docs++ }
+                    if ($f.Extension -match '(?i)^\.(docx?|docm|xls[xm]?|pptx?|pdf|odt|ods|rtf|csv|jpe?g|heic|raw|cr2|nef|psd|ai|cdr|dwg|dxf|skp|mp3|wav|m4a|mp4|mov|mkv|avi|zip|rar|7z|pst|ost|accdb|mdb|sql|bak)$') { $docs++ }
                     if ($f.Extension -match '(?i)^\.(exe|dll|sys)$') { $exes++ }
                 }
                 if ($files.Count -eq 0) { $item.Score += 2; $item.Reasons.Add('Thư mục rỗng') }
@@ -526,14 +541,17 @@ function Remove-TWLeftover($Item) {
                 $svcKey = "HKLM\SYSTEM\CurrentControlSet\Services\$($Item.Path)"
                 if (-not (Backup-TWRegistryKey -Path $svcKey -Label ('service_' + $Item.Path))) { throw 'Không sao lưu được nên không xóa' }
                 & sc.exe stop $Item.Path | Out-Null
-                & sc.exe delete $Item.Path | Out-Null
+                $o = (& sc.exe delete $Item.Path) -join ' '
+                if ($LASTEXITCODE -ne 0) { throw "sc delete: $($o.Trim())" }
                 Write-TWLog "Đã xóa dịch vụ: $($Item.Path)" 'OK'; return $true
             }
             'Tác vụ' {
                 $t = $Item.Extra
                 if (-not $t) { $leaf = Split-Path -Leaf $Item.Path; $t = Get-ScheduledTask -TaskName $leaf -ErrorAction Stop | Select-Object -First 1 }
                 $xmlFile = Join-Path (Join-Path $script:TWDataDir 'backups') ('{0:yyyyMMdd_HHmmss}_task_{1}.xml' -f (Get-Date), ($t.TaskName -replace '[^\w\-\.]', '_'))
-                Export-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath | Set-Content -LiteralPath $xmlFile -Encoding Unicode
+                $xml = [string](Export-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction Stop)
+                if (-not $xml) { throw 'Không sao lưu được nên không xóa' }
+                Set-Content -LiteralPath $xmlFile -Value $xml -Encoding Unicode -ErrorAction Stop
                 Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop
                 Write-TWLog "Đã xóa tác vụ định kỳ: $($Item.Path) (sao lưu: $xmlFile)" 'OK'; return $true
             }

@@ -21,7 +21,7 @@ function Invoke-TWLegacyCleanup {
         [string]$LegacyLink = (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'TidyWin.lnk'))
     if (-not (Test-TWAdmin)) { return }
     $done = @()
-    $old = Get-ScheduledTask -TaskName $LegacyTaskName -TaskPath $LegacyTaskPath -ErrorAction SilentlyContinue
+    $old = if (Test-TWTaskFileMissing $LegacyTaskPath $LegacyTaskName) { $null } else { Get-ScheduledTask -TaskName $LegacyTaskName -TaskPath $LegacyTaskPath -ErrorAction SilentlyContinue }
     if ($old) {
         $pp = Join-Path $LegacyDir 'schedule-profile.json'
         $prof = $null; if (Test-Path -LiteralPath $pp) { try { $prof = Get-Content -LiteralPath $pp -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
@@ -67,13 +67,19 @@ function Register-TWCleanSchedule {
     $trigger = New-TWScheduleTrigger -Frequency $Frequency -Day $Day -At $At
     # Chay duoi tai khoan hien tai (de don dung %TEMP%, cache trinh duyet cua ban), quyen cao nhat, chi khi dang dang nhap.
     $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
-    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
     Register-ScheduledTask -TaskName $script:TWTaskName -TaskPath $script:TWTaskPath -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
         -Description 'LAWindows: dọn rác tự động theo các mục đã chọn' -Force | Out-Null
     Write-TWLog "Đã tạo lịch dọn rác tự động ($Frequency, $Day, $($At.ToString('HH:mm'))) với $($CleanIds.Count) mục" 'OK'
 }
 
+# Get-ScheduledTask mat 0,5-1 giay (nap module CIM): xem file tac vu truoc, khong co thi khoi hoi.
+function Test-TWTaskFileMissing([string]$TaskPath, [string]$TaskName) {
+    if (-not (Test-TWAdmin) -or [Environment]::Is64BitProcess -ne [Environment]::Is64BitOperatingSystem) { return $false }
+    return -not (Test-Path -LiteralPath "$env:WINDIR\System32\Tasks$TaskPath$TaskName")
+}
 function Get-TWCleanSchedule {
+    if (Test-TWTaskFileMissing $script:TWTaskPath $script:TWTaskName) { return $null }
     $t = Get-ScheduledTask -TaskName $script:TWTaskName -TaskPath $script:TWTaskPath -ErrorAction SilentlyContinue
     if (-not $t) { return $null }
     $info = Get-ScheduledTaskInfo -TaskName $script:TWTaskName -TaskPath $script:TWTaskPath -ErrorAction SilentlyContinue

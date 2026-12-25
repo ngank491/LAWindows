@@ -15,7 +15,7 @@ LAWindows gộp các tính năng hay nhất của nhiều công cụ mã nguồn
 - **Tối ưu:** 5 gói **tối ưu tự động** (Cơ bản, Văn phòng, Gaming, Bảo mật tối đa, Tốc độ tối đa); 35 tinh chỉnh lọc theo nhóm (giao diện, hiệu năng, bảo mật, riêng tư, Windows Update), mục nào cũng hoàn tác được; khởi động, dịch vụ & nguồn, tiến trình.
 - **Thư viện phần mềm:** 61 phần mềm phổ biến ở Việt Nam chia nhóm, cài / cài lại im lặng qua winget; cập nhật phần mềm; gỡ ứng dụng sạch kèm quét phần sót.
 - **Sửa lỗi:** lỗi Windows hay gặp, DISM + SFC, chkdsk; **mạng** (kiểm tra Internet, đổi DNS, làm mới IP); **máy in** (quét & sửa tự động, theo mã lỗi 0x0000011b, 0x00000709…, tiện ích Spooler, Credential, chia sẻ, Local Port).
-- **Bảo trì & sao lưu:** dọn WinSxS, Windows.old, khởi động lại Explorer; sao lưu driver, mật khẩu Wi-Fi; điểm khôi phục; lên lịch dọn rác; xuất/nhập cấu hình cho nhiều máy; chạy bằng dòng lệnh.
+- **Sao lưu & khôi phục:** điểm khôi phục; sao lưu driver, mật khẩu Wi-Fi; lên lịch dọn rác; xuất/nhập cấu hình cho nhiều máy; chạy bằng dòng lệnh.
 - **Tự cập nhật** từ GitHub Releases, kiểm tra SHA-256 trước khi cài.
 
 **An toàn:** luôn xem trước và hỏi xác nhận; tự tạo điểm khôi phục, sao lưu registry, đưa file sót vào Thùng rác; tinh chỉnh hoàn tác về đúng giá trị cũ; không xóa thư mục hệ thống, không đi theo junction. Chi tiết từng trang ở mục [Các trang](#các-trang).
@@ -51,12 +51,12 @@ Yêu cầu: Windows 10 hoặc 11, có sẵn Windows PowerShell 5.1 và .NET Fram
 | Trang | Tab con | Chức năng |
 |---|---|---|
 | 🏠 **Tổng quan** | Tổng quan · Sức khỏe máy · Báo cáo chi tiết | CPU / RAM / GPU trực tiếp; hãng, model, bo mạch, serial (nút chép), BIOS, **Tìm driver** (Dell, Lenovo theo serial; hãng khác theo model); hệ điều hành, ngày cài, thời gian đã bật (tính đúng cả khi bật Fast Startup); card mạng (Kết nối / Ngắt, IP); ổ cứng và từng phân vùng. Điểm máy 0–100 kèm gợi ý và nút **Đi tới**; **Tối ưu 1 chạm** dọn các mục rác chọn sẵn, xóa cache DNS, thu gọn RAM. Báo cáo chi tiết: sức khỏe SSD/HDD, độ chai pin, gợi ý nâng cấp, lưu ra file. |
-| 🧹 **Dọn dẹp** | Dọn rác · Dung lượng · File trùng & lớn · Lối tắt & mục hỏng · Driver cũ | 37 mục rác, luôn **Quét** xem trước rồi mới **Dọn dẹp**; lên lịch dọn tự động. Xem thư mục chiếm chỗ. Tìm file trùng **theo nội dung**, file lớn, thư mục build của dự án lập trình cũ. Lối tắt và mục gỡ cài đặt hỏng. Bản driver cũ Windows giữ lại (thường 1–5 GB). |
-| ⚡ **Tối ưu** | Tự động · Tinh chỉnh · Khởi động · Dịch vụ & nguồn · Tiến trình | **Tự động:** chọn gói, xem từng bước, bỏ tick bước không muốn rồi bấm **Bắt đầu** (tự tạo điểm khôi phục, cần quyền Administrator). **Tinh chỉnh:** 35 mục lọc theo nhóm, trạng thái *Đã áp dụng / Chưa / Một phần*, hoàn tác từng mục. Chương trình chạy cùng Windows; tắt / khôi phục dịch vụ ít dùng, chế độ nguồn, tạm dừng Windows Update; chương trình ngốn RAM/CPU hoặc bị treo. |
+| 🧹 **Dọn dẹp** | Dọn rác · Dung lượng · File trùng & lớn · Lối tắt & mục hỏng · Windows & driver cũ | 37 mục rác, luôn **Quét** xem trước rồi mới **Dọn dẹp**; lên lịch dọn tự động. Xem thư mục chiếm chỗ. Tìm file trùng **theo nội dung**, file lớn, thư mục build của dự án lập trình cũ. Lối tắt và mục gỡ cài đặt hỏng. Bản driver cũ Windows giữ lại (thường 1–5 GB), kho WinSxS và Windows.old. |
+| ⚡ **Tối ưu** | Tự động · Tinh chỉnh · Khởi động · Dịch vụ & Windows Update · Tiến trình | **Tự động:** chọn gói, xem từng bước, bỏ tick bước không muốn rồi bấm **Bắt đầu** (tự tạo điểm khôi phục, cần quyền Administrator). **Tinh chỉnh:** 35 mục lọc theo nhóm, trạng thái *Đã áp dụng / Chưa / Một phần*, hoàn tác từng mục. Chương trình chạy cùng Windows; tắt / khôi phục dịch vụ ít dùng, tạm dừng Windows Update; chương trình ngốn RAM/CPU hoặc bị treo. |
 | 📚 **Thư viện phần mềm** | Thư viện phần mềm · Thành phần Windows · Cập nhật phần mềm · Gỡ ứng dụng | 61 phần mềm chia 11 nhóm, nhãn **Đã cài**, nút **Cài / Cài lại** từng dòng hoặc tick nhiều rồi **Cài đặt (N)**; muốn thêm phần mềm, sửa `data/apps.json`. Windows 10 cũ không dùng được winget vẫn cài được: LAWindows tải bộ cài gốc theo kho manifest winget và kiểm tra SHA-256. **Thành phần Windows**: kiểm tra và cài Visual C++ 2008–2022, .NET Framework 4.8, WebView2, DirectX 9.0c, .NET Desktop Runtime 8, winget. Cập nhật phần mềm đã cài qua winget. Gỡ hàng loạt, gỡ im lặng, gợi ý bloatware, tự quét phần sót (thư mục, registry, lối tắt, dịch vụ, tác vụ). |
 | 🔧 **Sửa lỗi** | Hệ thống · Mạng · Máy in | Windows Update kẹt, phím PrintScreen, Microsoft Store, biểu tượng, âm thanh, sai giờ, ô tìm kiếm Start, DISM + SFC, chkdsk. **Mạng:** IP / cổng / DNS của card đang dùng, **Kiểm tra Internet** từng bước, **đổi DNS**, làm mới IP, đặt lại mạng. **Máy in:** **Quét & Sửa** (Print Spooler, mạng Private, tường lửa, RPC, SMB, Point and Print), tra **mã lỗi**, nhật ký; **Tiện ích**: xóa hàng đợi in, quyền thư mục Spooler, Print Management, Credential, chia sẻ tất cả máy in, kết nối máy in chia sẻ theo tên máy / IP, tạo cổng Local Port rồi mở Add Printer Wizard. Mục hạ bảo mật có ⚠, không chọn sẵn, hoàn tác được. |
-| 🛠 **Bảo trì & sao lưu** | Công cụ · Sao lưu | Dọn WinSxS, Disk Cleanup (Windows.old), khởi động lại Explorer, thư mục sao lưu, **cập nhật LAWindows**, gỡ LAWindows. Sao lưu: xuất / nhập cấu hình, điểm khôi phục, sao lưu / khôi phục **driver** và **mật khẩu Wi-Fi**. |
-| ⚙️ **Thiết lập** | Định danh · Tài khoản · Cá nhân hóa · Pin & Nguồn · Bản quyền | Đổi tên máy, mô tả, Workgroup. Quản lý tài khoản cục bộ (thêm, quyền Admin, khóa, mật khẩu, xóa). Chế độ màu Windows, file ẩn, phần mở rộng, biểu tượng màn hình. Pin, độ chai, báo cáo pin, Fast Startup, ngủ đông, thời gian ngủ. **Trạng thái kích hoạt Windows / Office / Visio / Project**, diệt virus, phần mềm thương mại đã cài; kích hoạt bằng key hoặc key BIOS, dọn kích hoạt. |
+| 🛠 **Sao lưu & khôi phục** | – | Điểm khôi phục, xuất / nhập cấu hình, sao lưu / khôi phục **driver** và **mật khẩu Wi-Fi**. |
+| ⚙️ **Thiết lập** | Định danh · Tài khoản · Cá nhân hóa · Pin & Nguồn · Bản quyền | Đổi tên máy, mô tả, Workgroup. Quản lý tài khoản cục bộ (thêm, quyền Admin, khóa, mật khẩu, xóa). Chế độ màu Windows, biểu tượng màn hình. Pin, độ chai, báo cáo pin, chế độ nguồn, Fast Startup, ngủ đông, thời gian ngủ. **Trạng thái kích hoạt Windows / Office / Visio / Project**, diệt virus, phần mềm thương mại đã cài; kích hoạt bằng key hoặc key BIOS, dọn kích hoạt. |
 | 📝 **Nhật ký** | | Mọi thao tác được ghi lại. |
 
 ## Lên lịch dọn rác tự động
@@ -121,7 +121,7 @@ Mỗi ngày, lần đầu mở LAWindows, chương trình hỏi GitHub (chạy n
 - **No:** bỏ qua bản này.
 - **Cancel:** để sau.
 
-Có thể kiểm tra thủ công hoặc tắt tự kiểm tra ở tab **Bảo trì → Cập nhật LAWindows**. Kho GitHub được ghi trong `data/update.json`.
+Có thể kiểm tra thủ công hoặc tắt tự kiểm tra ở trang **Giới thiệu**. Kho GitHub được ghi trong `data/update.json`.
 
 ### Phát hành bản mới (cho người phát triển)
 
@@ -152,7 +152,7 @@ Dựng thử trên máy: `powershell -ExecutionPolicy Bypass -File .\build.ps1` 
 - **Bảo vệ ứng dụng Store hệ thống:** Store, App Installer (winget), Calculator, Photos, Terminal, Teams (mới)... được bảo vệ, không gỡ được.
 - **Không động vào ứng dụng Microsoft khi tìm phần sót:** với ứng dụng của Microsoft, LAWindows chỉ dựa vào bằng chứng trực tiếp, không tìm theo tên.
 
-Sao lưu và nhật ký nằm ở `%LOCALAPPDATA%\LAWindows\` (tab Bảo trì có nút **Mở thư mục**). Muốn khôi phục một khóa registry, nhấp đúp file `.reg` tương ứng.
+Sao lưu và nhật ký nằm ở `%LOCALAPPDATA%\LAWindows\` (trang Nhật ký có nút **Mở thư mục nhật ký & sao lưu**). Muốn khôi phục một khóa registry, nhấp đúp file `.reg` tương ứng.
 
 ## Lưu ý
 

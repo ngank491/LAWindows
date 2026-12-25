@@ -13,11 +13,11 @@ function Import-TWDrivers([string]$Source) {
 # Xuat ho so Wi-Fi kem mat khau (key=clear) de cai lai Windows van vao duoc mang. Tra ve so ho so.
 function Export-TWWifiProfiles([string]$Dest) {
     if (-not (Test-Path -LiteralPath $Dest)) { New-Item -ItemType Directory -Path $Dest -Force | Out-Null }
-    $before = @(Get-ChildItem -LiteralPath $Dest -Filter *.xml -ErrorAction SilentlyContinue).Count
+    $start = (Get-Date).AddSeconds(-2)   # dem file vua ghi, ke ca ghi de len ban sao luu truoc
     $out = (& netsh.exe wlan export profile key=clear folder="$Dest") -join ' '
-    $after = @(Get-ChildItem -LiteralPath $Dest -Filter *.xml -ErrorAction SilentlyContinue).Count
+    $n = @(Get-ChildItem -LiteralPath $Dest -Filter *.xml -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $start }).Count
     Write-TWLog "Sao lưu Wi-Fi vào $($Dest): $out"
-    return [Math]::Max(0, $after - $before)
+    return $n
 }
 
 function Import-TWWifiProfiles([string]$Source) {

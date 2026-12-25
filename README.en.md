@@ -12,10 +12,10 @@ LAWindows combines the best ideas from many open-source tools into one app. It i
 - **Modern interface, light or dark:** sidebar menu, each page split into sub-tabs; works well on small screens. **Vietnamese or English**, switchable at any time.
 - **Overview:** live CPU / RAM / GPU, PC details (serial, BIOS, motherboard), operating system, network adapters, drives; **Find drivers** from the manufacturer; a 0–100 PC score and **One-click optimize**.
 - **Cleanup:** 37 junk categories (temp files, Windows Update, Recycle Bin, browser caches, Zalo, CapCut, Teams, Discord, developer caches, old app versions), disk usage by folder, duplicate & large files, broken shortcuts, old drivers.
-- **Optimize:** 5 **automatic optimization presets** (Basic, Office, Gaming, Maximum security, Maximum speed); 35 tweaks filtered by group (theme, performance, security, privacy, Windows Update), every one can be undone; startup apps, services & power, processes.
+- **Optimize:** 5 **automatic optimization presets** (Basic, Office, Gaming, Maximum security, Maximum speed); 35 tweaks filtered by group (theme, performance, security, privacy, Windows Update), every one can be undone; startup apps, services & Windows Update, processes.
 - **Software library:** 61 popular apps in groups, silent install / reinstall via winget; software updates; clean uninstall with a leftover scan.
 - **Troubleshoot:** common Windows problems, DISM + SFC, chkdsk; **network** (Internet check, change DNS, renew IP); **printers** (automatic scan & fix, by error code 0x0000011b, 0x00000709…, Spooler tools, credentials, sharing, Local Port).
-- **Maintenance & backup:** clean WinSxS and Windows.old, restart Explorer; back up drivers and Wi-Fi passwords; restore points; scheduled cleanup; export/import settings for many PCs; command-line mode.
+- **Backup & restore:** restore points; back up drivers and Wi-Fi passwords; scheduled cleanup; export/import settings for many PCs; command-line mode.
 - **Self-updating** from GitHub Releases, with a SHA-256 check before installing.
 
 **Safety:** always previews and asks for confirmation; creates restore points automatically, backs up the registry, moves leftover files to the Recycle Bin; tweaks are undone to their exact original values; never deletes system folders or follows junctions. See [Pages](#pages) for details.
@@ -55,12 +55,12 @@ LAWindows starts in **Vietnamese**. To switch, use the **VI / EN** toggle in the
 | Page | Sub-tabs | What it does |
 |---|---|---|
 | 🏠 **Overview** | Overview · PC health · Detailed report | Live CPU / RAM / GPU; manufacturer, model, motherboard, serial (copy button), BIOS, **Find drivers** (Dell and Lenovo by serial, others by model); OS, install date, uptime (correct even with Fast Startup); network adapters (connected / disconnected, IP); drives and partitions. A 0–100 PC score with suggestions and **Go to** buttons; **One-click optimize** cleans the preselected junk, flushes the DNS cache and trims RAM. Detailed report: SSD/HDD health, battery wear, upgrade suggestions, save to file. |
-| 🧹 **Cleanup** | Junk cleanup · Disk usage · Duplicate & large files · Broken shortcuts & entries · Old drivers | 37 junk categories, always **Scan** first, then **Clean**; scheduled automatic cleanup. See which folders take up space. Find duplicates **by content**, large files, build folders of old coding projects. Broken shortcuts and uninstall entries. Old driver versions kept by Windows (often 1–5 GB). |
-| ⚡ **Optimize** | Automatic · Tweaks · Startup · Services & power · Processes | **Automatic:** pick a preset, review each step, untick what you don't want, then click **Start** (creates a restore point, needs administrator rights). **Tweaks:** 35 items filtered by group, status *Applied / Not applied / Partial*, undo each one. Apps that start with Windows; disable / restore rarely used services, power plans, pause Windows Update; apps hogging RAM/CPU or not responding. |
+| 🧹 **Cleanup** | Junk cleanup · Disk usage · Duplicate & large files · Broken shortcuts & entries · Old Windows files & drivers | 37 junk categories, always **Scan** first, then **Clean**; scheduled automatic cleanup. See which folders take up space. Find duplicates **by content**, large files, build folders of old coding projects. Broken shortcuts and uninstall entries. Old driver versions kept by Windows (often 1–5 GB), the WinSxS store and Windows.old. |
+| ⚡ **Optimize** | Automatic · Tweaks · Startup · Services & Windows Update · Processes | **Automatic:** pick a preset, review each step, untick what you don't want, then click **Start** (creates a restore point, needs administrator rights). **Tweaks:** 35 items filtered by group, status *Applied / Not applied / Partial*, undo each one. Apps that start with Windows; disable / restore rarely used services, pause Windows Update; apps hogging RAM/CPU or not responding. |
 | 📚 **Software library** | Software library · Windows components · Software updates · Uninstall apps | 61 apps in 11 groups, an **Installed** badge, **Install / Reinstall** per row or tick several and click **Install (N)**; to add apps, edit `data/apps.json`. Older Windows 10 without winget still works: LAWindows downloads the original installer listed in the winget manifest repository and checks its SHA-256. **Windows components:** check and install Visual C++ 2008–2022, .NET Framework 4.8, WebView2, DirectX 9.0c, .NET Desktop Runtime 8 and winget. Update installed software via winget. Bulk and silent uninstall, bloatware suggestions, automatic leftover scan (folders, registry, shortcuts, services, tasks). |
 | 🔧 **Troubleshoot** | System · Network · Printers | Stuck Windows Update, PrintScreen key, Microsoft Store, icons, sound, wrong clock, Start search, DISM + SFC, chkdsk. **Network:** IP / gateway / DNS of the active adapter, step-by-step **Internet check**, **change DNS**, renew IP, network reset. **Printers:** **Scan & Fix** (Print Spooler, Private network, firewall, RPC, SMB, Point and Print), **error code** lookup, log; **Tools**: clear the print queue, Spooler folder permissions, Print Management, credentials, share all printers, connect a shared printer by PC name / IP, create a Local Port and open the Add Printer Wizard. Items that lower security are marked ⚠, never preselected, and can be undone. |
-| 🛠 **Maintenance & backup** | Tools · Backup | Clean WinSxS, Disk Cleanup (Windows.old), restart Explorer, backup folder, **update LAWindows**, uninstall LAWindows. Backup: export / import settings, restore points, back up / restore **drivers** and **Wi-Fi passwords**. |
-| ⚙️ **Setup** | Identity · Accounts · Personalization · Battery & power · Licensing | Rename the PC, description, workgroup. Manage local accounts (add, admin rights, lock, password, delete). Windows color mode, hidden files, file extensions, desktop icons. Battery, wear level, battery report, Fast Startup, hibernate, sleep timers. **Activation status of Windows / Office / Visio / Project**, antivirus, installed commercial software; activate with a product key or the BIOS key, clean up activation. |
+| 🛠 **Backup & restore** | – | Restore points, export / import settings, back up / restore **drivers** and **Wi-Fi passwords**. |
+| ⚙️ **Setup** | Identity · Accounts · Personalization · Battery & power · Licensing | Rename the PC, description, workgroup. Manage local accounts (add, admin rights, lock, password, delete). Windows color mode, desktop icons. Battery, wear level, battery report, power plan, Fast Startup, hibernate, sleep timers. **Activation status of Windows / Office / Visio / Project**, antivirus, installed commercial software; activate with a product key or the BIOS key, clean up activation. |
 | 📝 **Log** | | Every action is recorded. |
 
 ## Scheduled junk cleanup
@@ -114,7 +114,7 @@ When it opens (at most once an hour), LAWindows checks GitHub in the background 
 - **No:** skip this version.
 - **Cancel:** later.
 
-You can check manually or turn off automatic checks under **Maintenance & backup › Tools › Update LAWindows**. The GitHub repository is set in `data/update.json`.
+You can check manually or turn off automatic checks on the **About** page. The GitHub repository is set in `data/update.json`.
 
 ## Safety
 
@@ -133,7 +133,7 @@ You can check manually or turn off automatic checks under **Maintenance & backup
 - **System Store apps are protected:** Store, App Installer (winget), Calculator, Photos, Terminal, Teams (new)… cannot be uninstalled.
 - **Microsoft apps are left alone when looking for leftovers:** for Microsoft apps, LAWindows relies only on direct evidence, never on name matching.
 
-Backups and logs are in `%LOCALAPPDATA%\LAWindows\` (the Maintenance tab has an **Open folder** button). To restore a registry key, double-click the matching `.reg` file.
+Backups and logs are in `%LOCALAPPDATA%\LAWindows\` (the Log page has a button that opens this folder). To restore a registry key, double-click the matching `.reg` file.
 
 ## Anonymous usage statistics
 

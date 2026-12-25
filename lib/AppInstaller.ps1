@@ -98,7 +98,7 @@ $script:TWWingetCodes[[int]-1978335189] = 'Đã có bản mới nhất'         
 $script:TWWingetCodes[[int]-1978335135] = 'Đã cài từ trước'             # 0x8A150061 PACKAGE_ALREADY_INSTALLED
 $script:TWWingetCodes[[int]-1978335212] = 'Không tìm thấy gói'          # 0x8A150014 NO_APPLICATIONS_FOUND
 $script:TWWingetCodes[[int]-1978334967] = 'Đã cài – cần khởi động lại' # 0x8A150109 REBOOT_REQUIRED_TO_FINISH
-$script:TWWingetCodes[[int]-1978334966] = 'Đã cài – cần khởi động lại' # 0x8A15010A REBOOT_REQUIRED_FOR_INSTALL
+$script:TWWingetCodes[[int]-1978334966] = 'Chưa cài – khởi động lại máy rồi cài lại' # 0x8A15010A REBOOT_REQUIRED_FOR_INSTALL
 $script:TWWingetCodes[[int]-1978335215] = 'Gói không hỗ trợ máy này'   # 0x8A150011 NO_APPLICABLE_INSTALLER
 
 function Install-TWWingetPackage {
@@ -126,7 +126,7 @@ function Install-TWWingetPackage {
         }
         $code = [int]$code
         $msg = if ($Verb -eq 'upgrade' -and $code -eq 0) { 'Đã cập nhật' } elseif ($script:TWWingetCodes.ContainsKey($code)) { $script:TWWingetCodes[$code] } else { ('Lỗi (mã 0x{0:X8}) – xem {1}' -f $code, (Split-Path -Leaf $out)) }
-        $ok = $code -in @(0, -1978335189, -1978335135, -1978334967, -1978334966)
+        $ok = $code -in @(0, -1978335189, -1978335135, -1978334967)
         Write-TWLog "$($Id): $msg" ($(if ($ok) { 'OK' } else { 'ERROR' }))
         return [pscustomobject]@{ Success = $ok; Code = $code; Message = $msg }
     } catch {

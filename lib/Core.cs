@@ -99,7 +99,7 @@ namespace LAWindows {
             }
             if (r == null && depth < 6 && !quiet) r = Split(s, depth);   // trong cho trong cua mau: khong ghep tung manh
             if (r == null) { if (Track && depth == 0 && !quiet) lock (gate) Misses.Add(s); r = s; }
-            lock (gate) { if (cache.Count > 20000) cache.Clear(); cache[s] = r; }
+            if (r != s || (!quiet && depth == 0)) lock (gate) { if (cache.Count > 20000) cache.Clear(); cache[s] = r; }
             return r;
         }
         // Chuoi ghep luc chay ("Ten (12)", "Nhan: gia tri", "a · b", "a; b"): dich tung manh
@@ -120,7 +120,6 @@ namespace LAWindows {
             string r;
             lock (gate) { if (exact.TryGetValue(s, out r)) return r; }
             if (s.Length < Key) return null;
-            Tpl best = null; System.Text.RegularExpressions.Match bm = null;
             List<Tpl> l1 = null, l2 = null;
             lock (gate) { byPrefix.TryGetValue(s.Substring(0, Key), out l1); bySuffix.TryGetValue(s.Substring(s.Length - Key), out l2); }
             var cands = new List<KeyValuePair<Tpl, System.Text.RegularExpressions.Match>>();
@@ -221,6 +220,7 @@ namespace LAWindows {
         public string CountText { get { return _hasSize ? _count.ToString("N0") : ""; } }
         private bool _hasSize; public bool HasSize { get { return _hasSize; } set { _hasSize = value; OnPC("SizeText"); OnPC("CountText"); } }
         public string SizeText { get { return _hasSize ? FormatSize(_size) : ""; } }
+        public double SortKey { get; set; }   // so de sap xep cot hien chu (%, ngay)
         public object Tag { get; set; }
         public object Tag2 { get; set; }
 
@@ -301,10 +301,35 @@ namespace LAWindows {
 
         [StructLayout(LayoutKind.Sequential)]
         public struct SHQUERYRBINFO { public int cbSize; public long i64Size; public long i64NumItems; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        struct SHQUERYRBINFO32 { public int cbSize; public long i64Size; public long i64NumItems; }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHQueryRecycleBin(string root, ref SHQUERYRBINFO info);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHQueryRecycleBinW")] static extern int SHQueryRecycleBin32(string root, ref SHQUERYRBINFO32 info);
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHEmptyRecycleBin(IntPtr hwnd, string root, uint flags);
 
+        // Dich cua loi tat .lnk (Unicode). WScript.Shell doi chu ngoai bang ma he thong (vd tieng Viet) thanh '?'.
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+        [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellLinkW {
+            [PreserveSig] int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int max, IntPtr findData, uint flags);
+        }
+        public static string LinkTarget(string lnk) {
+            object o = null;
+            try {
+                o = new ShellLink();
+                ((System.Runtime.InteropServices.ComTypes.IPersistFile)o).Load(lnk, 0);
+                var sb = new StringBuilder(1024);
+                return ((IShellLinkW)o).GetPath(sb, sb.Capacity, IntPtr.Zero, 0) == 0 ? sb.ToString() : null;
+            } catch { return null; }
+            finally { if (o != null) Marshal.ReleaseComObject(o); }
+        }
+
         public static long[] QueryRecycleBin() {
+            if (IntPtr.Size == 4) {
+                var i32 = new SHQUERYRBINFO32();
+                i32.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO32));
+                return SHQueryRecycleBin32(null, ref i32) != 0 ? new long[] { 0, 0 } : new long[] { i32.i64Size, i32.i64NumItems };
+            }
             var info = new SHQUERYRBINFO();
             info.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
             int hr = SHQueryRecycleBin(null, ref info);
@@ -381,6 +406,18 @@ namespace LAWindows {
 
         public static long ToLong(uint hi, uint lo) { return ((long)hi << 32) | lo; }
 
+        // Reparse point tro sang noi khac (junction, symlink). Thu muc / file OneDrive cung la reparse point nhung khong tro di dau.
+        public static bool IsLink(ref Native.WIN32_FIND_DATA d) {
+            return (d.dwFileAttributes & ATTR_REPARSE) != 0 && (d.dwReserved0 & 0x20000000) != 0;
+        }
+        public static bool IsLink(string path) {
+            Native.WIN32_FIND_DATA d;
+            IntPtr h = Native.FindFirstFileExW(Long(path.TrimEnd('\\')), 1, out d, 0, IntPtr.Zero, 0);
+            if (h == new IntPtr(-1)) return false;
+            Native.FindClose(h);
+            return IsLink(ref d);
+        }
+
         public delegate void FileVisitor(string dir, ref Native.WIN32_FIND_DATA d);
 
         // Duyet cay thu muc (khong de quy bang stack), khong di theo junction/symlink.
@@ -402,7 +439,7 @@ namespace LAWindows {
                         string n = d.cFileName;
                         if (n == "." || n == "..") continue;
                         if ((d.dwFileAttributes & ATTR_DIRECTORY) != 0) {
-                            if (!recurse || (d.dwFileAttributes & ATTR_REPARSE) != 0) continue;
+                            if (!recurse || IsLink(ref d) || (d.dwFileAttributes & 0x40000) != 0) continue; // 0x40000: thu muc chua tai ve
                             string sub = dir + "\\" + n;
                             if (skipPrefixes != null && skipPrefixes.Length > 0) {
                                 string subSlash = sub + "\\";
@@ -412,7 +449,7 @@ namespace LAWindows {
                             }
                             stack.Push(sub);
                         } else {
-                            if ((d.dwFileAttributes & ATTR_REPARSE) != 0) continue;
+                            if (IsLink(ref d)) continue;
                             onFile(dir, ref d);
                         }
                     } while (Native.FindNextFileW(h, out d));
@@ -424,7 +461,7 @@ namespace LAWindows {
         public static string Sha256(string path, long maxBytes) {
             try {
                 using (var sha = SHA256.Create())
-                using (var fs = new FileStream(Long(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, FileOptions.SequentialScan)) {
+                using (var fs = new FileStream(Long(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, maxBytes > 0 ? 4096 : 1 << 20, FileOptions.SequentialScan)) {
                     byte[] hash;
                     if (maxBytes > 0) {
                         var buf = new byte[maxBytes];
@@ -521,7 +558,7 @@ namespace LAWindows {
                 long cutoffFt = t.MinAgeHours > 0 ? cutoff.ToFileTimeUtc() : long.MaxValue;
                 string pat = t.Pattern;
                 FS.Walk(t.Root, t.Recurse, null, this, delegate (string dir, ref Native.WIN32_FIND_DATA d) {
-                    if (!FS.Match(d.cFileName, pat)) return;
+                    if ((d.dwFileAttributes & FS.ATTR_REPARSE) != 0 || !FS.Match(d.cFileName, pat)) return;
                     if (FS.ToLong(d.ftWriteHigh, d.ftWriteLow) > cutoffFt) return;
                     string full = dir + "\\" + d.cFileName;
                     if (!seen.Add(full)) return;
@@ -578,6 +615,13 @@ namespace LAWindows {
             foreach (var r in _roots) if (Under(p, r.Path, r.Recurse)) return true;
             return false;
         }
+        // File vua duoc ghi lai sau khi quet thi khong con "cu hon N gio" nua.
+        bool OldEnough(string p, ref Native.WIN32_FIND_DATA d) {
+            long w = FS.ToLong(d.ftWriteHigh, d.ftWriteLow);
+            foreach (var r in _roots)
+                if (Under(p, r.Path, r.Recurse) && (r.MinAgeHours <= 0 || w <= DateTime.UtcNow.AddHours(-r.MinAgeHours).ToFileTimeUtc())) return true;
+            return false;
+        }
         bool FinalUnderRoots(string p) {
             foreach (var r in _roots) if (Under(p, r.Final, r.Recurse)) return true;
             return false;
@@ -623,6 +667,7 @@ namespace LAWindows {
                 if (h == INVALID) continue; // da bien mat
                 Native.FindClose(h);
                 if ((d.dwFileAttributes & (FS.ATTR_REPARSE | FS.ATTR_DIRECTORY)) != 0) continue;
+                if (!OldEnough(p, ref d)) continue;
                 if (SafeDelete(lp, d.dwFileAttributes)) { Deleted++; Freed += FS.ToLong(d.nFileSizeHigh, d.nFileSizeLow); }
                 else Failed++;
                 if ((Processed & 255) == 0) Current = p;
@@ -646,7 +691,8 @@ namespace LAWindows {
                 Index = i;
                 long b = 0, c = 0;
                 FS.Walk(Paths[i], true, null, this, delegate (string dir, ref Native.WIN32_FIND_DATA d) {
-                    b += FS.ToLong(d.nFileSizeHigh, d.nFileSizeLow); c++;
+                    c++;
+                    if ((d.dwFileAttributes & FS.CLOUD_MASK) == 0) b += FS.ToLong(d.nFileSizeHigh, d.nFileSizeLow); // chi co tren dam may: khong chiem o dia
                 });
                 Bytes[i] = b; Counts[i] = c;
                 Interlocked.Increment(ref Processed);

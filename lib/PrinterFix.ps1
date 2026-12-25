@@ -101,7 +101,7 @@ function Invoke-TWPrintFix($Fix) {
         'NetworkPrivate' {
             foreach ($p in @(Get-TWActiveNetProfiles | Where-Object { [string]$_.NetworkCategory -eq 'Public' })) {
                 Set-NetConnectionProfile -InterfaceIndex $p.InterfaceIndex -NetworkCategory Private -ErrorAction Stop
-                $state["net|$($p.InterfaceAlias)"] = 'Public'
+                $state["net|$($p.InstanceID)"] = 'Public'   # theo mang, khong theo card: cung card Wi-Fi co the vao mang khac
                 Write-TWLog "Đã chuyển mạng $($p.InterfaceAlias) sang Private" 'OK'
             }
             Save-TWState $state; return $true
@@ -109,9 +109,19 @@ function Invoke-TWPrintFix($Fix) {
         'FirewallSharing' {
             $off = @(Get-TWSharingFirewallRules | Where-Object { [string]$_.Enabled -ne 'True' })
             if ($off) {
+                # Quy tac mac dinh cua Windows ap dung ca mang Public: bo Public di de khong mo chia se o Wi-Fi cong cong
+                $prof = @(@($state['fw|profiles']) | Where-Object { $_ })
+                foreach ($rule in $off) {
+                    $pf = [string]$rule.Profile
+                    if ($pf -ne 'Private') {
+                        $rule | Set-NetFirewallRule -Profile $(if ($pf -match 'Any|Domain') { 'Domain', 'Private' } else { 'Private' }) -ErrorAction Stop
+                        if (-not @($prof | Where-Object { $_ -like "$($rule.Name)|*" }).Count) { $prof += "$($rule.Name)|$pf" }
+                    }
+                }
                 $off | Enable-NetFirewallRule -ErrorAction Stop
-                $prev = @($state['fw|enabled']) | Where-Object { $_ }
-                $state['fw|enabled'] = @($prev + @($off | ForEach-Object { $_.Name })) | Select-Object -Unique
+                $prev = @(@($state['fw|enabled']) | Where-Object { $_ })
+                $state['fw|enabled'] = @(@($prev) + @($off | ForEach-Object { $_.Name }) | Select-Object -Unique)
+                $state['fw|profiles'] = @($prof)
                 Write-TWLog "Đã bật $($off.Count) quy tắc tường lửa chia sẻ máy in / khám phá mạng (mạng Private)" 'OK'
             }
             Save-TWState $state; return $true
@@ -130,18 +140,27 @@ function Undo-TWPrintFix($Fix) {
     $state = Read-TWState
     switch ($Fix.handler) {
         'NetworkPrivate' {
+            $left = $false
             foreach ($k in @($state.Keys | Where-Object { $_ -like 'net|*' })) {
-                $alias = $k.Substring(4)
-                try { Set-NetConnectionProfile -InterfaceAlias $alias -NetworkCategory Public -ErrorAction Stop; Write-TWLog "Đã trả mạng $alias về Public" 'OK' } catch {}
-                $state.Remove($k)
+                $id = $k.Substring(4)
+                # Ban 3.0.8 tro ve truoc ghi theo ten card mang
+                $np = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.InstanceID -eq $id -or $_.InterfaceAlias -eq $id })[0]
+                if (-not $np) { Write-TWLog 'Chưa trả được một mạng về Public vì máy đang không kết nối mạng đó. Kết nối lại rồi bấm Hoàn tác.' 'WARN'; $left = $true; continue }
+                try { Set-NetConnectionProfile -InterfaceIndex $np.InterfaceIndex -NetworkCategory Public -ErrorAction Stop; Write-TWLog "Đã trả mạng $($np.InterfaceAlias) về Public" 'OK'; $state.Remove($k) }
+                catch { Write-TWLog "$($np.InterfaceAlias): $($_.Exception.Message)" 'WARN'; $left = $true }
             }
-            Save-TWState $state; return $true
+            Save-TWState $state; return (-not $left)
         }
         'FirewallSharing' {
-            $names = @($state['fw|enabled']) | Where-Object { $_ }
+            $names = @(@($state['fw|enabled']) | Where-Object { $_ })
             foreach ($n in $names) { Disable-NetFirewallRule -Name $n -ErrorAction SilentlyContinue }
+            foreach ($x in @($state['fw|profiles'])) {
+                if (-not $x) { continue }
+                $c = $x.LastIndexOf('|')
+                Set-NetFirewallRule -Name $x.Substring(0, $c) -Profile ($x.Substring($c + 1) -split ',\s*') -ErrorAction SilentlyContinue
+            }
             if ($names) { Write-TWLog "Đã tắt lại $($names.Count) quy tắc tường lửa do LAWindows bật" 'OK' }
-            $state.Remove('fw|enabled'); Save-TWState $state; return $true
+            $state.Remove('fw|enabled'); $state.Remove('fw|profiles'); Save-TWState $state; return $true
         }
     }
     $ok = Invoke-TWTweakRevert $Fix
@@ -190,8 +209,9 @@ function Test-TWPrintServer([string]$Server) {
 function Get-TWPrintErrorCode($ErrorRecord) {
     $m = [string]$ErrorRecord.Exception.Message
     if ($m -match '0x[0-9a-fA-F]{8}') { return (ConvertTo-TWErrorCode $Matches[0]) }
+    if ([string]$ErrorRecord.FullyQualifiedErrorId -match 'HRESULT (0x[0-9a-fA-F]{8})') { return (ConvertTo-TWErrorCode $Matches[1]) }
     $h = $ErrorRecord.Exception.HResult
-    foreach ($p in @($ErrorRecord.Exception.ErrorData)) { try { if ($p.CimInstanceProperties['error_Code'].Value) { $h = [int]$p.CimInstanceProperties['error_Code'].Value } } catch {} }
+    foreach ($p in @($ErrorRecord.Exception.ErrorData)) { try { if ($p.CimInstanceProperties['error_Code'].Value) { $h = $p.CimInstanceProperties['error_Code'].Value } } catch {} }   # UInt32: khong ep ve [int]
     if ($h) { return (ConvertTo-TWErrorCode ('{0:x8}' -f $h)) }
     return $null
 }

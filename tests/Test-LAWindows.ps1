@@ -396,7 +396,7 @@ Check 'Doi ten: chep du lieu TidyWin cu sang LAWindows' {
 Check 'Loi C#: khong xoa qua junction doi cho sau khi quet' {
     $box = Join-Path $sandbox 'jbox'; $out = Join-Path $sandbox 'jout'
     New-Item -ItemType Directory -Force "$box\x", $out | Out-Null
-    'a' | Set-Content "$box\x\victim.txt"; 'giu' | Set-Content "$out\victim.txt"
+    'a' | Set-Content "$box\x\victim.txt"; 'giu' | Set-Content "$out\victim.txt"; (Get-Item "$out\victim.txt").LastWriteTime = (Get-Date).AddDays(-3)
     $files = New-Object 'System.Collections.Generic.List[string]'; $files.Add("$box\x\victim.txt")
     Remove-Item "$box\x" -Recurse -Force
     cmd /c mklink /J "$box\x" "$out" | Out-Null
@@ -409,7 +409,7 @@ Check 'Loi C#: khong xoa qua junction doi cho sau khi quet' {
 Check 'Loi C#: thu muc rong moi tao duoc giu, thu muc cu da don duoc xoa' {
     $box = Join-Path $sandbox 'agebox'
     New-Item -ItemType Directory -Force "$box\new", "$box\olddata" | Out-Null
-    'x' | Set-Content "$box\olddata\f.tmp"
+    'x' | Set-Content "$box\olddata\f.tmp"; (Get-Item "$box\olddata\f.tmp").LastWriteTime = (Get-Date).AddDays(-3)
     (Get-Item "$box\olddata").LastWriteTime = (Get-Date).AddDays(-3)
     $files = New-Object 'System.Collections.Generic.List[string]'; $files.Add("$box\olddata\f.tmp")
     $del = New-Object LAWindows.DeleteJob; $del.Files = $files; $del.AddRoot($box, $true, 24)
@@ -705,6 +705,92 @@ Check 'Tieng Anh: bo dich (mau {0}, nhieu dong, hoa thuong) va file en.json' {
     }
     $st | Add-Member -Force NoteProperty lang $old; Save-TWSettings $st
     "en.json: $done/$($m.Count) chuoi da dich"
+}
+
+# ---------- 3.0.9 ----------
+Check 'Loi tat: doc dung dich ten tieng Viet, khong bao hong nham' {
+    $d = Join-Path $sandbox 'Đồ án ễ'; New-Item -ItemType Directory $d | Out-Null
+    $t = Join-Path $d 'Báo cáo ễ.txt'; Set-Content -LiteralPath $t 'x'
+    $l = Join-Path $sandbox 'a.lnk'; $u = Join-Path $sandbox 'Lối tắt ễ.lnk'
+    $sh = New-Object -ComObject Shell.Application; $ws = New-Object -ComObject WScript.Shell
+    $k = $ws.CreateShortcut($l); $k.TargetPath = "$env:WINDIR\notepad.exe"; $k.Save()
+    $lk = $sh.NameSpace($sandbox).ParseName('a.lnk').GetLink; $lk.Path = $t; $lk.Save()
+    Copy-Item -LiteralPath $l -Destination $u
+    $got = [LAWindows.Native]::LinkTarget($l); if ($got -ne $t) { throw "dich: $got" }
+    if ([LAWindows.Native]::LinkTarget($u) -ne $t) { throw 'ten .lnk tieng Viet' }
+    if (Test-TWLocalPathMissing $got) { throw 'bao hong nham' }
+    Remove-Item -LiteralPath $t; Test-TWLocalPathMissing $got
+}
+Check 'Phan sot: ung dung web (PWA) khong keo theo dich vu cua trinh duyet' {
+    $chrome = Join-Path $sandbox 'Browser\Application'; New-Item -ItemType Directory $chrome -Force | Out-Null; Set-Content "$chrome\browser.exe" 'x'
+    $mk = { param($n, $un, $loc) [pscustomobject]@{ Kind = 'Win32'; Name = $n; Publisher = 'Hang Thu Nghiem XYZ'; InstallLocation = $loc; InnoPath = ''; UninstallString = $un; DisplayIcon = ''; RegistryPath = "HKEY_CURRENT_USER\Software\KhongCo\$n"; PackageName = '' } }
+    $web = & $mk 'Web Qwertyuiop' "`"$chrome\browser.exe`" --uninstall-app-id=abc" ''
+    if (Get-TWAppInstallDir $web) { throw 'PWA khong co thu muc rieng' }
+    $shared = & $mk 'Plugin Qwertyuiop' "`"$chrome\browser.exe`" /u" ''
+    $main = & $mk 'Trinh duyet Asdfgh' '' $chrome
+    -not @(Find-TWLeftovers $shared @($main) | Where-Object { $_.Path -like "$chrome*" }).Count
+}
+Check 'Phan sot: thu muc ten khac ten ung dung thi khong tu tick' {
+    $d = Join-Path $sandbox 'Vendor\KhoChung'; New-Item -ItemType Directory $d -Force | Out-Null; Set-Content "$d\a.exe" 'x'
+    $a = [pscustomobject]@{ Kind = 'Win32'; Name = 'Zxcvbnm Tool'; Publisher = ''; InstallLocation = $d; InnoPath = ''; UninstallString = 'MsiExec.exe /X{0}'; DisplayIcon = ''; RegistryPath = 'HKEY_CURRENT_USER\Software\KhongCo\z'; PackageName = '' }
+    $f = @(Find-TWLeftovers $a @() | Where-Object { $_.Path -eq $d })
+    $f.Count -eq 1 -and -not $f[0].Selected -and (Test-TWProtectedPath 'D:\Apps') -and (Test-TWProtectedPath 'E:\Program Files (x86)') -and -not (Test-TWProtectedPath 'D:\Apps\Foo')
+}
+Check 'Don rac: file vua ghi lai sau khi quet thi khong xoa' {
+    $d = Join-Path $sandbox 'minage'; New-Item -ItemType Directory $d | Out-Null
+    foreach ($n in 'cu.tmp', 'moi.tmp') { Set-Content "$d\$n" 'x'; (Get-Item "$d\$n").LastWriteTime = (Get-Date).AddDays(-3) }
+    $j = New-Object LAWindows.DeleteJob; $j.AddRoot($d, $true, 24)
+    $j.Files.Add("$d\cu.tmp"); $j.Files.Add("$d\moi.tmp")
+    Set-Content "$d\moi.tmp" 'vua ghi'
+    Wait-TWJob $j
+    $j.Deleted -eq 1 -and (Test-Path "$d\moi.tmp") -and -not (Test-Path "$d\cu.tmp")
+}
+Check 'Trang thai tinh chinh: file hong thi doc ban truoc' {
+    $f = Get-TWStatePath; $had = Test-Path $f; $old = if ($had) { [IO.File]::ReadAllBytes($f) }
+    Save-TWState @{ a = 1 }; Save-TWState @{ a = 1; b = 2 }
+    [IO.File]::WriteAllText($f, '{ "a": ')
+    $s = Read-TWState; $ok = $s['a'] -eq 1
+    Remove-Item "$f.bak" -ErrorAction SilentlyContinue; if ($had) { [IO.File]::WriteAllBytes($f, $old) } else { Remove-Item $f }
+    $ok
+}
+Check 'UAC / SmartScreen: muc chat hon mac dinh duoc coi la dat' {
+    $r = ((Get-TWTweakDefinitions | Where-Object id -eq 'sec.uac').registry | Where-Object name -eq 'ConsentPromptBehaviorAdmin')
+    $c = { param($v) Test-TWRegTarget @{ Exists = $true; Value = $v } $r }
+    (& $c 2) -and (& $c 1) -and (& $c 5) -and -not (& $c 0)
+}
+Check 'Nhat ky khong ghi key day du' { (Hide-TWProductKey 'Installed product key ABCDE-FGHIJ-KLMNO-PQRST-12345 successfully.') -eq 'Installed product key XXXXX-XXXXX-XXXXX-XXXXX-12345 successfully.' }
+Check 'Ma loi may in: khong mat ma khi HRESULT > 0x80000000' {
+    $e = New-Object Management.Automation.ErrorRecord (New-Object Exception 'loi'), 'HRESULT 0x800706ba,Add-Printer', 'NotSpecified', $null
+    (Get-TWPrintErrorCode $e) -eq (ConvertTo-TWErrorCode '0x800706ba')
+}
+Check 'Dich: chuoi gap trong mau truoc do van dich duoc ve sau' {
+    [LAWindows.I18n]::Clear(); [LAWindows.I18n]::On = $true
+    [LAWindows.I18n]::Add('Lỗi: {0}', 'Error: {0}'); [LAWindows.I18n]::Add('đang chạy', 'running')
+    [void][LAWindows.I18n]::T('Lỗi: Abc: đang chạy'); $r = [LAWindows.I18n]::T('Abc: đang chạy')
+    [LAWindows.I18n]::Clear(); Initialize-TWLanguage 'vi'
+    if ($r -ne 'Abc: running') { throw $r }; $true
+}
+Check 'Giao dien: tick dung mot dong van dem dung' {
+    $src = [IO.File]::ReadAllText("$root\LAWindows.ps1")
+    if ($src -match '(?m)^\s+\$\w+ = Get-(Checked|Targets) ') { throw 'thieu @() quanh Get-Checked / Get-Targets' }
+    $o = New-Object LAWindows.TWRow; $o.Selected = $true
+    @(@($o) | Where-Object { $_.Selected }).Count -eq 1
+}
+
+Check 'Don phien ban cu: don that (gia lap), bo qua ban vua duoc mo' {
+    $d = Join-Path $sandbox 'oldver'
+    foreach ($v in '1.0.0', '1.1.0', '1.2.0') { New-Item -ItemType Directory "$d\app-$v" -Force | Out-Null; Copy-Item "$env:WINDIR\System32\cmd.exe" "$d\app-$v\lawtest.exe" }
+    Get-ChildItem $d -Recurse | ForEach-Object { $_.LastWriteTime = (Get-Date).AddDays(-60); $_.CreationTime = (Get-Date).AddDays(-60) }
+    $c = [pscustomobject]@{ id = 'test.old'; name = 'Thu'; special = 'OldVersions'; processes = @(); services = @(); targets = @([pscustomobject]@{ path = $d; prefix = 'app-'; recurse = $true }) }
+    $scan = Invoke-TWCleanerScan $c
+    if ($scan.Roots.Count -ne 2) { throw "quet duoc $($scan.Roots.Count) thu muc" }
+    $p = Start-Process "$d\app-1.1.0\lawtest.exe" -ArgumentList '/c', 'ping -n 30 127.0.0.1 >nul' -WindowStyle Hidden -PassThru
+    try { Start-Sleep -Milliseconds 300; $r = Invoke-TWCleanerCleanCore $c $scan } finally { & taskkill.exe /T /F /PID $p.Id 2>$null | Out-Null }
+    -not (Test-Path "$d\app-1.0.0\lawtest.exe") -and (Test-Path "$d\app-1.1.0\lawtest.exe") -and (Test-Path "$d\app-1.2.0\lawtest.exe") -and $r.Deleted -eq 1
+}
+Check 'Don rac: mot muc loi khong lam dung ca luot don' {
+    $r = Invoke-TWCleanerClean ([pscustomobject]@{ id = 'x'; name = 'Thu loi'; special = 'OldVersions'; processes = @() }) ([pscustomobject]@{ Blocked = $false; Roots = $null; Files = $null })
+    $r.Skipped -and $r.Freed -eq 0 -and $r.Note -like 'Lỗi:*'
 }
 
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue

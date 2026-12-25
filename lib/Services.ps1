@@ -51,7 +51,7 @@ function Get-TWServiceList {
         }
         if ($d.when -eq 'noprinter') {
             if ($null -eq $printer) { $printer = Test-TWHasRealPrinter }
-            if ($printer) { $note = 'Máy có máy in – không nên tắt' } else { $rec = $true; $note = 'Không thấy máy in nào' }
+            if ($printer) { $note = 'Máy có máy in – không nên tắt' } else { $note = 'Không thấy máy in nào – tắt được nếu không cần in, kể cả in ra PDF' }
         }
         [pscustomobject]@{
             Name = $d.name; Title = $d.title; Group = $d.group; Desc = $d.desc; Recommended = $rec; Note = $note
@@ -102,10 +102,15 @@ function Set-TWPowerPlan([string]$Guid) {
 # Them che do "Hieu suat toi da" (Ultimate Performance). Tra ve GUID moi.
 function Add-TWUltimatePlan {
     # Da co (ban goc hoac ban sao cung ten) thi dung lai, khong nhan ban them
-    $have = @(Get-TWPowerPlans | Where-Object { $_.Guid -eq $script:TWUltimateScheme -or $_.Name -match 'Ultimate Performance|Hiệu suất tối đa|Hiệu suất cao nhất' })
+    # (GUID da tao duoc ghi lai: ten che do bi doi theo ngon ngu / bang ma nen khong du tin cay)
+    $state = Read-TWState
+    $have = @(Get-TWPowerPlans | Where-Object { $_.Guid -eq $script:TWUltimateScheme -or $_.Guid -eq [string]$state['power|ultimate'] -or $_.Name -match 'Ultimate Performance|Hiệu suất tối đa|Hiệu suất cao nhất' })
     if ($have) { return $have[0].Guid }
     $o = (& powercfg.exe -duplicatescheme $script:TWUltimateScheme 2>&1) -join ' '
-    if ($o -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') { Write-TWLog 'Đã thêm chế độ nguồn Hiệu suất tối đa' 'OK'; return $Matches[1].ToLowerInvariant() }
+    if ($o -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') {
+        $g = $Matches[1].ToLowerInvariant(); $state['power|ultimate'] = $g; Save-TWState $state
+        Write-TWLog 'Đã thêm chế độ nguồn Hiệu suất tối đa' 'OK'; return $g
+    }
     throw "Máy này không hỗ trợ chế độ Hiệu suất tối đa: $o"
 }
 function Test-TWHasBattery { try { return [bool](Get-CimInstance Win32_Battery -ErrorAction Stop) } catch { return $false } }

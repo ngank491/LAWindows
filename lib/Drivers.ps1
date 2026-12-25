@@ -56,7 +56,7 @@ function Remove-TWDriverPackage($Pkg) {
     if (-not $Pkg.Old) { return [pscustomobject]@{ Success = $false; Message = 'Không phải bản cũ – bỏ qua' } }
     if ($Pkg.Driver -notmatch '^oem\d+\.inf$') { return [pscustomobject]@{ Success = $false; Message = 'Tên driver không hợp lệ' } }
     $o = & pnputil.exe /delete-driver $Pkg.Driver 2>&1
-    $ok = ($LASTEXITCODE -eq 0)
+    $ok = ($LASTEXITCODE -in 0, 3010)   # 3010: da xoa, can khoi dong lai
     Write-TWLog ("pnputil /delete-driver {0} ({1} {2} {3}): {4}" -f $Pkg.Driver, $Pkg.Provider, $Pkg.Inf, $Pkg.Version, (($o | Out-String).Trim() -replace '\s+', ' ')) ($(if ($ok) { 'OK' } else { 'WARN' }))
     return [pscustomobject]@{ Success = $ok; Message = $(if ($ok) { 'Đã xóa' } else { 'Windows từ chối (có thể đang dùng)' }) }
 }

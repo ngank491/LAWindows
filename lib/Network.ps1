@@ -2,10 +2,10 @@
 
 $script:TWDnsPresets = [ordered]@{
     auto       = @{ Name = 'Tự động (theo nhà mạng / router)'; Servers = @() }
-    google     = @{ Name = 'Google – 8.8.8.8, 8.8.4.4'; Servers = @('8.8.8.8', '8.8.4.4') }
-    cloudflare = @{ Name = 'Cloudflare – 1.1.1.1, 1.0.0.1'; Servers = @('1.1.1.1', '1.0.0.1') }
-    quad9      = @{ Name = 'Quad9 (chặn web độc) – 9.9.9.9'; Servers = @('9.9.9.9', '149.112.112.112') }
-    opendns    = @{ Name = 'OpenDNS – 208.67.222.222'; Servers = @('208.67.222.222', '208.67.220.220') }
+    google     = @{ Name = 'Google – 8.8.8.8, 8.8.4.4'; Servers = @('8.8.8.8', '8.8.4.4'); V6 = @('2001:4860:4860::8888', '2001:4860:4860::8844') }
+    cloudflare = @{ Name = 'Cloudflare – 1.1.1.1, 1.0.0.1'; Servers = @('1.1.1.1', '1.0.0.1'); V6 = @('2606:4700:4700::1111', '2606:4700:4700::1001') }
+    quad9      = @{ Name = 'Quad9 (chặn web độc) – 9.9.9.9'; Servers = @('9.9.9.9', '149.112.112.112'); V6 = @('2620:fe::fe', '2620:fe::9') }
+    opendns    = @{ Name = 'OpenDNS – 208.67.222.222'; Servers = @('208.67.222.222', '208.67.220.220'); V6 = @('2620:119:35::35', '2620:119:53::53') }
 }
 
 # Card mang that dang ket noi (bo qua VPN, may ao): chi doi DNS tren cac card nay.
@@ -32,23 +32,57 @@ function Get-TWNetSummary {
     return ($lines -join "`n")
 }
 
+# DNS dat tay tren card (rong = dang lay tu dong tu router)
+function Get-TWStaticDns($Adapter) {
+    $out = @()
+    foreach ($k in 'Tcpip', 'Tcpip6') {
+        $v = [string](Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$k\Parameters\Interfaces\$($Adapter.InterfaceGuid)" -ErrorAction SilentlyContinue).NameServer
+        $out += @($v -split '[,\s]+' | Where-Object { $_ })
+    }
+    return @($out)
+}
 function Get-TWCurrentDnsPreset {
     $a = Get-TWNetAdaptersForDns | Select-Object -First 1
     if (-not $a) { return $null }
-    $cur = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses)
+    $cur = @(Get-TWStaticDns $a)
+    if (-not $cur.Count) { return 'auto' }
     foreach ($k in $script:TWDnsPresets.Keys) {
         $s = $script:TWDnsPresets[$k].Servers
-        if ($s.Count -and $cur.Count -and $cur[0] -eq $s[0]) { return $k }
+        if ($s.Count -and $cur[0] -eq $s[0]) { return $k }
     }
     return $null
 }
+# DNS rieng (vd DNS cong ty) truoc khi LAWindows doi: danh sach dia chi, rong neu khong co
+function Get-TWPreviousDns {
+    $state = Read-TWState
+    foreach ($a in (Get-TWNetAdaptersForDns)) { $p = @(@($state["dns|$($a.InterfaceGuid)"]) | Where-Object { $_ }); if ($p.Count) { return $p } }
+    return @()
+}
 
+# Key: ten bo DNS, hoac 'previous' = tra ve DNS rieng da luu
 function Set-TWDnsPreset([string]$Key) {
-    if (-not $script:TWDnsPresets.Contains($Key)) { throw "Không có bộ DNS '$Key'" }
-    $p = $script:TWDnsPresets[$Key]
+    if ($Key -ne 'previous' -and -not $script:TWDnsPresets.Contains($Key)) { throw "Không có bộ DNS '$Key'" }
+    $p = if ($Key -eq 'previous') { @{ Name = 'DNS trước đó'; Servers = @() } } else { $script:TWDnsPresets[$Key] }
+    $state = Read-TWState
+    $ads = @(Get-TWNetAdaptersForDns)
+    if ($Key -eq 'auto') {
+        # IP tinh khong co DHCP de cap DNS: xoa DNS la mat mang
+        foreach ($a in $ads) {
+            if ([string](Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).Dhcp -eq 'Disabled') {
+                throw "Card '$($a.Name)' dùng IP tĩnh nên không tự nhận được DNS; chuyển sang Tự động sẽ mất mạng. Hãy chọn một bộ DNS trong danh sách."
+            }
+        }
+    }
+    $known = @($script:TWDnsPresets.Values | ForEach-Object { $_.Servers } | Where-Object { $_ })
     $done = @()
-    foreach ($a in (Get-TWNetAdaptersForDns)) {
-        if ($p.Servers.Count) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $p.Servers -ErrorAction Stop }
+    foreach ($a in $ads) {
+        $sk = "dns|$($a.InterfaceGuid)"
+        $cur = @(Get-TWStaticDns $a)
+        if ($cur.Count -and $known -notcontains $cur[0]) { $state[$sk] = @($cur); Save-TWState $state }
+        $srv = @($p.Servers)
+        if ($Key -eq 'previous') { $srv = @(@($state[$sk]) | Where-Object { $_ }); if (-not $srv.Count) { continue } }
+        elseif ($srv.Count -and @(Get-NetIPAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv6 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -match '^[23]' }).Count) { $srv += @($p.V6) }   # mang co IPv6: doi ca DNS IPv6
+        if ($srv.Count) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $srv -ErrorAction Stop }
         else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction Stop }
         $done += $a.Name
     }

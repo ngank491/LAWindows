@@ -149,14 +149,28 @@ function Test-TWProtectedPath {
     if (-not $list) { $list = Get-TWProtectedPaths -Kind ($(if ($ForContents) { 'Contents' } else { 'Self' })) }
     if ($list -contains $p) { return $true }
     if (-not $ForContents) {
+        # Thu muc chua nhieu phan mem o bat ky o dia nao
+        if ($p -match '^[a-z]:\\(program files( \(x86\))?|programs?|apps?|applications|software|soft|ph.n m.m|games?|tools?|portable|users|downloads?|setup)$') { return $true }
         $win = $env:WINDIR.TrimEnd('\').ToLowerInvariant()
         if ($p.StartsWith($win + '\')) { return $true }
     }
     return $false
 }
 
+# Junction / symlink (tro sang noi khac). Thu muc OneDrive cung co co ReparsePoint nhung khong tinh.
 function Test-TWReparsePoint($Item) {
-    return [bool]($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)
+    if (-not ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+    return [LAWindows.FS]::IsLink([string]$Item.FullName)
+}
+
+# Chi ket luan "khong con" khi duong dan nam tren o cung co dinh dang san sang (khong phai USB rut ra, o mang, o BitLocker dang khoa).
+function Test-TWLocalPathMissing([string]$Target) {
+    if (-not $Target) { return $false }
+    $t = [Environment]::ExpandEnvironmentVariables($Target.Trim().Trim('"'))
+    if ($t -notmatch '^[a-zA-Z]:\\' -or $t.Contains('?')) { return $false }       # URL, shell:, \\may-khac\... -> khong ket luan
+    try { $drive = New-Object IO.DriveInfo ($t.Substring(0, 1)) } catch { return $false }
+    if (-not $drive.IsReady -or $drive.DriveType -ne [IO.DriveType]::Fixed) { return $false }
+    return -not (Test-Path -LiteralPath $t)
 }
 
 # Duyet file an toan: khong di theo junction/symlink, bo qua thu muc khong co quyen. Tra ve FileEntry (giong FileInfo).
@@ -206,9 +220,31 @@ function Wait-TWJob {
     if ($Job.Error) { throw $Job.Error }
 }
 
+# Thung rac cua o dia co chua noi muc nay khong. Dung khi chay khong co nguoi xem (CLI, lich): Windows se xoa vinh vien neu khong vua.
+function Test-TWRecycleBinFits([string]$Path) {
+    try {
+        $full = [IO.Path]::GetFullPath($Path)
+        if ($full -notmatch '^[a-zA-Z]:\\') { return $false }
+        $drive = New-Object IO.DriveInfo ($full.Substring(0, 1))
+        if ($drive.DriveType -ne [IO.DriveType]::Fixed) { return $false }
+        $cap = [long]($drive.TotalSize * 0.05)
+        $vol = Get-CimInstance Win32_Volume -Filter "DriveLetter='$($full.Substring(0, 2))'" -ErrorAction Stop | Select-Object -First 1
+        if ([string]$vol.DeviceID -match '\{[0-9a-fA-F-]+\}') {
+            $k = Get-ItemProperty -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$($Matches[0])" -ErrorAction SilentlyContinue
+            if ($k.NukeOnDelete -eq 1) { return $false }
+            if ($k.MaxCapacity) { $cap = [long]$k.MaxCapacity * 1MB }
+        }
+        return ((Get-TWFolderSize $full).Bytes -lt $cap)
+    } catch { return $false }
+}
+
 function Remove-TWToRecycleBin {
     param([string]$Path, [switch]$WarnIfPermanent)
     if (-not (Test-Path -LiteralPath $Path)) { return $true }
+    if (-not $WarnIfPermanent -and -not $script:TWInteractive -and -not (Test-TWRecycleBinFits $Path)) {
+        Write-TWLog "Bỏ qua vì Thùng rác không chứa nổi (Windows sẽ xóa vĩnh viễn): $Path" 'WARN'
+        return $false
+    }
     $rc = [LAWindows.Native]::Recycle($Path, ([bool]$WarnIfPermanent -or [bool]$script:TWInteractive))
     if ($rc -ne 0 -or (Test-Path -LiteralPath $Path)) {
         Write-TWLog "Không chuyển được vào Thùng rác (mã $rc): $Path" 'WARN'
@@ -251,7 +287,8 @@ function New-TWRestorePoint {
     try {
         # Windows mac dinh chi cho tao 1 diem khoi phuc / 24h; tam bo gioi han roi tra lai nhu cu.
         Set-ItemProperty -Path $key -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord -ErrorAction SilentlyContinue
-        Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
+        $r = @(Invoke-TWBackground -Script { try { Checkpoint-Computer -Description $args[0] -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue; 'ok' } catch { $_.Exception.Message } } -Arguments @($Description))
+        if ($r -notcontains 'ok') { throw $(if ($r) { [string]$r[-1] } else { 'Đã dừng' }) }
         Write-TWLog "Đã tạo điểm khôi phục: $Description" 'OK'
         return $true
     } catch {
@@ -268,12 +305,15 @@ function Get-TWStatePath { return (Join-Path $script:TWDataDir 'tweak-state.json
 
 function Read-TWState {
     $h = @{}
-    $f = Get-TWStatePath
-    if (Test-Path -LiteralPath $f) {
+    # File chinh hong (mat dien luc dang ghi) thi doc ban truoc do
+    foreach ($f in (Get-TWStatePath), ((Get-TWStatePath) + '.bak')) {
+        if (-not (Test-Path -LiteralPath $f)) { continue }
         try {
             $obj = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($null -eq $obj) { throw 'empty' }
             foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = $p.Value }
-        } catch { Write-TWLog "Không đọc được file trạng thái: $f" 'WARN' }
+            return $h
+        } catch { $h = @{}; Write-TWLog "Không đọc được file trạng thái: $f" 'WARN' }
     }
     return $h
 }
@@ -282,7 +322,10 @@ function Save-TWState([hashtable]$State) {
     $f = Get-TWStatePath
     $obj = New-Object PSObject
     foreach ($k in $State.Keys) { $obj | Add-Member -NotePropertyName $k -NotePropertyValue $State[$k] }
-    $obj | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $f -Encoding UTF8
+    # Ghi ra file tam roi thay the mot lan, giu ban truoc lam .bak: mat dien giua chung khong lam mat gia tri goc
+    $tmp = "$f.tmp"
+    [IO.File]::WriteAllText($tmp, [string]($obj | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $true))
+    if (Test-Path -LiteralPath $f) { [IO.File]::Replace($tmp, $f, "$f.bak") } else { [IO.File]::Move($tmp, $f) }
 }
 
 function Import-TWJson([string]$RelativePath) {

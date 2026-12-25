@@ -1,15 +1,6 @@
 ﻿# LAWindows - Tim loi tat hong, muc App Paths hong, muc go cai dat hong va thu muc Start Menu rong.
 # Chi bao "hong" khi chac chan: duong dan tren o cung co dinh (khong phai USB / o mang) va file khong con.
 
-function Test-TWLocalPathMissing([string]$Target) {
-    if (-not $Target) { return $false }
-    $t = [Environment]::ExpandEnvironmentVariables($Target.Trim().Trim('"'))
-    if ($t -notmatch '^[a-zA-Z]:\\') { return $false }       # URL, shell:, \\may-khac\... -> khong ket luan
-    try { $drive = New-Object IO.DriveInfo ($t.Substring(0, 1)) } catch { return $false }
-    if (-not $drive.IsReady -or $drive.DriveType -ne [IO.DriveType]::Fixed) { return $false }
-    return -not (Test-Path -LiteralPath $t)
-}
-
 function Get-TWShortcutRoots {
     $sf = [Environment+SpecialFolder]
     return @(
@@ -24,20 +15,16 @@ function Get-TWShortcutRoots {
 function Find-TWBrokenItems {
     param($InstalledApps = @())
     $items = New-Object System.Collections.Generic.List[object]
-    $shell = New-Object -ComObject WScript.Shell
-    try {
-        foreach ($root in (Get-TWShortcutRoots)) {
-            Set-TWProgress "Đang kiểm tra lối tắt: $($root.Label)"
-            foreach ($f in (Get-TWFilesSafe -Root $root.Path -Pattern '*.lnk' -Recurse $root.Recurse)) {
-                $target = $null
-                try { $target = $shell.CreateShortcut($f.FullName).TargetPath } catch { continue }
-                if (Test-TWLocalPathMissing $target) {
-                    $items.Add([pscustomobject]@{ Type = 'Lối tắt'; Name = [IO.Path]::GetFileNameWithoutExtension($f.Name); Path = $f.FullName; Detail = "Trỏ tới file không còn: $target"; Where = $root.Label })
-                }
+    foreach ($root in (Get-TWShortcutRoots)) {
+        Set-TWProgress "Đang kiểm tra lối tắt: $($root.Label)"
+        foreach ($f in (Get-TWFilesSafe -Root $root.Path -Pattern '*.lnk' -Recurse $root.Recurse)) {
+            $target = [LAWindows.Native]::LinkTarget($f.FullName)
+            if (Test-TWLocalPathMissing $target) {
+                $items.Add([pscustomobject]@{ Type = 'Lối tắt'; Name = [IO.Path]::GetFileNameWithoutExtension($f.Name); Path = $f.FullName; Detail = "Trỏ tới file không còn: $target"; Where = $root.Label })
             }
-            Invoke-TWPump
         }
-    } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+        Invoke-TWPump
+    }
 
     # Thu muc rong trong Start Menu (tru thu muc Startup)
     foreach ($root in (Get-TWShortcutRoots | Where-Object { $_.Recurse -and $_.Label -like 'Start Menu*' })) {
@@ -65,7 +52,7 @@ function Find-TWBrokenItems {
     # Muc go cai dat hong: thieu trinh go VA thu muc cai dat cung khong con
     foreach ($a in $InstalledApps) {
         if ($a.Kind -ne 'Win32' -or -not $a.Orphaned -or $a.FriendlyNote -notlike 'Thiếu trình gỡ*') { continue }
-        if ($a.InstallLocation -and (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($a.InstallLocation.Trim('"'))))) { continue }
+        if ($a.InstallLocation -and -not (Test-TWLocalPathMissing $a.InstallLocation)) { continue }
         $items.Add([pscustomobject]@{ Type = 'Mục gỡ cài đặt'; Name = $a.Name; Path = $a.RegistryPath; Detail = 'Trình gỡ và thư mục cài đặt đều không còn'; Where = 'Danh sách ứng dụng'; App = $a })
     }
     return @($items | ForEach-Object { $_ })

@@ -11,7 +11,6 @@
       { "type": "tweaks", "name": "Tắt thu thập dữ liệu (telemetry, mã quảng cáo, lịch sử hoạt động)", "cat": "Riêng tư", "ids": ["privacy.telemetry", "privacy.adid", "privacy.activity", "privacy.tailored"] },
       { "type": "tweaks", "name": "Tắt quảng cáo & gợi ý trong Start, màn hình khóa, File Explorer", "cat": "Riêng tư", "ids": ["ads.suggestions", "ads.lockscreen", "ads.explorer", "ads.startrecs", "ads.nags"] },
       { "type": "bloat", "name": "Gỡ bloatware (chỉ ứng dụng Store được gợi ý gỡ)", "cat": "Gỡ ứng dụng" },
-      { "type": "clean", "name": "Dọn cache Windows Update", "cat": "Sửa lỗi", "ids": ["win.updatecache", "win.deliveryopt"] },
       { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
     ]
   },
@@ -86,7 +85,6 @@
       { "type": "tweaks", "name": "Tắt quảng cáo & gợi ý", "cat": "Riêng tư", "ids": ["ads.suggestions", "ads.lockscreen", "ads.explorer", "ads.bing", "ads.startrecs", "ads.nags"] },
       { "type": "bloat", "name": "Gỡ bloatware (ứng dụng Store được gợi ý gỡ)", "cat": "Gỡ ứng dụng" },
       { "type": "services", "name": "Tắt dịch vụ ít dùng (mục gợi ý ★)", "cat": "Dịch vụ" },
-      { "type": "clean", "name": "Dọn cache Windows Update", "cat": "Dọn dẹp", "ids": ["win.updatecache", "win.deliveryopt"] },
       { "type": "trim", "name": "Giải phóng RAM", "cat": "Bộ nhớ" },
       { "type": "dns", "name": "Xóa bộ nhớ đệm DNS", "cat": "Mạng" }
     ]

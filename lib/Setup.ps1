@@ -173,12 +173,19 @@ function Get-TWAntivirus {
 function Test-TWProductKey([string]$Key) { return ($Key.Trim().ToUpperInvariant() -match '^([A-Z0-9]{5}-){4}[A-Z0-9]{5}$') }
 function Invoke-TWScriptHost([string]$Vbs, [string[]]$Arguments) {
     $cs = Join-Path $env:WINDIR 'System32\cscript.exe'
-    $out = & $cs //nologo $Vbs @Arguments 2>&1 | Out-String
-    return $out.Trim()
+    # Kich hoat qua mang co the mat ca phut: chay rieng va giu giao dien khong do
+    $psi = New-Object Diagnostics.ProcessStartInfo $cs, ('//nologo "{0}" {1}' -f $Vbs, ($Arguments -join ' '))
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    $o = $p.StandardOutput.ReadToEndAsync(); $e = $p.StandardError.ReadToEndAsync()
+    while (-not $p.WaitForExit(50)) { Invoke-TWPump }
+    return ($o.Result + $e.Result).Trim()
 }
+# Khong ghi key day du vao nhat ky (nguoi dung hay gui nhat ky nho ho tro)
+function Hide-TWProductKey([string]$Text) { return ($Text -replace '(?i)\b(?:[A-Z0-9]{5}-){4}([A-Z0-9]{5})\b', 'XXXXX-XXXXX-XXXXX-XXXXX-$1') }
 function Invoke-TWSlmgr([string[]]$Arguments) {
     $r = Invoke-TWScriptHost (Join-Path $env:WINDIR 'System32\slmgr.vbs') $Arguments
-    Write-TWLog "slmgr $($Arguments[0]): $r"
+    Write-TWLog (Hide-TWProductKey "slmgr $($Arguments[0]): $r")
     return $r
 }
 function Install-TWWindowsKey([string]$Key) {
@@ -193,7 +200,8 @@ function Invoke-TWOfficeActivate([string]$OsppPath, [string]$Key = '') {
     if ($Key) {
         $k = $Key.Trim().ToUpperInvariant()
         if (-not (Test-TWProductKey $k)) { throw 'Key không đúng dạng XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.' }
-        $r = Invoke-TWScriptHost $OsppPath @("/inpkey:$k"); Write-TWLog "ospp inpkey: $r"
+        $r = Invoke-TWScriptHost $OsppPath @("/inpkey:$k"); Write-TWLog (Hide-TWProductKey "ospp inpkey: $r")
+        if ($r -match '0x[0-9A-Fa-f]{8}|ERROR') { throw "Office không nhận key: $(Hide-TWProductKey $r)" }
     }
     $r = Invoke-TWScriptHost $OsppPath @('/act'); Write-TWLog "ospp act: $r"
     return $r
@@ -300,7 +308,6 @@ function Set-TWAccountPassword($Account, [Security.SecureString]$Password) {
 
 # ---------------- Ca nhan hoa ----------------
 $script:TWPersonalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
-$script:TWExplorerAdv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 $script:TWDesktopIconKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
 $script:TWDesktopIcons = [ordered]@{
     ThisPC = '{20D04FE0-3AEA-1069-A2D8-08002B30309D}'; UserFiles = '{59031a47-3f72-44a7-89c5-5595fe6b30ee}'
@@ -308,11 +315,9 @@ $script:TWDesktopIcons = [ordered]@{
 }
 function Get-TWPersonalization {
     $p = Get-ItemProperty $script:TWPersonalize -ErrorAction SilentlyContinue
-    $a = Get-ItemProperty $script:TWExplorerAdv -ErrorAction SilentlyContinue
     $d = Get-ItemProperty $script:TWDesktopIconKey -ErrorAction SilentlyContinue
     $o = [ordered]@{
-        WinLight = ($p.SystemUsesLightTheme -ne 0); AppsLight = ($p.AppsUseLightTheme -ne 0); Transparency = ($p.EnableTransparency -ne 0)
-        ShowHidden = ($a.Hidden -eq 1); ShowExt = ($a.HideFileExt -eq 0)
+        WinLight = ($p.SystemUsesLightTheme -ne 0); AppsLight = ($p.AppsUseLightTheme -ne 0)
     }
     foreach ($k in $script:TWDesktopIcons.Keys) {
         $v = $d.($script:TWDesktopIcons[$k])
@@ -324,12 +329,10 @@ function Get-TWPersonalization {
 # Tra ve $true neu can khoi dong lai Explorer
 function Set-TWPersonalization($Want) {
     $cur = Get-TWPersonalization; $explorer = $false
-    $map = @{ WinLight = @($script:TWPersonalize, 'SystemUsesLightTheme'); AppsLight = @($script:TWPersonalize, 'AppsUseLightTheme'); Transparency = @($script:TWPersonalize, 'EnableTransparency') }
+    $map = @{ WinLight = @($script:TWPersonalize, 'SystemUsesLightTheme'); AppsLight = @($script:TWPersonalize, 'AppsUseLightTheme') }
     foreach ($k in $map.Keys) {
         if ($Want.$k -ne $cur.$k) { Set-TWRegValue $map[$k][0] $map[$k][1] ([int][bool]$Want.$k) 'DWord' }
     }
-    if ($Want.ShowHidden -ne $cur.ShowHidden) { Set-TWRegValue $script:TWExplorerAdv 'Hidden' $(if ($Want.ShowHidden) { 1 } else { 2 }) 'DWord'; $explorer = $true }
-    if ($Want.ShowExt -ne $cur.ShowExt) { Set-TWRegValue $script:TWExplorerAdv 'HideFileExt' $(if ($Want.ShowExt) { 0 } else { 1 }) 'DWord'; $explorer = $true }
     foreach ($k in $script:TWDesktopIcons.Keys) {
         if ($Want."Icon$k" -ne $cur."Icon$k") { Set-TWRegValue $script:TWDesktopIconKey $script:TWDesktopIcons[$k] $(if ($Want."Icon$k") { 0 } else { 1 }) 'DWord'; $explorer = $true }
     }

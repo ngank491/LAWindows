@@ -78,7 +78,7 @@ function Add-JsonKeys($o) {
 foreach ($j in Get-ChildItem (Join-Path $root 'data') -Filter *.json) { Add-JsonKeys ([IO.File]::ReadAllText($j.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json) }
 
 # Chu tieng Viet khong dau hien tren giao dien (khong tu nhan ra duoc)
-foreach ($w in 'Cao') { [void]$keys.Add($w) }
+foreach ($w in 'Cao', 'Pin') { [void]$keys.Add($w) }
 
 # 3. Gop voi ban dich da co
 $dir = Join-Path $root 'data\lang'; if (-not (Test-Path $dir)) { New-Item -ItemType Directory $dir | Out-Null }

@@ -48,7 +48,7 @@ function Get-TWHealthScore([hashtable]$Facts) {
         elseif ($Facts.RamTotal -lt 3.5GB) { $items.Add((New-TWHealthItem 'Bộ nhớ RAM' $txt 'Nên xem' 'Máy ít RAM: nên nâng lên 8 GB và chọn "gợi ý cho máy yếu" ở tab Tối ưu.' 'TabTweaks' 5)) }
         else { $items.Add((New-TWHealthItem 'Bộ nhớ RAM' $txt 'Tốt' '' 'TabProc' 0)) }
     }
-    if ($Facts.SystemHdd -eq $true) { $items.Add((New-TWHealthItem 'Ổ chứa Windows' 'Ổ cứng HDD (ổ cơ)' 'Nên xem' 'Thay ổ SSD là cách tăng tốc rõ nhất. Trước mắt có thể tắt SysMain ở tab Dịch vụ & nguồn.' 'TabSvc' 8)) }
+    if ($Facts.SystemHdd -eq $true) { $items.Add((New-TWHealthItem 'Ổ chứa Windows' 'Ổ cứng HDD (ổ cơ)' 'Nên xem' 'Thay ổ SSD là cách tăng tốc rõ nhất. Trước mắt có thể tắt SysMain ở tab Dịch vụ & Windows Update.' 'TabSvc' 8)) }
     elseif ($Facts.SystemHdd -eq $false) { $items.Add((New-TWHealthItem 'Ổ chứa Windows' 'SSD' 'Tốt' '' 'TabSys' 0)) }
     if ($Facts.UptimeDays -ge 0) {
         $d = [Math]::Floor($Facts.UptimeDays)

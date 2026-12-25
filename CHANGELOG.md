@@ -1,5 +1,34 @@
 # Nhật ký thay đổi
 
+## 3.0.9
+
+**Gộp tính năng trùng**
+- Bỏ tab Công cụ; trang Bảo trì đổi thành **Sao lưu & khôi phục**. Dọn WinSxS và Windows.old sang **Dọn dẹp › Windows & driver cũ**, khởi động lại Explorer sang **Sửa lỗi**, cập nhật và gỡ LAWindows sang **Giới thiệu**.
+- **Chế độ nguồn** nằm cùng Fast Startup, ngủ đông, giờ ngủ ở **Thiết lập › Pin & Nguồn**.
+- Xóa cache DNS, làm mới IP và đặt lại mạng gộp thành một thẻ 3 mức từ nhẹ đến mạnh.
+- File ẩn, đuôi file và hiệu ứng trong suốt chỉ còn ở **Tinh chỉnh**.
+
+**An toàn hơn**
+- Quét phần sót không còn chọn nhầm dịch vụ, tác vụ, lối tắt của ứng dụng khác dùng chung thư mục (vd ứng dụng web của Chrome); thư mục có tên khác ứng dụng không tự được tick.
+- Lối tắt trỏ tới file tên tiếng Việt không còn bị báo hỏng nhầm.
+- File vừa được ghi lại sau khi quét thì không bị dọn. Chạy bằng dòng lệnh không xóa vĩnh viễn thứ mà Thùng rác không chứa nổi.
+- Đổi DNS lưu lại DNS riêng để quay về, và không cho chuyển sang Tự động khi máy dùng IP tĩnh. Mạng có IPv6 được đổi cả DNS IPv6.
+- Mở tường lửa cho máy in chỉ áp dụng mạng Private. Gói tối ưu không tắt dịch vụ in nữa. UAC và SmartScreen đang ở mức chặt hơn thì được giữ nguyên.
+- Nhật ký không ghi key Windows / Office đầy đủ. Giá trị gốc của tinh chỉnh có bản dự phòng khi mất điện giữa chừng.
+
+**Sửa lỗi**
+- Tick đúng một mục rồi quét rác, cập nhật phần mềm, gỡ ứng dụng… nay chạy đúng (trước đây báo lỗi hoặc lấy nhầm dòng đang bôi đen).
+- Chỉ có một bản cập nhật hoặc một mục hỏng thì không còn báo "không có gì".
+- Cột CPU và các cột ngày sắp xếp theo số. Danh sách tiến trình không bị trống sau khi bấm Dừng.
+- Tinh chỉnh "Không tự khởi động lại" nay đặt giờ hoạt động 6–23 giờ nên có tác dụng thật.
+- Tạo điểm khôi phục và kích hoạt bản quyền không làm đơ giao diện.
+- Tên file, thư mục của bạn không bị dịch khi dùng tiếng Anh; tìm phần mềm được bằng tiếng Anh.
+- Một mục dọn rác bị lỗi thì được bỏ qua và ghi vào Nhật ký, không dừng cả lượt dọn.
+- Trình gỡ mở trang web góp ý không còn làm LAWindows chờ mãi.
+
+**Nhanh hơn**
+- Mở máy nhanh hơn: không đọc lại loại ổ đĩa và lịch dọn; chế độ nhẹ không quét rác lúc mở. Tìm file trùng đọc ổ đĩa ít hơn nhiều. Đo GPU thưa lại khi cửa sổ không ở trên cùng.
+
 ## 3.0.8
 
 - **Mặc định tiếng Việt:** bản 3.0.7 tự chuyển sang tiếng Anh trên máy Windows không đặt vùng Việt Nam; nay luôn là tiếng Việt cho đến khi bạn chọn English.

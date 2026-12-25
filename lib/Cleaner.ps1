@@ -107,7 +107,16 @@ function Test-TWUnderRoots([string]$Path, $Roots) {
 function Remove-TWEmptyDirs([string]$Root) { return [LAWindows.FS]::RemoveEmptyDirs($Root) }
 
 # Don dep dua tren ket qua quet. Tra ve so byte da giai phong, so file loi.
+# Mot muc loi thi bo qua muc do, khong lam dung ca luot don
 function Invoke-TWCleanerClean {
+    param($Cleaner, $Scan)
+    try { return (Invoke-TWCleanerCleanCore $Cleaner $Scan) }
+    catch {
+        Write-TWLog "$($Cleaner.name): $($_.Exception.Message) @ $($_.InvocationInfo.ScriptLineNumber)" 'ERROR'
+        return [pscustomobject]@{ Freed = [long]0; Deleted = 0; Failed = 0; Skipped = $true; Note = "Lỗi: $($_.Exception.Message)" }
+    }
+}
+function Invoke-TWCleanerCleanCore {
     param($Cleaner, $Scan)
     $out = [pscustomobject]@{ Freed = [long]0; Deleted = 0; Failed = 0; Skipped = $false; Note = '' }
     if ($Scan.Blocked) { $out.Skipped = $true; $out.Note = $Scan.Note; return $out }
@@ -135,6 +144,19 @@ function Invoke-TWCleanerClean {
             Write-TWLog "Đã dọn Delivery Optimization: $(Format-TWSize $out.Freed)" 'OK'
             return $out
         } catch { Write-TWLog "Delete-DeliveryOptimizationCache lỗi, chuyển sang xóa file: $($_.Exception.Message)" 'WARN' }
+    }
+
+    # Phien ban cu cua ung dung vua duoc mo sau khi quet: bo ca thu muc do
+    if ($Cleaner.special -eq 'OldVersions') {
+        $paths = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Path } catch {} } | Where-Object { $_ })
+        foreach ($rt in $Scan.Roots.ToArray()) {   # khong dung @(): PowerShell 5.1 bao 'Argument types do not match' voi List[object]
+            if (-not @($paths | Where-Object { Test-TWUnderRoot $_ $rt.Path }).Count) { continue }
+            Write-TWLog "Bỏ qua vì đang chạy: $($rt.Path)" 'WARN'
+            [void]$Scan.Roots.Remove($rt)
+            $keep = New-Object System.Collections.Generic.List[string]
+            foreach ($f in $Scan.Files) { if (-not (Test-TWUnderRoot $f $rt.Path)) { $keep.Add($f) } }
+            $Scan.Files = $keep
+        }
     }
 
     # Tam dung dich vu neu can (vd Windows Update), nho trang thai de bat lai

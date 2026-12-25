@@ -67,6 +67,23 @@ function Get-TWActivePowerScheme {
     return $null
 }
 
+# Gia tri dang co da dat muc tieu chua. 'accept': cac muc khac cung duoc coi la dat (vd UAC "luon hoi" chat hon mac dinh).
+function Test-TWRegTarget($Cur, $R) {
+    if (-not $Cur.Exists) { return $false }
+    if (Test-TWValueEqual $Cur.Value $R.value $R.type) { return $true }
+    foreach ($a in @($R.accept)) { if ($null -ne $a -and (Test-TWValueEqual $Cur.Value $a $R.type)) { return $true } }
+    return $false
+}
+# LAWindows co luu gia tri goc cua tinh chinh nay khong (= da tung ap dung, hoan tac chinh xac duoc)
+function Test-TWTweakHasState($Tweak) {
+    $state = Read-TWState
+    if ($Tweak.handler -eq 'PowerPlan') { return $state.ContainsKey('power|previous') }
+    if ($Tweak.handler -eq 'Hibernate') { return $state.ContainsKey('hibernate|previous') }
+    foreach ($r in @($Tweak.registry)) { if ($r -and $state.ContainsKey("reg|$($r.path)|$($r.name)")) { return $true } }
+    foreach ($s in @($Tweak.services)) { if ($s -and $state.ContainsKey("svc|$($s.name)")) { return $true } }
+    return $false
+}
+
 # ---------- Trang thai ----------
 # Tra ve: 'Đã áp dụng' | 'Chưa áp dụng' | 'Một phần'
 function Get-TWTweakStatus($Tweak) {
@@ -87,7 +104,7 @@ function Get-TWTweakStatus($Tweak) {
         if (-not $r) { continue }
         $total++
         $cur = Get-TWRegValue $r.path $r.name
-        if ($cur.Exists -and (Test-TWValueEqual $cur.Value $r.value $r.type)) { $ok++ }
+        if (Test-TWRegTarget $cur $r) { $ok++ }
     }
     foreach ($s in @($Tweak.services)) {
         if (-not $s) { continue }
@@ -112,11 +129,11 @@ function Invoke-TWTweakApply($Tweak) {
                 if (-not $state.ContainsKey('power|previous')) { $state['power|previous'] = Get-TWActivePowerScheme }
                 $list = (& powercfg.exe /list) -join "`n"
                 $target = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-                $prevCopy = $state['power|applied']
+                $prevCopy = $(if ($state['power|highcopy']) { $state['power|highcopy'] } else { $state['power|applied'] })
                 if ($list -notmatch $target -and $prevCopy -and $list -match $prevCopy) { $target = $prevCopy }   # dung lai ban sao da tao, khong nhan ban them
                 elseif ($list -notmatch $target) {
                     $dup = (& powercfg.exe /duplicatescheme $target) -join ' '
-                    if ($dup -match '([0-9a-fA-F]{8}-[0-9a-fA-F\-]{27})') { $target = $Matches[1].ToLowerInvariant() } else { throw 'Máy không có chế độ Hiệu suất cao (thường gặp trên laptop Modern Standby)' }
+                    if ($dup -match '([0-9a-fA-F]{8}-[0-9a-fA-F\-]{27})') { $target = $Matches[1].ToLowerInvariant(); $state['power|highcopy'] = $target } else { throw 'Máy không có chế độ Hiệu suất cao (thường gặp trên laptop Modern Standby)' }
                 }
                 & powercfg.exe /setactive $target | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive $target lỗi (mã $LASTEXITCODE)" }
@@ -134,11 +151,12 @@ function Invoke-TWTweakApply($Tweak) {
                 foreach ($r in @($Tweak.registry)) {
                     if (-not $r) { continue }
                     $key = "reg|$($r.path)|$($r.name)"
+                    $cur = Get-TWRegValue $r.path $r.name
                     if (-not $state.ContainsKey($key)) {
-                        $cur = Get-TWRegValue $r.path $r.name
                         $val = $cur.Value; if ($val -is [byte[]]) { $val = @($val | ForEach-Object { [int]$_ }) }
                         $state[$key] = @{ exists = $cur.Exists; value = $val; type = $cur.Type }
                     }
+                    if ($r.accept -and (Test-TWRegTarget $cur $r)) { continue }   # dang o muc dat (hoac chat hon): giu nguyen
                     $val = $r.value
                     if ($r.type -eq 'MultiString') {
                         # Gop vao danh sach dang co thay vi ghi de (giu muc do nguoi dung / chinh sach cong ty them)

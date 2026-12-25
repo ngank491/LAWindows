@@ -39,7 +39,7 @@ function Get-TWStartupItems {
             if (-not $src.Path -or -not (Test-Path -LiteralPath $src.Path)) { continue }
             foreach ($f in @(Get-ChildItem -LiteralPath $src.Path -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'desktop.ini' })) {
                 $target = $f.FullName
-                if ($f.Extension -eq '.lnk') { try { $sh = New-Object -ComObject WScript.Shell; $target = $sh.CreateShortcut($f.FullName).TargetPath } catch {} }
+                if ($f.Extension -eq '.lnk') { try { $target = [LAWindows.Native]::LinkTarget($f.FullName) } catch {} }
                 $list.Add([pscustomobject]@{
                     Name = [IO.Path]::GetFileNameWithoutExtension($f.Name); Command = $target; Source = $src.Label; Kind = 'Folder'; KeyPath = $f.FullName
                     Approved = $src.Approved; ValueName = $f.Name; Enabled = (Get-TWApprovedState $src.Approved $f.Name)
