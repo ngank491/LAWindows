@@ -74,7 +74,7 @@ function Invoke-TWTrimMemory {
     $n = [LAWindows.Procs]::TrimWorkingSets(@($PID))
     Start-Sleep -Milliseconds 400
     $after = Get-TWMemoryStatus
-    $freed = [Math]::Max(0, $after.Available - $before.Available)
+    $freed = [Math]::Max([long]0, [long]($after.Available - $before.Available))
     Write-TWLog "Giải phóng RAM: thu gọn $n chương trình chạy nền, RAM trống tăng $(Format-TWSize $freed)" 'OK'
     return [pscustomobject]@{ Trimmed = $n; Freed = [long]$freed; Before = $before; After = $after }
 }

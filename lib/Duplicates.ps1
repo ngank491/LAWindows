@@ -42,7 +42,7 @@ function Find-TWDuplicates {
     $job = New-Object LAWindows.DupJob
     $job.Roots = [string[]]@($Roots | Where-Object { [IO.Directory]::Exists($_) })
     $job.SkipPrefixes = ConvertTo-TWSkipPrefixes $SkipPaths
-    $job.MinBytes = [Math]::Max(1, $MinBytes)
+    $job.MinBytes = [Math]::Max([long]1, $MinBytes)
     Wait-TWJob $job {
         param($j)
         switch ($j.Phase) {

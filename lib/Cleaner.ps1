@@ -132,7 +132,7 @@ function Invoke-TWCleanerCleanCore {
         $before = [LAWindows.Native]::QueryRecycleBin()[0]
         [void][LAWindows.Native]::EmptyRecycleBin()
         $after = [LAWindows.Native]::QueryRecycleBin()[0]
-        $out.Freed = [Math]::Max(0, $before - $after)
+        $out.Freed = [Math]::Max([long]0, [long]($before - $after))
         Write-TWLog "Đã dọn Thùng rác: $(Format-TWSize $out.Freed)" 'OK'
         return $out
     }

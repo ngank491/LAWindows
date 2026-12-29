@@ -943,6 +943,16 @@ Check 'Tien trinh: do o luong nen' {
     @($j.Result.ToArray() | Where-Object { $_.Id -eq $PID }).Count -eq 1
 }
 
+Check 'Dung luong tren 2 GB: khong tinh bang so 32-bit' {
+    # [Math]::Max(0, <long>) bi PowerShell hieu la Int32 va bao loi khi so lon hon 2 GB
+    $bad = @(foreach ($f in @(Get-ChildItem "$root\LAWindows*.ps1") + @(Get-ChildItem "$root\lib\*.ps1")) {
+        Select-String -LiteralPath $f.FullName -Pattern '\[Math\]::(Max|Min)\(\d+, *[^)]*(Size|Freed|Bytes|Available|before|Length)' | ForEach-Object { "$($f.Name):$($_.LineNumber)" }
+    })
+    if ($bad) { throw ($bad -join ', ') }
+    [void](Find-TWDuplicates @($sandbox) 5GB)
+    [Math]::Max([long]0, [long](5193060041 - 0)) -eq 5193060041
+}
+
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host "Ket qua: $script:pass dat, $script:fail loi" -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })

@@ -2305,7 +2305,7 @@ $ui.CleanRunBtn.Add_Click({ Invoke-UI {
         $res = Invoke-TWCleanerClean $r.Tag $r.Tag2
         $freed += $res.Freed
         $r.Status = if ($res.Skipped) { $res.Note } else { "Đã dọn $(Format-TWSize $res.Freed)" + $(if ($res.Note) { " – $($res.Note)" } else { '' }) }
-        $r.Tag2 = $null; $r.Size = [Math]::Max(0, $r.Size - $res.Freed)
+        $r.Tag2 = $null; $r.Size = [Math]::Max([long]0, [long]($r.Size - $res.Freed))
     }
     $ui.CleanSummary.Text = TT $("Đã giải phóng $(Format-TWSize $freed)")
     Write-TWLog "Dọn rác xong: giải phóng $(Format-TWSize $freed)" 'OK'
@@ -3176,7 +3176,7 @@ $ui.HomeOptimizeBtn.Add_Click({ Invoke-UI {
         $res = Invoke-TWCleanerClean $r.Tag $r.Tag2
         $freed += $res.Freed
         $r.Status = if ($res.Skipped) { $res.Note } else { "Đã dọn $(Format-TWSize $res.Freed)" }
-        $r.Tag2 = $null; $r.Size = [Math]::Max(0, $r.Size - $res.Freed)
+        $r.Tag2 = $null; $r.Size = [Math]::Max([long]0, [long]($r.Size - $res.Freed))
     }
     if ($script:TWCancel) {
         Write-TWLog "Tối ưu 1 chạm: đã dừng, dọn được $(Format-TWSize $freed)" 'WARN'

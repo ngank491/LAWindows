@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 3.1.2
+
+- **Sửa lỗi Dọn rác** báo "Cannot convert… Int32" và dừng giữa chừng khi một mục còn trên 2 GB (ví dụ ảnh, video Zalo).
+- Sửa lỗi tương tự ở Tối ưu 1 chạm, dọn Thùng rác, thu gọn RAM và tìm file trùng.
+
 ## 3.1.1
 
 - **Khởi động cùng Windows** có thêm ứng dụng Store (WhatsApp, Phone Link, Teams…), bật/tắt được như trong Task Manager.
