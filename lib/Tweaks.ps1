@@ -86,11 +86,12 @@ function Test-TWTweakHasState($Tweak) {
 
 # ---------- Trang thai ----------
 # Tra ve: 'Đã áp dụng' | 'Chưa áp dụng' | 'Một phần'
-function Get-TWTweakStatus($Tweak) {
-    $state = Read-TWState
+# $State: truyen vao khi kiem tra ca danh sach de khong doc lai file trang thai cho tung muc
+function Get-TWTweakStatus($Tweak, $State = $null) {
+    if ($null -eq $State) { $State = Read-TWState }
     if ($Tweak.handler -eq 'PowerPlan') {
         $active = Get-TWActivePowerScheme
-        $applied = $state['power|applied']
+        $applied = $State['power|applied']
         if ($active -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' -or $active -eq 'e9a42b02-d5df-448d-aa00-03f14749eb61' -or ($applied -and $active -eq $applied)) { return 'Đã áp dụng' }
         return 'Chưa áp dụng'
     }
@@ -195,7 +196,9 @@ function Invoke-TWTweakRevert($Tweak) {
             'PowerPlan' {
                 $prev = $state['power|previous']
                 if (-not $prev) { $prev = '381b4222-f694-41f0-9685-ff5bb260df2e' } # Balanced
-                & powercfg.exe /setactive $prev | Out-Null
+                & powercfg.exe /setactive $prev 2>&1 | Out-Null
+                if ($LASTEXITCODE -ne 0) { & powercfg.exe /setactive '381b4222-f694-41f0-9685-ff5bb260df2e' 2>&1 | Out-Null }   # che do cu da bi xoa: ve Balanced
+                if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive $prev lỗi (mã $LASTEXITCODE)" }
                 $state.Remove('power|previous'); $state.Remove('power|applied')
             }
             'Hibernate' {

@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 3.1.1
+
+- **Khởi động cùng Windows** có thêm ứng dụng Store (WhatsApp, Phone Link, Teams…), bật/tắt được như trong Task Manager.
+- **Bấm Dừng** không còn làm cửa sổ đứng im; việc đang làm dở được trả lại đúng trạng thái (Explorer mở lại, IP được xin lại). Tối ưu 1 chạm, quét dung lượng và tìm file lớn báo rõ khi kết quả chưa đầy đủ.
+- **Cập nhật phần mềm:** mất mạng hoặc winget lỗi thì báo lỗi, không còn ghi nhầm "đã là bản mới nhất".
+- **Mượt hơn:** các trang Máy in, Tinh chỉnh, Dịch vụ, Lối tắt hỏng và Thành phần Windows không còn đứng khi mở; gỡ ứng dụng Store và cài winget không làm đơ cửa sổ; danh sách tiến trình tự làm mới nhẹ hơn.
+- **An toàn dữ liệu:** cài đặt và bản lưu trạng thái dịch vụ có bản dự phòng, mất điện giữa chừng không làm mất.
+- Lịch dọn tự động hiện lần chạy trước. Hoàn tác chế độ nguồn đã bị xóa thì về Balanced. Nhật ký quá 90 ngày tự xóa.
+
 ## 3.1.0
 
 - **Thiết bị & driver** (trang mới trong **Sửa lỗi**): liệt kê thiết bị thiếu driver, driver lỗi, đang bị tắt hoặc báo hỏng, kèm cách xử lý. Thiết bị Windows chỉ ghi "Unknown device" được đoán loại và hãng theo mã phần cứng.

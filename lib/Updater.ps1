@@ -18,14 +18,13 @@ $script:TWSettingsFile = $null
 function Get-TWSettings {
     $f = Join-Path $script:TWDataDir 'settings.json'
     $s = [pscustomobject]@{ autoCheckUpdate = $true; lastUpdateCheck = ''; skipVersion = ''; theme = 'auto' }
-    if (Test-Path -LiteralPath $f) {
-        try { $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $j.PSObject.Properties) { $s | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force } } catch {}
-    }
+    $j = Read-TWJsonSafe $f
+    if ($j) { foreach ($p in $j.PSObject.Properties) { $s | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force } }
     return $s
 }
 function Save-TWSettings($Settings) {
     $f = Join-Path $script:TWDataDir 'settings.json'
-    [IO.File]::WriteAllText($f, ($Settings | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+    Write-TWTextSafe $f ($Settings | ConvertTo-Json)
 }
 
 function ConvertTo-TWVersionObj([string]$v) {

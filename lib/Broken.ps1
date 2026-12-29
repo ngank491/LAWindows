@@ -18,6 +18,7 @@ function Find-TWBrokenItems {
     foreach ($root in (Get-TWShortcutRoots)) {
         Set-TWProgress "Đang kiểm tra lối tắt: $($root.Label)"
         foreach ($f in (Get-TWFilesSafe -Root $root.Path -Pattern '*.lnk' -Recurse $root.Recurse)) {
+            Invoke-TWPump
             $target = [LAWindows.Native]::LinkTarget($f.FullName)
             if (Test-TWLocalPathMissing $target) {
                 $items.Add([pscustomobject]@{ Type = 'Lối tắt'; Name = [IO.Path]::GetFileNameWithoutExtension($f.Name); Path = $f.FullName; Detail = "Trỏ tới file không còn: $target"; Where = $root.Label })
@@ -40,6 +41,7 @@ function Find-TWBrokenItems {
     Set-TWProgress 'Đang kiểm tra App Paths…'
     foreach ($hive in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths') {
         foreach ($k in @(Get-ChildItem -LiteralPath $hive -ErrorAction SilentlyContinue)) {
+            Invoke-TWPump
             $exe = [Environment]::ExpandEnvironmentVariables(([string]$k.GetValue('')).Trim('"'))
             # Muc cua chinh Windows (trong thu muc Windows) de nguyen
             if ($exe -and $exe.StartsWith($env:WINDIR + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }

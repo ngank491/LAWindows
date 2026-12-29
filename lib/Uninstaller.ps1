@@ -223,13 +223,20 @@ function Uninstall-TWApp {
     if ($App.Kind -eq 'Store') {
         try {
             Write-TWLog "Gỡ ứng dụng Store: $($App.PackageFullName)"
-            if ($AllUsers) {
-                Get-AppxPackage -AllUsers -Name $App.PackageName -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction Stop
-                Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $App.PackageName } |
-                    ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue | Out-Null }
-            } else {
-                Remove-AppxPackage -Package $App.PackageFullName -ErrorAction Stop
-            }
+            # Chay o runspace rieng: moi ung dung mat vai giay, cua so khong bi do
+            $res = @(Invoke-TWBackground -Arguments @([string]$App.PackageName, [string]$App.PackageFullName, [bool]$AllUsers) -Script {
+                $ProgressPreference = 'SilentlyContinue'
+                try {
+                    if ($args[2]) {
+                        $name = $args[0]
+                        Get-AppxPackage -AllUsers -Name $name -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction Stop
+                        Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $name } |
+                            ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue | Out-Null }
+                    } else { Remove-AppxPackage -Package $args[1] -ErrorAction Stop }
+                    'ok'
+                } catch { $_.Exception.Message }
+            })
+            if ($res -notcontains 'ok') { throw $(if ($res) { [string]$res[-1] } else { 'Đã dừng' }) }
             Write-TWLog "Đã gỡ $($App.Name)" 'OK'
             return [pscustomobject]@{ Success = $true; Message = 'Đã gỡ' }
         } catch {

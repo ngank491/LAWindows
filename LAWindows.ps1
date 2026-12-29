@@ -2366,18 +2366,21 @@ function Show-LeftoverDialog($Items) {
     $summary.Text = TT $("$($rows.Count) mục tìm thấy")
     $dlg.FindName('LoClose').Add_Click({ $dlg.Close() })
     $dlg.FindName('LoSelectHigh').Add_Click({ foreach ($r in $rows) { $r.Selected = ($r.Group -eq 'Cao') } })
-    $dlg.FindName('LoDelete').Add_Click({
+    $loDel = $dlg.FindName('LoDelete')
+    $loDel.Add_Click({
         $sel = @($rows | Where-Object { $_.Selected -and $_.Status -ne 'Đã xóa' })
         if (-not $sel) { [void](Show-Msg 'Chưa chọn mục nào.' 'OK' 'Information' $dlg); return }
         $risky = @($sel | Where-Object { $_.Group -ne 'Cao' })
         $msg = "Xóa $($sel.Count) mục đã chọn?"
         if ($risky) { $msg += "`n`nTrong đó có $($risky.Count) mục độ tin cậy Trung bình/Thấp:`n" + (Format-List @($risky | ForEach-Object { $_.Path }) 8) }
         if ((Show-Msg $msg 'YesNo' 'Warning' $dlg) -ne 'Yes') { return }
-        $ok = 0
-        foreach ($r in $sel) {
-            Invoke-TWPump
-            if (Remove-TWLeftover $r.Tag) { $r.Status = 'Đã xóa'; $r.Selected = $false; $ok++ } else { $r.Status = 'Lỗi' }
-        }
+        $ok = 0; $loDel.IsEnabled = $false   # dang xoa: khong nhan them lan bam nua
+        try {
+            foreach ($r in $sel) {
+                Invoke-TWPump
+                if (Remove-TWLeftover $r.Tag) { $r.Status = 'Đã xóa'; $r.Selected = $false; $ok++ } else { $r.Status = 'Lỗi' }
+            }
+        } finally { $loDel.IsEnabled = $true }
         $summary.Text = TT $("Đã xóa $ok / $($sel.Count) mục")
     })
     [void]$dlg.ShowDialog()
@@ -2477,8 +2480,9 @@ function Update-StartupList {
 function Set-StartupRows([bool]$Enabled) {
     $rows = @(Get-Targets $ui.StartupGrid $script:StartupRows)
     if (-not $rows) { [void](Show-Msg 'Hãy chọn mục khởi động.'); return }
-    foreach ($r in $rows) { [void](Set-TWStartupEnabled $r.Tag $Enabled) }
+    $fail = @($rows | Where-Object { -not (Set-TWStartupEnabled $_.Tag $Enabled) })
     Update-StartupList
+    if ($fail) { [void](Show-Msg ("Không đổi được các mục sau, xem trang Nhật ký để biết lý do:`n" + (Format-List @($fail | ForEach-Object { $_.Name }))) 'OK' 'Warning') }
 }
 $ui.StartDisableBtn.Add_Click({ Invoke-UI { Set-StartupRows $false } })
 $ui.StartEnableBtn.Add_Click({ Invoke-UI { Set-StartupRows $true } })
@@ -2486,6 +2490,9 @@ $ui.StartRefreshBtn.Add_Click({ Invoke-UI { Update-StartupList } })
 $ui.StartDeleteBtn.Add_Click({ Invoke-UI {
     $rows = @(Get-Targets $ui.StartupGrid $script:StartupRows)
     if (-not $rows) { [void](Show-Msg 'Hãy chọn mục khởi động.'); return }
+    $store = @($rows | Where-Object { $_.Tag.Kind -eq 'Store' }); $rows = @($rows | Where-Object { $_.Tag.Kind -ne 'Store' })
+    if ($store) { [void](Show-Msg ("Ứng dụng Store không có mục riêng để xóa. Bấm Tắt để ứng dụng không chạy cùng Windows, hoặc gỡ ở trang Gỡ ứng dụng:`n" + (Format-List @($store | ForEach-Object { $_.Name })))) }
+    if (-not $rows) { return }
     if (-not (Confirm-Action ("Xóa hẳn các mục khởi động sau? (registry được sao lưu, lối tắt vào Thùng rác)`n" + (Format-List @($rows | ForEach-Object { $_.Name }))))) { return }
     foreach ($r in $rows) { [void](Remove-TWStartupItem $r.Tag) }
     Update-StartupList
@@ -2523,7 +2530,7 @@ foreach ($k in $script:TweakCats.Keys) {
     [void]$ui.TweakFilters.Children.Add((New-TWChip "$k ($n)" 'tweakcat' $k ($k -eq 'Tất cả') { param($s, $e) $script:TweakFilter = [string]$s.Tag; $script:TweakView.Refresh() }))
 }
 function Get-VisibleTweaks { return @($script:TweakView | ForEach-Object { $_ }) }
-function Update-TweakStatus { foreach ($r in $script:TweakRows) { $r.Status = Get-TWTweakStatus $r.Tag } }
+function Update-TweakStatus { $st = Read-TWState; foreach ($r in $script:TweakRows) { Invoke-TWPump; $r.Status = Get-TWTweakStatus $r.Tag $st } }
 
 function Invoke-TweakRows([bool]$Apply) {
     $rows = @(Get-Checked $script:TweakRows)
@@ -2583,7 +2590,7 @@ function Invoke-DiskScan {
         $r.Version = [string][Math]::Round($pct, 1); $r.Extra = ('{0:N1} %' -f $pct); $r.Status = $it.Note; $r.Tag = $it
         $script:DiskRows.Add($r)
     }
-    Stop-Busy "Tổng: $(Format-TWSize $total) trong $path"
+    Stop-Busy $(if ($script:TWCancel) { 'Đã dừng – kết quả chưa đầy đủ' } else { "Tổng: $(Format-TWSize $total) trong $path" })
 }
 $ui.DiskScanBtn.Add_Click({ Invoke-UI { Invoke-DiskScan } })
 $ui.DiskPath.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { Invoke-UI { Invoke-DiskScan } } })
@@ -2704,6 +2711,7 @@ function Install-InstRows($Rows, [switch]$Force) {
         $r.Status = if ($res.Success) { 'Đã cài' } else { $res.Message }
         if ($res.Success) { $ok++; $r.Selected = $false }
     }
+    if ($ok) { $script:TabLoaded['TabApps'] = $false; $script:TabLoaded['TabStartup'] = $false }   # danh sach Go ung dung / Khoi dong doc lai khi mo
     Stop-Busy "Đã cài $ok/$n phần mềm"
     [void](Show-Msg ("Đã cài xong $ok/$n phần mềm. Xem cột Trạng thái và trang Nhật ký để biết chi tiết." + $(if ($script:PrqNeedReboot) { "`n`nMột số thành phần Windows cần khởi động lại máy." } else { '' })))
 }
@@ -2810,7 +2818,7 @@ function Invoke-DupScan {
             $script:DupRows.Add($r)
         }
         $ui.DupSummary.Text = TT $(if ($n) { "$n file lớn, tổng $(Format-TWSize $total)" } else { 'Không có file nào vượt ngưỡng.' })
-        Stop-Busy $ui.DupSummary.Text
+        Stop-Busy $(if ($script:TWCancel) { 'Đã dừng – kết quả chưa đầy đủ' } else { $ui.DupSummary.Text })
     }
 }
 $ui.DupScanBtn.Add_Click({ Invoke-UI { Invoke-DupScan } })
@@ -2864,7 +2872,7 @@ function Update-ScheduleInfo {
     $s = $null; try { $s = Get-TWCleanSchedule } catch {}
     $ui.ScheduleInfo.Text = TT $(if ($s) {
         $next = if ($s.NextRun) { ([datetime]$s.NextRun).ToString('dd/MM/yyyy HH:mm') } else { '—' }
-        "⏰ Dọn tự động: $(Format-ScheduleText $s) • $($s.Clean.Count) mục • lần chạy tới: $next"
+        (TT "⏰ Dọn tự động: $(Format-ScheduleText $s) • $($s.Clean.Count) mục • lần chạy tới: $next") + $(if ($s.LastRun) { ' • ' + (TT $(if ($s.LastResult -in 0, 267009) { "lần trước: $($s.LastRun.ToString('dd/MM/yyyy HH:mm'))" } else { "lần trước bị lỗi: $($s.LastRun.ToString('dd/MM/yyyy HH:mm'))" })) })
     } else { '⏰ Chưa đặt lịch dọn rác tự động.' })
 }
 
@@ -2965,6 +2973,7 @@ function Invoke-UpdScan {
     if (-not (Get-TWWingetPath)) { $ui.UpdInfo.Text = TT $((Get-TWWingetProblem) + ' Bấm Kiểm tra lại để cài winget.'); if ($script:UpdAskWinget) { if (-not (Confirm-TWWinget)) { return } } else { $script:UpdAskWinget = $true; return } }
     Start-Busy 'Đang kiểm tra bản cập nhật…'
     $list = @(Get-TWWingetUpgrades)
+    if ($script:TWCancel) { $ui.UpdInfo.Text = TT 'Đã dừng – kết quả chưa đầy đủ'; Stop-Busy 'Đã dừng'; return }
     $script:UpdRows.Clear()
     foreach ($u in $list) {
         $r = New-Row; $r.Name = $u.Name; $r.Path = $u.Id; $r.Version = $u.Version; $r.Extra = $u.Available; $r.Tag = $u; $r.Status = 'Có bản mới'
@@ -3157,7 +3166,7 @@ $ui.HomeOptimizeBtn.Add_Click({ Invoke-UI {
     $notScanned = @($rows | Where-Object { -not $_.Tag2 })
     if ($notScanned) { Start-Busy 'Đang quét rác…'; [void](Invoke-CleanerScanRows $notScanned); Stop-Busy; if ($script:TWCancel) { $ui.StatusText.Text = TT 'Đã dừng'; return } }
     $sum = [long]0; foreach ($r in $rows) { $sum += $r.Size }
-    $msg = "Tối ưu 1 chạm sẽ:`n  • Dọn khoảng $(Format-TWSize $sum) file rác ($($rows.Count) mục được chọn sẵn ở tab Dọn rác; file tạm và bộ đệm bị xóa hẳn, không vào Thùng rác)`n  • Xóa bộ nhớ đệm DNS`n  • Thu gọn RAM của chương trình chạy nền`n`nTiếp tục?"
+    $msg = "Tối ưu 1 chạm sẽ:`n  • Dọn khoảng $(Format-TWSize $sum) file rác ($($rows.Count) mục được chọn sẵn ở tab Dọn rác; file tạm và bộ đệm bị xóa hẳn, không vào Thùng rác)`n  • Xóa bộ nhớ đệm DNS`n  • Thu gọn RAM nếu đang dùng từ 70 %`n`nTiếp tục?"
     if (-not (Confirm-Action $msg)) { return }
     Start-Busy 'Đang tối ưu…'
     $freed = [long]0; $i = 0
@@ -3168,6 +3177,10 @@ $ui.HomeOptimizeBtn.Add_Click({ Invoke-UI {
         $freed += $res.Freed
         $r.Status = if ($res.Skipped) { $res.Note } else { "Đã dọn $(Format-TWSize $res.Freed)" }
         $r.Tag2 = $null; $r.Size = [Math]::Max(0, $r.Size - $res.Freed)
+    }
+    if ($script:TWCancel) {
+        Write-TWLog "Tối ưu 1 chạm: đã dừng, dọn được $(Format-TWSize $freed)" 'WARN'
+        Stop-Busy "Đã dừng – mới dọn được $(Format-TWSize $freed)"; return
     }
     Set-TWProgress 'Đang xóa bộ nhớ đệm DNS…'
     try { & ipconfig.exe /flushdns | Out-Null } catch {}
@@ -3193,7 +3206,9 @@ function Update-ProcList([switch]$Quiet) {
     try {
         if (-not $Quiet) { Start-Busy 'Đang đo mức dùng RAM và CPU…' }
         if ($Quiet) { $script:TWCancel = $false }   # co the con tu lan bam Dung truoc
-        $snap = @(Invoke-TWBackground -Script { [LAWindows.Procs]::Snapshot(800) })
+        $job = New-Object LAWindows.ProcSnapshotJob
+        Wait-TWJob $job
+        $snap = $job.Result.ToArray()
         if (-not $snap -or ($Quiet -and $script:Busy)) { return }
         $groups = ConvertTo-TWProcessGroups $snap
         $checked = @{}; foreach ($r in $script:ProcRows) { if ($r.Selected) { $checked[$r.Kind] = $true } }
@@ -3350,7 +3365,7 @@ Add-MaintCard 'Mất mạng, lỗi DNS, web không vào được' "Thử lần l
     @('2. Làm mới IP', {
         if (-not (Confirm-Action 'Mạng sẽ ngắt vài giây trong lúc xin lại địa chỉ IP. Tiếp tục?')) { return }
         Start-Busy 'Đang làm mới IP…'
-        $o = @(Invoke-TWBackground -Script { (& ipconfig.exe /release) | Out-Null; (& ipconfig.exe /renew) -join "`n" } -Status 'Đang xin lại địa chỉ IP…')
+        $o = @(Invoke-TWBackground -Script { try { (& ipconfig.exe /release) | Out-Null } finally { (& ipconfig.exe /renew) -join "`n" } } -Status 'Đang xin lại địa chỉ IP…')
         Write-TWLog 'Đã làm mới địa chỉ IP (ipconfig /release, /renew)' 'OK'
         Stop-Busy 'Đã làm mới IP'
         if ((Get-ActiveLeaf) -eq 'TabNet') { Update-NetTab }
@@ -3760,13 +3775,15 @@ function Update-PrnList {
     $role = Get-PrnRole
     $ui.PrnRoleHint.Text = TT $(if ($role -eq 'host') { 'Máy in cắm trực tiếp vào máy này và chia sẻ cho máy khác.' } else { 'Máy này in qua máy in được chia sẻ từ máy khác.' })
     Start-Busy 'Đang kiểm tra máy in và mạng LAN…'
+    $pre = Get-TWPrintFixProbe
+    if ($script:TWCancel) { Stop-Busy 'Đã dừng'; return }
     $keep = @{}; foreach ($r in $script:PrnRows) { if ($r.Selected) { $keep[$r.Tag.id] = $true } }
     $script:PrnRows.Clear()
     $need = 0
     foreach ($f in $script:PrnData.Fixes) {
         if ($f.role -ne 'both' -and $f.role -ne $role) { continue }
         Set-TWProgress "Đang kiểm tra: $($f.name)"
-        $st = $null; try { $st = Get-TWPrintFixStatus $f } catch { $st = [pscustomobject]@{ Ok = $false; Text = "Lỗi: $($_.Exception.Message)"; ByUs = $false } }
+        $st = $null; try { $st = Get-TWPrintFixStatus $f $pre } catch { $st = [pscustomobject]@{ Ok = $false; Text = "Lỗi: $($_.Exception.Message)"; ByUs = $false } }
         $r = New-Row; $r.Tag = $f; $r.Tag2 = $st
         $r.Name = $f.name + $(if ($f.risk) { '  ⚠' } else { '' })
         $r.Group = $script:TWRoleText[[string]$f.role]
@@ -4348,7 +4365,7 @@ $script:TabLoaders = @{
         if (-not $ui.PrnRoleHost.IsChecked -and -not $ui.PrnRoleClient.IsChecked) {
             $script:PrnLoading = $true
             Start-Busy 'Đang đọc máy in…'
-            $shared = @(Get-Printer -ErrorAction SilentlyContinue | Where-Object { $_.Shared -and $_.Type -eq 'Local' })
+            $shared = @(Invoke-TWBackground -Script { Get-Printer -ErrorAction SilentlyContinue | Where-Object { $_.Shared -and [string]$_.Type -eq 'Local' } | ForEach-Object { $_.Name } })
             if ($shared) { $ui.PrnRoleHost.IsChecked = $true } else { $ui.PrnRoleClient.IsChecked = $true }
             $script:PrnLoading = $false
         }

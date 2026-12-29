@@ -75,8 +75,7 @@ function Get-TWQuickFixes {
                     "Card mạng đặt IP tĩnh: $($static -join ', ') – giữ nguyên cấu hình IP, bỏ qua bước đặt lại TCP/IP và xin lại IP."
                 } else {
                     Invoke-TWFixCmd 'netsh.exe' 'int ip reset'
-                    Invoke-TWFixCmd 'ipconfig.exe' '/release'
-                    Invoke-TWFixCmd 'ipconfig.exe' '/renew'
+                    try { Invoke-TWFixCmd 'ipconfig.exe' '/release' } finally { Invoke-TWFixCmd 'ipconfig.exe' '/renew' }   # bam Dung giua chung van xin lai IP
                 }
             }
         }
@@ -130,6 +129,7 @@ function Get-TWQuickFixes {
             Desc = 'Biểu tượng trắng, sai hình hoặc ảnh thu nhỏ không hiện. Xóa bộ đệm biểu tượng và ảnh thu nhỏ, khởi động lại File Explorer (thanh tác vụ tắt vài giây).'
             Funcs = @()
             Script = {
+                try {
                 Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
                 Start-Sleep -Milliseconds 1200
                 $n = 0
@@ -137,7 +137,7 @@ function Get-TWQuickFixes {
                     @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'iconcache_*.db' -or $_.Name -like 'thumbcache_*.db' })
                 foreach ($f in $files) { if ($f) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $n++ } catch {} } }
                 "Đã xóa $n file bộ đệm biểu tượng/ảnh thu nhỏ"
-                if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+                } finally { if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe } }   # bam Dung giua chung van mo lai thanh tac vu
                 'Đã mở lại File Explorer'
             }
         }

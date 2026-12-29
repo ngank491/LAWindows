@@ -878,6 +878,71 @@ Check 'Thong ke: may moi phai hoi truoc roi moi gui' {
     -not (Test-TWStatsNeedConsent) -and (Test-TWStatsEnabled)
 }
 
+# ---------- Do ben: ghi file, dung giua chung, don nhat ky ----------
+Check 'Ghi file an toan: file chinh hong thi doc ban .bak' {
+    $f = Join-Path $sandbox 'safe.json'
+    Write-TWTextSafe $f '{"a":1}'; Write-TWTextSafe $f '{"a":2}'
+    if ((Read-TWJsonSafe $f).a -ne 2) { throw 'khong doc duoc ban moi' }
+    [IO.File]::WriteAllText($f, '{"a":')
+    if ((Read-TWJsonSafe $f).a -ne 1) { throw 'khong doc duoc ban .bak' }
+    $null -eq (Read-TWJsonSafe (Join-Path $sandbox 'khong-co.json'))
+}
+Check 'Bam Dung: khoi finally cua viec chay nen van chay xong' {
+    $f = Join-Path $sandbox 'finally.txt'
+    $script:TWCancel = $true
+    try { $r = @(Invoke-TWBackground -Arguments @($f) -Script { try { Start-Sleep 20 } finally { [Threading.Thread]::Sleep(600); [IO.File]::WriteAllText($args[0], 'xong') } }) }
+    finally { $script:TWCancel = $false }
+    # dung truoc khi doan script kip bat dau thi khong co file: thu lai voi luc dung muon hon
+    if (-not (Test-Path $f)) {
+        $script:t0 = [Diagnostics.Stopwatch]::StartNew()
+        $oldPump = ${function:Invoke-TWPump}
+        function script:Invoke-TWPump { if ($script:t0.ElapsedMilliseconds -gt 1000) { $script:TWCancel = $true } }
+        try { $r = @(Invoke-TWBackground -Arguments @($f) -Script { try { Start-Sleep 20 } finally { [Threading.Thread]::Sleep(600); [IO.File]::WriteAllText($args[0], 'xong') } }) }
+        finally { $script:TWCancel = $false; Set-Item function:script:Invoke-TWPump $oldPump }
+    }
+    $r.Count -eq 0 -and (Test-Path $f)
+}
+Check 'Don nhat ky cu: chi xoa file cua LAWindows qua han' {
+    $d = Join-Path $sandbox 'oldlogs'; New-Item -ItemType Directory $d | Out-Null
+    foreach ($n in 'LAWindows_20250101.log', 'winget_abc.log', 'ghi-chu.log', 'LAWindows_20261201.log') { Set-Content (Join-Path $d $n) 'x' }
+    foreach ($n in 'LAWindows_20250101.log', 'winget_abc.log', 'ghi-chu.log') { (Get-Item (Join-Path $d $n)).LastWriteTime = (Get-Date).AddDays(-200) }
+    Remove-TWOldLogs $d
+    ((Get-ChildItem $d | Sort-Object Name | ForEach-Object Name) -join '|') -eq 'ghi-chu.log|LAWindows_20261201.log'
+}
+Check 'winget: phan biet loi voi khong co ban moi' {
+    (Test-TWWingetListOk 0) -and (Test-TWWingetListOk -1978335189) -and -not (Test-TWWingetListOk -1978335217) -and -not (Test-TWWingetListOk 1)
+}
+Check 'Khoi dong: ung dung Store bat/tat, bo qua ung dung da go' {
+    $root = 'HKCU:\Software\LAWindowsTest\AppModel'; $dir = Join-Path $sandbox 'pkg'
+    try {
+        New-Item -ItemType Directory $dir | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir 'AppxManifest.xml'), '<Package><desktop:StartupTask TaskId="T1" Enabled="false" DisplayName="Chat &amp; Call" /></Package>')
+        $pk = "$root\Repository\Packages\Acme.Chat_1.0.0.0_x64__abc123"
+        New-Item $pk -Force | Out-Null; Set-ItemProperty $pk PackageRootFolder $dir; Set-ItemProperty $pk DisplayName 'Acme Chat'
+        foreach ($p in 'Acme.Chat_abc123\T1', 'Acme.Chat_abc123\Cu', 'Acme.Gone_abc123\T1') { New-Item "$root\SystemAppData\$p" -Force | Out-Null; Set-ItemProperty "$root\SystemAppData\$p" State 2 -Type DWord }
+        $i = @(Get-TWStoreStartupItems $root)
+        if ($i.Count -ne 1 -or $i[0].Name -ne 'Chat & Call' -or -not $i[0].Enabled) { throw "sai danh sach: $($i.Count) $($i.Name)" }
+        if (-not (Set-TWStartupEnabled $i[0] $false) -or @(Get-TWStoreStartupItems $root)[0].Enabled) { throw 'khong tat duoc' }
+        if (-not (Set-TWStartupEnabled $i[0] $true) -or -not @(Get-TWStoreStartupItems $root)[0].Enabled) { throw 'khong bat duoc' }
+        Set-ItemProperty $i[0].KeyPath State 3 -Type DWord
+        -not (Set-TWStartupEnabled @(Get-TWStoreStartupItems $root)[0] $true)
+    } finally { Remove-Item 'HKCU:\Software\LAWindowsTest' -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Check 'May in: trang thai doc san o nen khop voi doc truc tiep' {
+    $pre = Get-TWPrintFixProbe
+    if (-not $pre) { throw 'khong doc duoc' }
+    foreach ($f in @((Get-TWPrintFixData).Fixes)) {
+        $a = Get-TWPrintFixStatus $f; $b = Get-TWPrintFixStatus $f $pre
+        if ($a.Ok -ne $b.Ok -or $a.Text -ne $b.Text) { throw "$($f.id): $($a.Text) / $($b.Text)" }
+    }
+    $true
+}
+Check 'Tien trinh: do o luong nen' {
+    $j = New-Object LAWindows.ProcSnapshotJob; $j.SampleMs = 200
+    Wait-TWJob $j
+    @($j.Result.ToArray() | Where-Object { $_.Id -eq $PID }).Count -eq 1
+}
+
 Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host "Ket qua: $script:pass dat, $script:fail loi" -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })

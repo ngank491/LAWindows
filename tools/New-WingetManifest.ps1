@@ -19,7 +19,7 @@ $sha = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash
 if ($tmp) { Remove-Item -LiteralPath $tmp -Force }
 $out = Join-Path $root "dist\winget\$Version"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-$mv = '1.6.0'
+$mv = '1.28.0'
 function Write-Manifest([string]$Name, [string]$Type, [string]$Body) {
     $t = "# yaml-language-server: `$schema=https://aka.ms/winget-manifest.$Type.$mv.schema.json`n`nPackageIdentifier: $Id`nPackageVersion: $Version`n$($Body.Trim() -replace "`r", '')`nManifestType: $Type`nManifestVersion: $mv`n"
     [IO.File]::WriteAllText((Join-Path $out $Name), $t, (New-Object Text.UTF8Encoding $false))

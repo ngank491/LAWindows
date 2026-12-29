@@ -4,18 +4,14 @@
 function Get-TWServiceBackupPath { return (Join-Path $script:TWDataDir 'services-backup.json') }
 function Read-TWServiceBackup {
     $p = Get-TWServiceBackupPath; $h = @{}
-    if (Test-Path -LiteralPath $p) {
-        try {
-            $o = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($pr in $o.PSObject.Properties) { $h[$pr.Name] = @{ Start = [int]$pr.Value.Start; Delayed = [int]$pr.Value.Delayed } }
-        } catch { Write-TWLog "Không đọc được $p" 'WARN' }
-    }
+    $o = Read-TWJsonSafe $p
+    if ($o) { foreach ($pr in $o.PSObject.Properties) { $h[$pr.Name] = @{ Start = [int]$pr.Value.Start; Delayed = [int]$pr.Value.Delayed } } }
     return $h
 }
 function Save-TWServiceBackup([hashtable]$H) {
     $o = New-Object PSObject
     foreach ($k in $H.Keys) { $o | Add-Member -NotePropertyName $k -NotePropertyValue ([pscustomobject]$H[$k]) }
-    ($o | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath (Get-TWServiceBackupPath) -Encoding UTF8
+    Write-TWTextSafe (Get-TWServiceBackupPath) ([string]($o | ConvertTo-Json -Depth 4)) $true
 }
 
 function ConvertTo-TWStartMode([int]$Start, [int]$Delayed) {
@@ -50,7 +46,7 @@ function Get-TWServiceList {
             if ($SystemIsHdd -eq $false) { $note = 'Máy dùng SSD – nên để nguyên' } elseif ($SystemIsHdd -eq $true) { $note = 'Máy dùng HDD – nên tắt' }
         }
         if ($d.when -eq 'noprinter') {
-            if ($null -eq $printer) { $printer = Test-TWHasRealPrinter }
+            if ($null -eq $printer) { $printer = @(Invoke-TWBackground -Script { Test-TWHasRealPrinter } -Functions 'Test-TWHasRealPrinter')[0] -ne $false }
             if ($printer) { $note = 'Máy có máy in – không nên tắt' } else { $note = 'Không thấy máy in nào – tắt được nếu không cần in, kể cả in ra PDF' }
         }
         [pscustomobject]@{

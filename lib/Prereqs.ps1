@@ -84,6 +84,7 @@ function Get-TWPrereqStatus {
     $script:TWPrereqNames = Get-TWUninstallNames
     $build = [Environment]::OSVersion.Version.Build
     foreach ($p in Get-TWPrereqCatalog) {
+        Invoke-TWPump
         $v = $null; try { $v = & $p.Detect } catch {}
         $state = if ($build -lt $p.MinBuild) { 'Không hỗ trợ' }
         elseif (-not $v) { 'Thiếu' }

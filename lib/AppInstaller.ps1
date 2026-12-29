@@ -73,7 +73,11 @@ function Install-TWWinget {
             catch { Write-TWLog "$(Split-Path -Leaf $d): $($_.Exception.Message.Split("`n")[0])" }
         }
         Set-TWProgress 'Đang cài winget (App Installer)…'
-        Add-AppxPackage -Path (Join-Path $work $files[1].Name) -DependencyPath $deps -ForceApplicationShutdown -ErrorAction Stop
+        $res = @(Invoke-TWBackground -Status 'Đang cài winget (App Installer)…' -Arguments @((Join-Path $work $files[1].Name), $deps) -Script {
+            $ProgressPreference = 'SilentlyContinue'
+            try { Add-AppxPackage -Path $args[0] -DependencyPath $args[1] -ForceApplicationShutdown -ErrorAction Stop; 'ok' } catch { $_.Exception.Message }
+        })
+        if ($res -notcontains 'ok') { throw $(if ($res) { [string]$res[-1] } else { 'Đã dừng' }) }
         Write-TWLog 'Đã cài winget (App Installer)' 'OK'
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
     # Loi tat winget.exe co the can vai giay moi xuat hien

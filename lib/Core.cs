@@ -253,6 +253,11 @@ namespace LAWindows {
             var pv = new PROPVARIANT { vt = 31, p = Marshal.StringToCoTaskMemUni(value) }; // VT_LPWSTR
             try { st.SetValue(ref key, ref pv); } finally { Marshal.FreeCoTaskMem(pv.p); }
         }
+        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int SHLoadIndirectString(string src, StringBuilder buf, uint len, IntPtr reserved);
+        // Doc ten hien thi dang "@{goi?ms-resource://...}" cua ung dung Store; null neu khong doc duoc
+        public static string IndirectString(string src) {
+            try { var sb = new StringBuilder(512); return SHLoadIndirectString(src, sb, (uint)sb.Capacity, IntPtr.Zero) == 0 && sb.Length > 0 ? sb.ToString() : null; } catch { return null; }
+        }
         public static void SetProcessAppId(string id) { try { SetCurrentProcessExplicitAppUserModelID(id); } catch { } }
         public static void SetWindowAppId(IntPtr hwnd, string id, string relaunchCommand, string iconPath, string displayName) {
             try {
@@ -975,6 +980,12 @@ namespace LAWindows {
             return n;
         }
     }
+    // Do tien trinh o luong nen: khong phai tao runspace PowerShell moi lan lam moi danh sach
+    public class ProcSnapshotJob : Job {
+        public int SampleMs = 800; public List<ProcInfo> Result = new List<ProcInfo>();
+        protected override void Run() { Result = Procs.Snapshot(SampleMs); }
+    }
+
     // Thu muc build/thu vien cua du an lap trinh (node_modules, target, .venv...): tai lai / build lai duoc.
     public class ProjectHit {
         public string Artifact { get; set; }   // thu muc se xoa

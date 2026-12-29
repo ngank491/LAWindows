@@ -80,14 +80,15 @@ function Test-TWTaskFileMissing([string]$TaskPath, [string]$TaskName) {
 }
 function Get-TWCleanSchedule {
     if (Test-TWTaskFileMissing $script:TWTaskPath $script:TWTaskName) { return $null }
-    $t = Get-ScheduledTask -TaskName $script:TWTaskName -TaskPath $script:TWTaskPath -ErrorAction SilentlyContinue
+    # Hoi thang dich vu Task Scheduler (~50 ms) thay Get-ScheduledTask + Get-ScheduledTaskInfo
+    try { $svc = New-Object -ComObject Schedule.Service; $svc.Connect(); $t = $svc.GetFolder($script:TWTaskPath.TrimEnd('\')).GetTask($script:TWTaskName) } catch { return $null }
     if (-not $t) { return $null }
-    $info = Get-ScheduledTaskInfo -TaskName $script:TWTaskName -TaskPath $script:TWTaskPath -ErrorAction SilentlyContinue
+    $date = { param($d) if ($d -and ([datetime]$d).Year -gt 2000) { [datetime]$d } }   # 1899 / 1999: chua co
     $prof = $null
     $pp = Join-Path (Get-TWInstallDir) 'schedule-profile.json'
     if (Test-Path -LiteralPath $pp) { try { $prof = Get-Content -LiteralPath $pp -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
     return [pscustomobject]@{
-        State = [string]$t.State; NextRun = $(if ($info) { $info.NextRunTime }); LastRun = $(if ($info) { $info.LastRunTime }); LastResult = $(if ($info) { $info.LastTaskResult })
+        NextRun = (& $date $t.NextRunTime); LastRun = (& $date $t.LastRunTime); LastResult = $t.LastTaskResult
         Clean = @($(if ($prof) { $prof.clean })); Frequency = $(if ($prof -and $prof.schedule) { $prof.schedule.frequency }); Day = $(if ($prof -and $prof.schedule) { $prof.schedule.day }); At = $(if ($prof -and $prof.schedule) { $prof.schedule.at })
     }
 }

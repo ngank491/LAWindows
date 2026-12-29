@@ -69,8 +69,33 @@ function Initialize-TWEnvironment {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
     }
     $script:TWLogFile = Join-Path $script:TWDataDir ('logs\LAWindows_{0:yyyyMMdd}.log' -f (Get-Date))
+    Remove-TWOldLogs (Join-Path $script:TWDataDir 'logs')
     $script:TWProtectedSelf = Get-TWProtectedPaths -Kind Self
     $script:TWProtectedContents = Get-TWProtectedPaths -Kind Contents
+}
+
+# Nhat ky cua chinh LAWindows qua 90 ngay thi xoa (chi file dung ten LAWindows tao ra)
+function Remove-TWOldLogs([string]$Dir, [int]$Days = 90) {
+    $limit = (Get-Date).AddDays(-$Days)
+    foreach ($f in @(Get-ChildItem -LiteralPath $Dir -File -ErrorAction SilentlyContinue)) {
+        if ($f.Name -match '^((LAWindows|TidyWin)_\d{8}\.log|winget_\w[\w\.\-]*\.(log|txt))$' -and $f.LastWriteTime -lt $limit) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+# Ghi ra file tam roi thay the mot lan, giu ban truoc lam .bak: mat dien giua chung khong lam hong file
+function Write-TWTextSafe([string]$Path, [string]$Text, [bool]$Bom = $false) {
+    $tmp = "$Path.tmp"
+    [IO.File]::WriteAllText($tmp, $Text, (New-Object Text.UTF8Encoding $Bom))
+    if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($tmp, $Path, "$Path.bak") } else { [IO.File]::Move($tmp, $Path) }
+}
+# Doc file JSON; file chinh hong thi doc ban .bak. Khong doc duoc ca hai: $null
+function Read-TWJsonSafe([string]$Path) {
+    foreach ($f in $Path, "$Path.bak") {
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        try { $o = Get-Content -LiteralPath $f -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json; if ($null -ne $o) { return $o } } catch {}
+        Write-TWLog "Không đọc được $f" 'WARN'
+    }
+    return $null
 }
 
 function Write-TWLog {
@@ -192,20 +217,26 @@ function Get-TWFolderSize {
 function Invoke-TWBackground {
     param([scriptblock]$Script, [object[]]$Arguments = @(), [string[]]$Functions = @(), [string]$Status = '')
     $defs = foreach ($f in $Functions) { "function $f {`n$((Get-Command $f -CommandType Function).Definition)`n}" }
-    $ps = [powershell]::Create()
+    $ps = [powershell]::Create(); $abandon = $false
     try {
         [void]$ps.AddScript((($defs -join "`n") + "`n" + $Script.ToString()))
         foreach ($a in $Arguments) { [void]$ps.AddArgument($a) }
         $h = $ps.BeginInvoke()
         while (-not $h.AsyncWaitHandle.WaitOne(50)) {
-            if ($script:TWCancel) { [void]$ps.BeginStop($null, $null); break }
+            if ($script:TWCancel) {
+                # Cho doan script dung han (khoi 'finally' cua no con bat lai dich vu, xin lai IP...) ma giao dien van song.
+                # Dispose ngay luc nay se lam cua so do cho den khi no dung.
+                $stop = $ps.BeginStop($null, $null); $sw = [Diagnostics.Stopwatch]::StartNew()
+                while (-not $stop.AsyncWaitHandle.WaitOne(50) -and $sw.Elapsed.TotalSeconds -lt 45) { Set-TWProgress 'Đang dừng…' }
+                $abandon = -not $stop.IsCompleted
+                return @()
+            }
             if ($Status) { Set-TWProgress $Status } else { Invoke-TWPump }
         }
-        if ($script:TWCancel -and -not $h.IsCompleted) { return @() }
         $res = $ps.EndInvoke($h)
         foreach ($e in $ps.Streams.Error) { Write-TWLog ("Lỗi nền: " + $e.Exception.Message) 'WARN' }
         return @($res | ForEach-Object { $_ })
-    } finally { $ps.Dispose() }
+    } finally { if (-not $abandon) { $ps.Dispose() } }
 }
 
 function Wait-TWJob {
@@ -322,10 +353,7 @@ function Save-TWState([hashtable]$State) {
     $f = Get-TWStatePath
     $obj = New-Object PSObject
     foreach ($k in $State.Keys) { $obj | Add-Member -NotePropertyName $k -NotePropertyValue $State[$k] }
-    # Ghi ra file tam roi thay the mot lan, giu ban truoc lam .bak: mat dien giua chung khong lam mat gia tri goc
-    $tmp = "$f.tmp"
-    [IO.File]::WriteAllText($tmp, [string]($obj | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $true))
-    if (Test-Path -LiteralPath $f) { [IO.File]::Replace($tmp, $f, "$f.bak") } else { [IO.File]::Move($tmp, $f) }
+    Write-TWTextSafe $f ([string]($obj | ConvertTo-Json -Depth 6)) $true
 }
 
 function Import-TWJson([string]$RelativePath) {

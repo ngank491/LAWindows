@@ -44,11 +44,20 @@ function Get-TWSharingFirewallRules {
 
 # ---------- Trang thai ----------
 # Tra ve: Ok (true/false), Text (hien trang), ByUs (LAWindows da sua -> hoan tac duoc)
-function Get-TWPrintFixStatus($Fix) {
-    $state = Read-TWState
+# $Pre: @{ Net; Fw; State } doc san (Get-TWPrintFixProbe) khi kiem tra ca danh sach
+function Get-TWPrintFixProbe {
+    $r = @(Invoke-TWBackground -Status 'Đang kiểm tra máy in và mạng LAN…' -Arguments @(, $script:TWFwGroups) -Functions 'Get-TWActiveNetProfiles', 'Get-TWSharingFirewallRules' -Script {
+        $script:TWFwGroups = $args[0]
+        [pscustomobject]@{ Net = @(Get-TWActiveNetProfiles | Select-Object InterfaceAlias, NetworkCategory); Fw = @(Get-TWSharingFirewallRules | ForEach-Object { [pscustomobject]@{ Enabled = [string]$_.Enabled } }) }
+    }) | Select-Object -Last 1
+    if (-not $r) { return $null }
+    return @{ Net = $r.Net; Fw = $r.Fw; State = (Read-TWState) }
+}
+function Get-TWPrintFixStatus($Fix, $Pre = $null) {
+    $state = if ($Pre) { $Pre.State } else { Read-TWState }
     switch ($Fix.handler) {
         'NetworkPrivate' {
-            $p = Get-TWActiveNetProfiles
+            $p = if ($Pre) { $Pre.Net } else { Get-TWActiveNetProfiles }
             if (-not $p) { return [pscustomobject]@{ Ok = $false; Text = 'Chưa kết nối mạng'; ByUs = $false } }
             $pub = @($p | Where-Object { [string]$_.NetworkCategory -eq 'Public' })
             $txt = ($p | ForEach-Object { "$($_.InterfaceAlias): $(if ([string]$_.NetworkCategory -eq 'Public') { 'Public' } elseif ([string]$_.NetworkCategory -eq 'DomainAuthenticated') { 'Domain' } else { 'Private' })" }) -join ', '
@@ -56,7 +65,7 @@ function Get-TWPrintFixStatus($Fix) {
             return [pscustomobject]@{ Ok = ($pub.Count -eq 0); Text = $txt; ByUs = $byUs }
         }
         'FirewallSharing' {
-            $r = @(Get-TWSharingFirewallRules)
+            $r = if ($Pre) { @($Pre.Fw) } else { @(Get-TWSharingFirewallRules) }
             if (-not $r) { return [pscustomobject]@{ Ok = $false; Text = 'Không đọc được tường lửa'; ByUs = $false } }
             $on = @($r | Where-Object { [string]$_.Enabled -eq 'True' }).Count
             return [pscustomobject]@{ Ok = ($on -eq $r.Count); Text = "$on/$($r.Count) quy tắc đang bật"; ByUs = $state.ContainsKey('fw|enabled') }

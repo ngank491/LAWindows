@@ -80,6 +80,8 @@ function Invoke-TWPresetStep($Step) {
             return (New-TWStepResult ($LASTEXITCODE -eq 0) 'Đã xóa')
         }
         'trim' {
+            $load = [int](Get-TWMemoryStatus).Load
+            if ($load -lt 70) { return (New-TWStepResult $true "RAM còn nhiều (đang dùng $load %), không cần thu gọn") }
             $r = Invoke-TWTrimMemory
             return (New-TWStepResult $true "RAM trống thêm $(Format-TWSize $r.Freed)")
         }
