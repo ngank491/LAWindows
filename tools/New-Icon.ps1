@@ -1,4 +1,4 @@
-﻿# Tao bieu tuong LAWindows.ico (nhieu kich thuoc) tu logo data\logo.png: logo dat tren o vuong trang bo goc.
+﻿# Tao bieu tuong LAWindows.ico (nhieu kich thuoc) tu logo data\logo.png: logo da co san nen trang bo goc va huy hieu.
 param([Parameter(Mandatory)][string]$Path, [string]$Source)
 if (-not $Source) { $Source = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\data\logo.png' }
 Add-Type -AssemblyName System.Drawing
@@ -8,15 +8,7 @@ $pngs = foreach ($s in $sizes) {
     $bmp = New-Object Drawing.Bitmap $s, $s
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
-    $r = [Math]::Max(2, $s * 0.2)
-    $rect = New-Object Drawing.RectangleF 0, 0, ($s - 0.5), ($s - 0.5)
-    $gp = New-Object Drawing.Drawing2D.GraphicsPath; $d = $r * 2
-    $gp.AddArc($rect.X, $rect.Y, $d, $d, 180, 90); $gp.AddArc($rect.Right - $d, $rect.Y, $d, $d, 270, 90)
-    $gp.AddArc($rect.Right - $d, $rect.Bottom - $d, $d, $d, 0, 90); $gp.AddArc($rect.X, $rect.Bottom - $d, $d, $d, 90, 90); $gp.CloseFigure()
-    $g.FillPath([Drawing.Brushes]::White, $gp)
-    # Kich thuoc nho: logo chiem gan het o de con nhin ro
-    $pad = if ($s -le 24) { $s * 0.04 } elseif ($s -le 48) { $s * 0.08 } else { $s * 0.12 }
-    $g.DrawImage($logo, (New-Object Drawing.RectangleF $pad, $pad, ($s - 2 * $pad), ($s - 2 * $pad)))
+    $g.DrawImage($logo, (New-Object Drawing.RectangleF 0, 0, $s, $s))
     $g.Dispose()
     $ms = New-Object IO.MemoryStream; $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     , $ms.ToArray()

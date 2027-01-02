@@ -74,8 +74,8 @@ Write-Host "  Core: LAWindows.Core.$hash.dll"
 
 # 3. Bieu tuong
 $ico = Join-Path $root 'data\LAWindows.ico'   # trong data\: ban cu dang chay khoa file .ico o thu muc goc khi tu cap nhat
-$logo = Join-Path $root 'data\logo.png'
-if (-not (Test-Path $ico) -or ((Get-Item $logo).LastWriteTime -gt (Get-Item $ico).LastWriteTime)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
+# File .ico co hinh ve rieng cho co nho, chi tao lai khi thieu
+if (-not (Test-Path $ico)) { & (Join-Path $root 'tools\New-Icon.ps1') -Path $ico }
 
 # 4. Thu muc chuong trinh
 foreach ($d in 'lib', 'data') { Copy-Item (Join-Path $root $d) (Join-Path $stage $d) -Recurse }

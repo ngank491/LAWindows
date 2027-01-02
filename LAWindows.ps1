@@ -553,7 +553,7 @@ $script:TWInteractive = -not $RenderTo
     <Border Background="#0D1015" BorderBrush="#1A1F27" BorderThickness="0,0,1,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,16,18">
-          <Border Width="42" Height="42" CornerRadius="10" Background="White" Padding="3">
+          <Border Width="42" Height="42" CornerRadius="10">
             <Image Name="HeaderLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
           </Border>
           <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
@@ -1793,7 +1793,7 @@ $script:TWInteractive = -not $RenderTo
             <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,12,12">
               <Border Style="{StaticResource Panel}" Padding="20" Margin="0,0,0,12">
                 <DockPanel>
-                  <Border DockPanel.Dock="Left" Width="100" Height="100" CornerRadius="16" Background="White" Padding="6" Margin="0,0,20,0" VerticalAlignment="Top">
+                  <Border DockPanel.Dock="Left" Width="100" Height="100" CornerRadius="16" Margin="0,0,20,0" VerticalAlignment="Top">
                     <Image Name="AboutLogo" RenderOptions.BitmapScalingMode="HighQuality"/>
                   </Border>
                   <StackPanel>
@@ -2094,12 +2094,14 @@ if (Test-Path -LiteralPath $icoPath) {
 $ui.SubTitle.Text = TT $("Phiên bản $(Get-TWVersion)")
 $ui.AboutVersion.Text = TT $("Phiên bản $(Get-TWVersion) · Windows 10/11 · Phát triển bởi Linh Anh Digital")
 # Logo: doc vao bo nho (OnLoad) de khong khoa file khi tu cap nhat thay thu muc data
-$logoPath = Join-Path $here 'data\logo.png'
-if (Test-Path -LiteralPath $logoPath) {
+# logo.png la bieu tuong cua app, linh-anh-digital.png la logo thuong hieu
+foreach ($l in @(@('logo.png', 'HeaderLogo', 'AboutLogo'), @('linh-anh-digital.png', 'CreatorLogo'))) {
+    $logoPath = Join-Path $here "data\$($l[0])"
+    if (-not (Test-Path -LiteralPath $logoPath)) { continue }
     try {
         $bi = New-Object System.Windows.Media.Imaging.BitmapImage
         $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$logoPath; $bi.EndInit(); $bi.Freeze()
-        foreach ($n in 'HeaderLogo', 'AboutLogo', 'CreatorLogo') { $ui[$n].Source = $bi }
+        foreach ($n in $l[1..($l.Count - 1)]) { $ui[$n].Source = $bi }
     } catch {}
 }
 # Moi Hyperlink trong cua so: mo bang trinh duyet / ung dung mac dinh
