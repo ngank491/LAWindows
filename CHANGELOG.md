@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 3.1.3
+
+- **Biểu tượng mới:** giữ logo LA của Linh Anh Digital, thêm huy hiệu cửa sổ màu xanh lá để dễ phân biệt với các ứng dụng LA khác.
+
 ## 3.1.2
 
 - **Sửa lỗi Dọn rác** báo "Cannot convert… Int32" và dừng giữa chừng khi một mục còn trên 2 GB (ví dụ ảnh, video Zalo).
